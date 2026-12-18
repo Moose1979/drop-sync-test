@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hit the Beat v7 — Chrome</title>
+<style>
+:root{--ink:#f6eee4;--dim:#b9a994;--amber:#ffb46a;--hot:#ff9a3c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#050302;color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;overscroll-behavior:none}
+#game{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;font:600 12px system-ui;letter-spacing:.06em;color:var(--dim);pointer-events:none}
+#hud b{display:block;font:700 22px system-ui;color:var(--ink);letter-spacing:0}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:800 clamp(28px,9vw,64px)/1 system-ui;letter-spacing:.02em;pointer-events:none;opacity:0;transition:opacity .12s;text-shadow:0 0 24px rgba(255,160,70,.6)}
+#count{position:absolute;left:0;right:0;top:32%;text-align:center;font:800 clamp(48px,16vw,110px)/1 system-ui;color:#fff;pointer-events:none;opacity:0;text-shadow:0 0 30px rgba(255,200,140,.7)}
+#cue{position:absolute;left:0;right:0;bottom:118px;text-align:center;pointer-events:none;font:700 13px system-ui;letter-spacing:.12em;color:var(--amber);opacity:.9}
+#cue i{display:block;margin:6px auto 0;height:3px;width:0;background:var(--amber);border-radius:2px}
+#hint{position:absolute;left:18px;right:18px;top:30%;text-align:center;font-weight:600;line-height:1.55;color:#fff;pointer-events:none;text-shadow:0 1px 6px #000;transition:opacity .6s}
+#bar{z-index:3;position:absolute;left:0;right:0;bottom:0;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#0a0705ee;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bar iframe{flex:1 1 200px;height:80px;border:0;border-radius:8px}
+button{font:700 15px system-ui;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#2a2118;color:var(--ink)}
+button.go{background:var(--hot);color:#1a0d02}
+#panel{z-index:4;position:absolute;inset:auto 10px 110px 10px;background:#17110cf2;border-radius:14px;padding:14px;display:none}
+#panel.on{display:block}
+#panel p{margin:6px 0;color:var(--dim);font-size:14px}
+#panel .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#tap{background:#ffd9a8;color:#1a0d02}
+input[type=range]{width:200px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="load">loading…</div>
+<div id="hud"><div>SCORE<b id="score">0</b></div><div style="text-align:center">COMBO<b id="spd">0</b></div><div style="text-align:right">MULT<b id="mult">×1</b></div></div><div id="hype" style="position:absolute;left:16px;right:16px;top:calc(max(12px,env(safe-area-inset-top)) + 48px);height:4px;background:#ffffff22;border-radius:2px;pointer-events:none"><i id="hypeb" style="display:block;height:100%;width:50%;background:linear-gradient(90deg,#ff9a3c,#fff1dc);border-radius:2px"></i></div><div id="judge" style="position:absolute;left:0;right:0;top:56%;text-align:center;font:800 26px system-ui;letter-spacing:.08em;pointer-events:none;opacity:0;transition:opacity .15s"></div>
+<label id="hl" for="hs" style="position:absolute;inset:0 0 100px 0;opacity:0;z-index:1"><input type="checkbox" switch id="hs" style="position:absolute;opacity:0;pointer-events:none"></label><div id="msg"></div><div id="count"></div>
+<div id="cue"><span id="cuet"></span><i id="cueb"></i></div><div id="strobe" style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none"></div>
+<div id="hint"><b>Tap anywhere</b> when a note reaches the bright line.<br><b>Rings</b> = the kick &nbsp;·&nbsp; <b>sparks</b> = the hi-hat.<br>Breakdowns are a breather. Hit the big ring on the drop.<br><span style="opacity:.75">Notes early or late? Nudge with − / + below.</span></div>
+<div id="end" style="position:absolute;inset:0;display:none;place-items:center;z-index:5;background:#050302dd;text-align:center"><div><div id="endt" style="font:800 22px system-ui;color:#ffd9a8;letter-spacing:.06em"></div><div id="grade" style="font:900 120px/1 system-ui;color:#fff3e2;margin:10px 0;text-shadow:0 0 40px rgba(255,170,90,.7)"></div><div id="ends" style="color:#d8c4aa;font-size:16px;line-height:1.6"></div><button id="again" class="go" style="margin-top:18px">Play again</button></div></div><div id="panel">
+<b>Headphone delay</b>
+<p>While the music plays, tap the button on every kick (~16 taps), or drag the slider.</p>
+<div class="row"><button id="tap">Tap on kick</button><label>Delay <b id="latv">0 ms</b><br><input type="range" id="lat" min="0" max="500" step="5" value="0"></label></div>
+<p id="tapinfo"></p>
+<div class="row"><button id="close">Done</button></div>
+</div>
+<div id="bar">
+<button class="go" id="play">▶ Play</button>
+<button id="restart">⟲</button>
+<button id="set">⚙︎</button><button id="ln" style="padding:10px 12px">−</button><span id="lnv" style="font:700 12px system-ui;color:#b9a994;min-width:44px;text-align:center">0 ms</span><button id="lp" style="padding:10px 12px">+</button>
+<iframe id="sc" allow="autoplay" scrolling="no" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/frankyrizardo/control-yourself-radio-edit&amp;visual=false&amp;show_comments=false&amp;hide_related=true&amp;show_teaser=false&amp;show_artwork=false&amp;buying=false&amp;sharing=false&amp;download=false"></iframe>
+</div>
+</div>
+
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+const $=id=>document.getElementById(id);
+
+// ================= track analysis (SoundCloud waveform) =================
+const DUR=215.85, BPM=129.0, T0=3.68;
+const W=[119,99,92,121,117,115,124,131,124,111,113,110,118,104,105,104,72,55,79,92,70,60,79,58,60,81,51,84,62,51,65,129,128,113,125,124,122,127,130,129,127,116,115,129,130,97,130,132,117,122,126,130,135,125,128,135,130,122,131,127,129,124,128,126,103,109,129,125,126,126,130,133,116,106,129,120,103,122,136,126,113,131,130,126,124,128,131,130,131,126,132,129,112,129,131,104,117,127,130,129,136,132,134,117,109,128,128,111,125,129,125,109,126,127,127,129,122,136,130,124,130,132,129,127,127,131,107,118,127,127,133,131,130,120,118,108,127,130,107,111,130,120,104,128,129,126,115,129,138,133,124,126,129,130,114,111,103,97,120,114,110,128,132,125,116,114,113,119,113,107,97,115,56,49,108,111,48,43,116,91,43,35,118,72,42,45,119,96,93,111,116,115,128,127,125,111,116,109,108,105,104,103,118,63,50,118,116,54,54,119,89,48,40,111,79,41,46,111,102,94,119,117,116,130,131,125,116,112,113,119,110,109,103,110,61,60,101,111,53,48,118,94,47,45,119,81,44,51,119,103,99,126,109,107,131,126,126,111,114,113,115,107,105,99,117,69,66,117,118,70,61,116,112,57,59,111,91,56,66,112,103,100,119,114,117,136,132,129,117,125,115,123,109,111,104,111,74,69,83,115,77,67,117,116,64,81,119,90,66,69,116,78,69,70,112,81,72,69,120,72,73,88,119,75,77,68,118,72,68,73,115,75,68,108,112,109,105,110,91,118,93,75,89,82,82,83,79,83,74,77,83,74,79,90,99,83,75,92,91,86,77,101,93,74,87,91,89,90,90,85,82,66,91,96,94,84,66,71,65,62,61,63,61,60,62,57,56,55,89,70,62,92,52,66,74,94,68,91,83,64,55,96,70,129,131,114,111,125,129,127,128,128,136,112,113,130,128,99,105,129,131,111,129,130,132,120,121,128,125,126,127,126,128,125,124,131,109,110,132,126,126,134,126,132,114,119,130,133,110,108,126,131,113,126,125,130,125,121,131,129,124,129,126,124,127,130,130,121,106,126,128,128,123,124,138,115,111,125,134,92,100,130,134,112,122,130,133,125,119,133,127,127,120,128,131,123,124,132,127,118,129,129,129,133,127,137,121,111,127,134,104,101,127,129,110,126,127,136,125,124,133,129,126,124,129,126,119,134,131,131,108,126,126,129,127,130,128,118,117,128,131,111,100,128,129,109,131,126,136,125,123,128,132,129,122,127,128,127,130,128,129,106,133,125,132,128,130,132,121,111,127,131,104,99,127,133,110,119,127,127,122,123,132,128,131,123,129,126,119,113,131,123,105,125,128,128,129,127,135,119,119,128,134,119,99,128,133,112,124,128,134,124,122,137,135,131,123,133,127,128,126,140,126,120,129,130,127,127,126,130,117,111,126,132,116,98,129,127,104,126,128,136,124,126,134,138,132,125,129,131,126,119,135,123,101,127,130,126,133,128,138,123,110,129,126,121,105,126,131,100,123,125,128,125,125,127,135,128,119,130,127,125,122,81,78,78,94,93,79,78,76,68,83,70,106,77,78,81,103,96,79,100,104,102,109,104,107,94,105,85,102,82,101,86,126,129,96,126,130,132,129,130,132,126,118,130,136,104,102,128,129,118,118,126,130,126,124,129,127,125,125,130,125,129,124,131,131,108,116,127,129,129,127,137,126,114,126,133,112,104,130,130,114,127,128,132,127,121,128,130,128,122,126,124,126,115,129,127,105,131,129,135,132,135,137,131,124,127,132,124,108,130,134,116,130,127,138,128,127,129,134,131,125,127,123,131,123,132,127,106,122,129,125,131,127,128,124,121,129,127,104,97,130,133,111,126,128,137,129,127,127,132,128,123,127,124,125,117,106,93,73,100,92,100,118,107,106,104,102,108,103,79,70,100,96,78,103,98,102,110,104,106,93,103,92,103,93,109,88,102,89,74,95,96,98,110,107,106,96,99,108,100,76,68,101,98,78,102,99,103,106,107,102,103,102,94,107,87,109,84,120,91,71,99,116,96,117,110,121,105,102,106,114,82,74,121,109,78,100,126,102,110,103,125,91,101,89,124,96,104,88,111,89,74,97,114,95,110,108,132,91,101,132,113,76,68,130,103,74,99,113,100,107,105,116,103,108,103,123,89,100,95,130,128,96,74,128,123,101,89,129,124,100,103,130,123,91,130,129,118,95,130,131,116,90,127,131,109,95,128,128,102,85,125,126,95,77,132,126,99,92,135,127,97,124,129,119,91,128,127,113,83,127,127,109,94,132,126,106,89,132,127,101,77,131,128,97,79,130,127,94,96,127,122,94,99,128,117,90,131,128,118,87,130,128,111,90,126,128,110,89,125,127,106,85,132,127,101,78,129,126,98,86,131,125,97,76,130,122,92,119,127,118,92,126,127,112,91,129,129,108,92,130,127,102,90,86,83,82,75,80,78,81,63,79,80,71,69,88,92,71,92,89,85,81,95,96,91,73,90,90,84,79,85,91,83,69,91,101,96,86,86,80,81,71,72,70,75,64,66,64,68,65,65,68,65,67,65,69,63,65,66,58,58,54,51,57,65,79,86,73,71,77,78,81,66,78,79,72,68,89,88,77,74,89,83,83,93,101,90,71,88,85,78,83,85,88,78,69,91,100,91,79,71,73,73,65,70,66,62,65,65,62,57,79,97,75,79,90,77,68,99,97,86,103,99,89,68,103,101,128,130,121,120,130,129,130,131,129,134,123,114,132,132,108,107,127,123,110,126,131,132,131,125,127,124,127,128,136,126,127,128,131,117,123,131,125,128,128,128,135,117,117,129,132,121,110,128,131,114,123,126,128,119,128,134,121,132,128,134,130,120,125,130,114,120,129,128,130,134,127,131,114,110,124,131,106,106,129,128,110,126,127,132,122,127,126,129,127,132,128,131,126,128,131,113,127,129,128,130,128,125,136,115,110,126,128,102,102,131,123,106,125,130,127,124,117,110,125,134,118,111,121,114,128,131,115,111,131,134,129,135,129,138,121,119,129,134,115,114,131,127,117,122,132,134,128,125,134,126,130,129,130,128,126,128,130,110,113,130,134,130,129,127,127,112,109,129,132,97,105,128,123,112,130,126,134,125,123,129,129,127,123,126,122,120,130,127,114,117,131,127,121,133,128,137,114,111,129,133,112,110,128,135,119,127,134,136,128,122,130,130,124,125,128,129,126,128,131,118,110,130,129,128,129,126,136,116,114,127,127,95,99,110,109,106,133,117,127,126,125,107,120,127,123,109,118,119,126,133,124,112,128,131,136,129,128,139,125,117,133,134,93,104,128,132,114,126,126,137,131,131,130,127,131,123,135,128,129,125,132,130,129,130,130,131,134,132,135,121,120,128,136,107,104,133,123,111,139,130,136,129,131,136,127,132,123,131,129,121,130,132,126,110,130,132,136,128,124,132,114,112,131,132,110,97,131,134,108,134,129,134,128,128,137,130,131,119,132,123,127,121,128,116,112,131,127,131,131,130,133,124,117,129,134,107,98,131,137,106,123,127,133,126,122,129,136,132,121,129,127,124,126,133,123,101,128,130,128,130,125,133,121,115,127,135,124,102,128,128,106,123,129,138,125,124,136,132,130,121,133,130,127,127,135,130,109,128,128,123,134,129,138,117,114,125,126,119,100,127,132,101,124,131,129,125,124,136,136,130,120,126,124,116,113,130,126,91,123,128,127,134,130,135,125,113,128,128,120,117,130,137,105,122,127,132,124,132,126,138,126,127,131,132,126,126,128,131,103,130,126,128,129,128,135,120,114,126,129,121,104,93,109,104,120,117,120,121,124,110,121,130,121,115,119,120,115,99,77,57,56,50,72,84,83,94,92,74,89,87,84,82,61,60,54,51,49,49,46,44,42,41,42,38,35,38,35,35,34,33,32,30,30,30,28,27,26,25,24,23,23,23,22,21,20,20,19,17,19,18,18,16,17,16,15,15,14,14,14,14,13,12,12,11,12,11,10,10,10,11,9,10,10,9,9,9,9,8,9,8,8,8,8,8,8,8,7,8,8,7];
+const dt=DUR/W.length, SPB=60/BPM, BAR=4*SPB;
+const med=[...W].sort((a,b)=>a-b)[W.length>>1];
+const smooth=k=>W.map((_,i)=>{let a=0,c=0;for(let j=i-k;j<=i+k;j++)if(j>=0&&j<W.length){a+=W[j];c++}return a/c});
+const sm7=smooth(7), sm16=smooth(16);
+const snap=t=>T0+Math.round((t-T0)/BAR)*BAR;
+const breaks=[];
+for(let i=0;i<W.length;){
+  if(sm7[i]<0.85*med){let j=i;while(j<W.length&&sm7[j]<0.85*med)j++;
+    if((j-i)*dt>8&&i>5&&j<W.length-5){let s=i;while(s>0&&W[s-1]<0.92*med)s--;let d=j;while(d<W.length-5&&!W.slice(d,d+5).every(v=>v>0.93*med))d++;breaks.push({a:snap(s*dt),drop:snap(d*dt)})}
+    i=j}else i++;
+}
+const inBreak=t=>breaks.find(b=>t>=b.a&&t<b.drop);
+const nextDrop=t=>breaks.find(b=>b.drop>t-0.35);
+const eAt=t=>{const i=Math.max(0,Math.min(W.length-1,Math.round(t/dt)));return Math.max(0,Math.min(1.4,sm16[i]/med))};
+const barStart=t=>T0+Math.floor((t-T0)/BAR)*BAR;
+const phase=t=>(((t-T0)/BAR)%1+1)%1;
+// track shape: flat, follows the song's big structure — a climb into each drop, a dip in breakdowns
+function height(t){let h=(eAt(t)-1)*3;
+  for(const b of breaks){const r0=b.drop-8*BAR;
+    if(t>r0&&t<=b.drop){const k=(t-r0)/(8*BAR);h+=k*k*7}
+    else if(t>b.drop&&t<b.drop+BAR){const k=(t-b.drop)/BAR;h+=7*(1-k)*(1-k)}}
+  return h}
+const curve=t=>Math.sin((t-T0)/(16*BAR)*Math.PI*2)*4.0;
+// speed follows the music: precompute distance travelled D(t)
+const DSTEP=0.01,NS=Math.ceil((DUR+20)/DSTEP),Dist=new Float32Array(NS+1);
+const baseSpeed=t=>{let s=44*(0.8+0.45*Math.min(1.2,Math.max(0,eAt(t)-0.6)));const b=inBreak(t);if(b){const k=Math.min(1,(t-b.a)/(2*BAR));s*=1-0.45*k}
+  for(const bk of breaks){if(t>=bk.drop&&t<bk.drop+16*BAR)s*=1.3}if(t<T0)s*=0.6;return s};
+for(let i=1;i<=NS;i++)Dist[i]=Dist[i-1]+baseSpeed(i*DSTEP)*DSTEP;
+const D=t=>{if(t<=0)return t*30;const f=t/DSTEP,i=Math.min(NS-1,Math.floor(f));return Dist[i]+(Dist[i+1]-Dist[i])*(f-i)};
+// ================= SoundCloud clock =================
+const w=SC.Widget($('sc'));
+let playing=false,basePos=0,baseNow=0,ready=false;
+const now=()=>performance.now();
+const pos=()=>playing?basePos+(now()-baseNow)/1000:basePos;
+function sync(ms){const rep=ms/1000,err=rep-pos();if(!playing||Math.abs(err)>0.25){basePos=rep;baseNow=now()}else basePos+=err*0.15}
+w.bind(SC.Widget.Events.READY,()=>{ready=true});
+w.bind(SC.Widget.Events.PLAY,()=>{playing=true;w.getPosition(sync);$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,8000)});
+w.bind(SC.Widget.Events.PAUSE,()=>{playing=false;$('play').textContent='▶ Play'});
+w.bind(SC.Widget.Events.FINISH,()=>{playing=false;$('play').textContent='▶ Play';if(!over)endSet(true)});
+w.bind(SC.Widget.Events.SEEK,e=>{basePos=e.currentPosition/1000;baseNow=now()});
+w.bind(SC.Widget.Events.PLAY_PROGRESS,e=>sync(e.currentPosition));
+setInterval(()=>{if(ready&&playing)w.getPosition(sync)},500);
+let lat=0;try{lat=+(localStorage.getItem('rider-lat')||0)}catch(e){}
+const setLat=v=>{v=Math.max(-200,Math.min(500,v));lat=v;$('lat').value=v;$('latv').textContent=v+' ms';$('lnv').textContent=v+' ms';try{localStorage.setItem('rider-lat',v)}catch(e){}};setLat(lat);
+$('lat').oninput=e=>setLat(+e.target.value);
+$('play').onclick=()=>w.toggle();
+$('restart').onclick=()=>{reset();w.seekTo(0);w.play()};
+$('set').onclick=()=>$('panel').classList.toggle('on');
+$('close').onclick=()=>$('panel').classList.remove('on');
+let taps=[];
+$('tap').onpointerdown=e=>{e.preventDefault();if(!playing)return;let ph=((pos()-T0)%SPB+SPB)%SPB;if(ph>SPB/2)ph-=SPB;taps.push(ph);if(taps.length>24)taps.shift();
+  if(taps.length>=8){const s=[...taps].sort((a,b)=>a-b),ms=Math.round(s[s.length>>1]*1000);$('tapinfo').textContent=`your taps land ${ms} ms after the beat`;if(ms>=0&&ms<=500)setLat(Math.round(ms/5)*5)}
+  else $('tapinfo').textContent=taps.length+' taps…'};
+const gt=()=>pos()-lat/1000;
+
+$('ln').onclick=()=>setLat(lat-10);$('lp').onclick=()=>setLat(lat+10);
+
+// ================= note chart: only on the kick (beats) and the open hi-hat (off-beats) =================
+const notes=[];
+const hatsOn=t=>!inBreak(t)&&t>T0+2*BAR&&eAt(t)>0.9;
+{const add=(t,type)=>notes.push({t,type,done:false,res:null});
+ const MODES=['K','K','KH','H','KH','KHF','H','KH','KHF','K'];
+ for(let bar=2;;bar++){const tb=T0+bar*BAR;if(tb>DUR-4)break;
+  const br=inBreak(tb);
+  if(br){const left=Math.round((br.drop-tb)/BAR);if(left<=2)for(let b=0;b<4;b++)add(tb+b*SPB,'kick');continue}
+  if(breaks.some(b=>Math.abs(b.drop-tb)<0.01)){add(tb,'drop');for(let b=1;b<4;b++)add(tb+b*SPB,'kick');continue}
+  const ph=Math.floor((tb-T0)/(8*BAR)),bip=Math.round(((tb-T0)-ph*8*BAR)/BAR);
+  if(bip===7){add(tb,'kick');add(tb+2*SPB,'kick');continue}
+  let m=hatsOn(tb+SPB)?MODES[ph%MODES.length]:'K';if(m==='KHF'&&bip>=4)m='KH';
+  for(let b=0;b<4;b++){const kt=tb+b*SPB;
+    if(m!=='H')add(kt,'kick');
+    if(m==='H'||m==='KHF'||(m==='KH'&&(b===1||b===3)))add(kt+SPB/2,'hat')}
+ }
+ notes.sort((a,b)=>a.t-b.t)}
+// ================= game state =================
+let score=0,combo=0,mult=1,hype=0.7,over=false,judged=0,acc=0,perfStreak=0;
+let flash=0,fovPunch=0,laserBoost=0,burst=0,gateFlash=0,lastT=-1,rollStart=-99;
+const W_PERF=0.07,W_GREAT=0.13,W_OK=0.19;
+function hud(){$('score').textContent=score;$('spd').textContent=combo;$('mult').textContent='×'+mult;$('hypeb').style.width=Math.round(hype*100)+'%';$('hypeb').style.background=hype<0.25?'#ff5a3a':'linear-gradient(90deg,#ff9a3c,#fff1dc)'}
+function reset(){score=0;combo=0;mult=1;hype=0.7;over=false;judged=0;acc=0;perfStreak=0;notes.forEach(n=>{n.done=false;n.res=null});$('end').style.display='none';hud()}
+let mt=0;function show(text,color,ms=700){const m=$('msg');m.textContent=text;m.style.color=color;m.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>m.style.opacity=0,ms)}
+let jt=0;function judge(text,color){const j=$('judge');j.textContent=text;j.style.color=color;j.style.opacity=1;clearTimeout(jt);jt=setTimeout(()=>j.style.opacity=0,260)}
+const grade=dt=>{dt=Math.abs(dt);return dt<=W_PERF?'PERFECT':dt<=W_GREAT?'GREAT':'OK'};
+function award(n,g){n.done=true;n.res=g;combo++;mult=Math.min(4,1+Math.floor(combo/16));
+  score+=(g==='PERFECT'?300:g==='GREAT'?200:100)*mult*(n.type==='drop'?10:1);hype=Math.min(1,hype+(g==='PERFECT'?0.02:0.012));judged++;acc+=g==='PERFECT'?1:g==='GREAT'?0.75:0.45;
+  if(g==='PERFECT'){perfStreak++;if(perfStreak%16===0){laserBoost=1;show(perfStreak+' PERFECT','#fff3e2',700)}if(perfStreak%32===0){burst=1;show('OVERDRIVE','#fff3e2',900)}}else perfStreak=0;
+  judge(g,g==='PERFECT'?'#fff3e2':g==='GREAT'?'#ffd9a8':'#c9a77d');gateFlash=g==='PERFECT'?1:0.6;fovPunch=Math.max(fovPunch,g==='PERFECT'?1.5:0.8);hitFx(n,g);
+  if(n.type==='drop'){show('DROP','#ffffff',1200);flash=1}hud()}
+function miss(n){n.done=true;n.res='MISS';combo=0;mult=1;perfStreak=0;hype=Math.max(0,hype-0.06);judged++;judge('MISS','#ff7a4a');hud();if(hype<=0&&!over)endSet(false)}
+function endSet(finished){over=true;try{w.pause()}catch(e){}const p=judged?acc/judged:0;const g=!finished?'—':p>0.93?'S':p>0.85?'A':p>0.72?'B':p>0.55?'C':'D';
+  let best=0;try{best=+(localStorage.getItem('htb7-best')||0);if(finished&&score>best){localStorage.setItem('htb7-best',score);best=score}}catch(e){}
+  $('endt').textContent=finished?'SET COMPLETE':'YOU LOST THE ROOM';$('grade').textContent=g;$('ends').innerHTML=`Score ${score}<br>Accuracy ${Math.round(p*100)}% · Best ${best}`;$('end').style.display='grid'}
+$('again').onclick=()=>{reset();w.seekTo(0);w.play()};
+function onDown(e){if(e.target&&e.target.closest&&e.target.closest('#bar,#panel,#end'))return;if(over||!playing)return;const t=gt();
+  let best=null,bd=9;for(const n of notes){if(n.t>t+0.4)break;if(n.done)continue;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}}
+  if(best&&bd<=W_OK)award(best,grade(t-best.t))}
+addEventListener('pointerdown',onDown,true);
+
+// ================= three.js: a chrome world that follows the music =================
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+const DPR=Math.min(2,devicePixelRatio||1)*0.8;renderer.setPixelRatio(DPR);renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.85;
+$('game').prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x2a0800,0.011);scene.background=new THREE.Color(0x0a0200);
+const cam=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,0.05,1200);
+const comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.4,0.72);comp.addPass(bloom);comp.addPass(new OutputPass());
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
+// palettes: groove → drop 1 → breakdown → drop 2
+const PALS=[{fog:0x2a0800,bg:0x0a0200,hi:0xff7a2a,b:0xffd28a,a:'#ff6a1a',bb:'#ffd28a',c:'#3a0a02'},
+            {fog:0x1c0414,bg:0x08010a,hi:0xff3a7a,b:0xffe2a8,a:'#ff2a6a',bb:'#ffe2a8',c:'#200218'},
+            {fog:0x02040e,bg:0x000105,hi:0x5a8cff,b:0xbcd0ff,a:'#3a6cff',bb:'#bcd0ff',c:'#02040f'},
+            {fog:0x0a0420,bg:0x03010a,hi:0xb04aff,b:0x9af0ff,a:'#9a3aff',bb:'#9af0ff',c:'#10042a'}];
+const pm=new THREE.PMREMGenerator(renderer);
+const ENVS=PALS.map(P=>{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#000');g.addColorStop(0.46,'#000');g.addColorStop(0.495,P.a);g.addColorStop(0.5,P.bb);g.addColorStop(0.505,P.a);g.addColorStop(0.54,P.c);g.addColorStop(0.7,'#000');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,512,256);
+  for(let k=0;k<22;k++){x.fillStyle=k%3?P.bb:'#fff';x.globalAlpha=0.3+Math.random()*0.4;x.fillRect(Math.random()*512,20+Math.random()*90,3+Math.random()*15,1+Math.random()*2)}
+  const tx=new THREE.CanvasTexture(c);tx.mapping=THREE.EquirectangularReflectionMapping;tx.colorSpace=THREE.SRGBColorSpace;return pm.fromEquirectangular(tx).texture});
+let palI=0;scene.environment=ENVS[0];
+const cur={fog:new THREE.Color(PALS[0].fog),bg:new THREE.Color(PALS[0].bg),hi:new THREE.Color(PALS[0].hi),b:new THREE.Color(PALS[0].b)};
+const palFor=t=>{if(inBreak(t))return 2;let k=0;for(const b of breaks)if(t>=b.drop)k++;return k===0?0:k===1?1:3};
+// ---- the path, in distance s along the track
+const dropS=breaks.map(b=>({s0:D(b.drop-8*BAR),s1:D(b.drop)}));
+function pathY(s){let y=Math.sin(s*0.006)*5;for(const d of dropS){if(s>d.s0&&s<=d.s1){const k=(s-d.s0)/(d.s1-d.s0);y+=k*k*18}else if(s>d.s1&&s<d.s1+90){const k=(s-d.s1)/90;y+=18*(1-k)*(1-k)*(1-k)}}return y}
+const pathX=s=>Math.sin(s*0.011)*9+Math.sin(s*0.027)*3;
+const _U=new THREE.Vector3(0,1,0);
+function F(s){const p=new THREE.Vector3(pathX(s),pathY(s),-s);const q=new THREE.Vector3(pathX(s+0.6),pathY(s+0.6),-s-0.6);const t=q.sub(p).normalize();
+  const sd=new THREE.Vector3().crossVectors(t,_U).normalize();sd.applyAxisAngle(t,-(pathX(s+8)-pathX(s))*0.05);const up=new THREE.Vector3().crossVectors(sd,t).normalize();return {p,t,sd,up}}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_back=new THREE.Vector3();
+function place(mesh,i,f,off,scl,spin){_back.copy(f.t).negate();_m.makeBasis(f.sd,f.up,_back);_q.setFromRotationMatrix(_m);if(spin){const r=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),spin);_q.multiply(r)}
+  _v.copy(f.p);if(off)_v.addScaledVector(f.sd,off[0]).addScaledVector(f.up,off[1]);_s.set(scl[0],scl[1],scl[2]);_m.compose(_v,_q,_s);mesh.setMatrixAt(i,_m)}
+const chrome=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:0.1,envMapIntensity:1});
+const dark=new THREE.MeshStandardMaterial({color:0x707070,metalness:1,roughness:0.3,envMapIntensity:0.6});
+const add=o=>(scene.add(o),o);
+const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.25,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const WID=2.0,TS=1.2,NT=150,HITZ=9;
+const tileM=new THREE.MeshStandardMaterial({color:0xdddddd,metalness:1,roughness:0.18,envMapIntensity:0.9});const tiles=add(new THREE.InstancedMesh(new THREE.BoxGeometry(WID*2,0.12,TS*0.94),tileM,NT));
+const rails=add(new THREE.InstancedMesh(new THREE.BoxGeometry(0.2,0.2,TS*1.02),chrome,NT*2));
+const railGlowM=new THREE.MeshBasicMaterial({color:0xffd28a});const railGlow=add(new THREE.InstancedMesh(new THREE.BoxGeometry(0.05,0.05,TS*1.02),railGlowM,NT*2));
+// beat lines across the track: each one reaches the bright line exactly on a beat
+const NB=48;const beatM=new THREE.MeshBasicMaterial({color:0xffffff});const beatL=add(new THREE.InstancedMesh(new THREE.BoxGeometry(WID*2,0.03,0.1),beatM,NB));beatL.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NB*3),3);
+// tunnel: chrome octagons, one on every half bar (every beat in the climb)
+const NR=34;const rings=add(new THREE.InstancedMesh(new THREE.TorusGeometry(6.4,0.32,8,8),chrome,NR));
+const ringGM=new THREE.MeshBasicMaterial({color:0xffffff});const ringG=add(new THREE.InstancedMesh(new THREE.TorusGeometry(5.95,0.05,4,8),ringGM,NR));ringG.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NR*3),3);
+// the bright hit line
+const gateM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8});const gate=add(new THREE.Group());
+{const bar=new THREE.Mesh(new THREE.BoxGeometry(WID*2+0.6,0.05,0.12),gateM);bar.position.y=0.1;gate.add(bar);for(const x of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.9,0.07),gateM);p.position.set(x*(WID+0.3),0.5,0);gate.add(p)}}
+// chrome shards around the track
+const NSH=60;const shGeo=[new THREE.OctahedronGeometry(1,0),new THREE.TetrahedronGeometry(1.2,0),new THREE.ConeGeometry(0.45,3,4)];
+const shards=shGeo.map((g,k)=>add(new THREE.InstancedMesh(g,k===1?dark:chrome,NSH/3)));
+const shD=[];for(let k=0;k<NSH;k++){const sd=(Math.random()<.5?-1:1)*(13+Math.random()*36);shD.push({s:Math.random()*240,x:sd,y:-8+Math.random()*30,sc:1.5+Math.random()*6,r:[Math.random()*6,Math.random()*6,Math.random()*6],w:(Math.random()-0.5)*1.5})}
+// laser fan from the far end
+const laserM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});const NL=40;
+const lasers=add(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18,0.18,700,5),laserM,NL));lasers.frustumCulled=false;
+const farGlowM=new THREE.SpriteMaterial({map:dotTex,color:0xffffff,transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const farGlow=add(new THREE.Sprite(farGlowM));
+// stars (breakdowns)
+const starG=new THREE.BufferGeometry();{const a=new Float32Array(900*3);for(let i=0;i<900;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(120+Math.random()*200);a.set([v.x,v.y,v.z],i*3)}starG.setAttribute('position',new THREE.BufferAttribute(a,3))}
+const starM=new THREE.PointsMaterial({map:dotTex,size:1.6,color:0xdfe8ff,transparent:true,opacity:0.2,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const stars=add(new THREE.Points(starG,starM));stars.frustumCulled=false;
+// sparks (hi-hats and hits)
+const NSP=700;const spG=new THREE.BufferGeometry();const spP=new Float32Array(NSP*3).fill(9999),spV=new Float32Array(NSP*3),spL=new Float32Array(NSP);spG.setAttribute('position',new THREE.BufferAttribute(spP,3));
+const spM=new THREE.PointsMaterial({map:dotTex,size:0.35,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const sparks=add(new THREE.Points(spG,spM));sparks.frustumCulled=false;let spI=0;
+function spark(pos,n,sp,dir){for(let k=0;k<n;k++){const i=spI++%NSP;spP[i*3]=pos.x;spP[i*3+1]=pos.y;spP[i*3+2]=pos.z;const v=new THREE.Vector3().randomDirection().multiplyScalar(sp*(0.4+Math.random()));if(dir)v.addScaledVector(dir,sp*0.8);spV[i*3]=v.x;spV[i*3+1]=v.y;spV[i*3+2]=v.z;spL[i]=1}}
+// shockwaves on every kick
+const NW=8;const waves=[];for(let k=0;k<NW;k++){const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});const r=add(new THREE.Mesh(new THREE.TorusGeometry(1,0.035,4,8),m));r.visible=false;waves.push({r,m,life:0,s:0,str:1})}let wI=0;
+function wave(s,str){const w=waves[wI++%NW];w.s=s;w.life=1;w.str=str;w.r.visible=true}
+// notes: kick = chrome octagon with a hot core; hat = bright diamond; drop = huge white ring
+const KP=26,HP=26;
+const kickG=new THREE.TorusGeometry(0.85,0.13,8,8),coreG=new THREE.CircleGeometry(0.55,8),hatG=new THREE.OctahedronGeometry(0.34,0);
+const kickPool=[],hatPool=[];
+for(let k=0;k<KP;k++){const g=new THREE.Group();g.add(new THREE.Mesh(kickG,chrome));const cm=new THREE.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:0.85,side:THREE.DoubleSide});g.add(new THREE.Mesh(coreG,cm));g.userData.cm=cm;g.visible=false;add(g);kickPool.push(g)}
+for(let k=0;k<HP;k++){const m=new THREE.MeshBasicMaterial({color:0xffffff});const g=new THREE.Mesh(hatG,m);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xffffff,transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar(1.6);g.add(sp);g.userData.m=m;g.visible=false;add(g);hatPool.push(g)}
+const dropN=add(new THREE.Group());{dropN.add(new THREE.Mesh(new THREE.TorusGeometry(1.7,0.2,8,8),chrome));const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,side:THREE.DoubleSide});dropN.add(new THREE.Mesh(new THREE.CircleGeometry(1.4,8),m))}dropN.visible=false;
+[tiles,rails,railGlow,beatL,rings,ringG,...shards].forEach(m=>m.frustumCulled=false);
+// lights that travel with you so the chrome catches highlights
+const L1=add(new THREE.PointLight(0xff7a2a,14,40,2)),L2=add(new THREE.PointLight(0xffffff,6,30,2));add(new THREE.HemisphereLight(0xffffff,0x000000,0.06));
+function hitFx(n,g){const f=F(D(gt())+HITZ);const p=f.p.clone().addScaledVector(f.up,n.type==='hat'?2.3:1.2);spark(p,g==='PERFECT'?40:20,7,f.t.clone().negate());wave(D(n.t)+HITZ,n.type==='drop'?4:g==='PERFECT'?2:1.2);if(n.type==='drop')burst=1}
+let lastBeat=-1,lastHat=-1,lastNow=now(),fov=74;
+const smooth01=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function frame(){
+  const n0=now();const dF=Math.min(0.05,(n0-lastNow)/1000);lastNow=n0;
+  const t=gt();const camS=D(t);const br=inBreak(t),nd=nextDrop(t);
+  const climb=(br&&nd&&nd.drop-t<4*BAR)?1-(nd.drop-t)/(4*BAR):0;
+  const bp=(((t-T0)/SPB)%1+1)%1;const kick=t<T0?0:(br&&!climb?0.15:1)*Math.exp(-bp*7);
+  const sinceDrop=Math.min(...breaks.map(b=>t>=b.drop?t-b.drop:999));const dropZone=sinceDrop<16*BAR;
+  // beats, hats, drops
+  const bi=Math.floor((t-T0)/SPB);if(bi!==lastBeat){lastBeat=bi;if(t>T0&&(!br||climb>0)){wave(camS+HITZ+2,dropZone?2.2:1);
+    if(dropZone&&bi%32===0)rollStart=t}}
+  const hi=Math.floor((t-T0)/SPB-0.5);if(hi!==lastHat){lastHat=hi;if(hatsOn(t)){const f=F(camS+HITZ);for(const x of[-1,1])spark(f.p.clone().addScaledVector(f.sd,x*(WID+0.2)).addScaledVector(f.up,0.3),8,4,f.up)}}
+  for(const b of breaks)if(lastT<b.drop&&t>=b.drop&&lastT>0){flash=Math.max(flash,0.9);burst=1;fovPunch=8}
+  lastT=t;
+  // misses
+  if(playing&&!over)for(const n of notes){if(n.t>t)break;if(!n.done&&t-n.t>W_OK)miss(n)}
+  // palette
+  const pi=palFor(t);if(pi!==palI){palI=pi;scene.environment=ENVS[pi]}const P=PALS[pi],k=Math.min(1,dF*3);
+  cur.fog.lerp(new THREE.Color(P.fog),k);cur.bg.lerp(new THREE.Color(P.bg),k);cur.hi.lerp(new THREE.Color(P.hi),k);cur.b.lerp(new THREE.Color(P.b),k);
+  scene.fog.color.copy(cur.fog).multiplyScalar(1+kick*0.6+flash*2);scene.background.copy(cur.bg).multiplyScalar(1+kick*0.5+flash*3);scene.fog.density=br&&!climb?0.006:0.011;
+  // camera
+  const f0=F(camS),fl=F(camS+26);
+  let roll=0;const rk=(t-rollStart)/(2*SPB);if(rk>=0&&rk<=1)roll=smooth01(rk)*Math.PI*2;
+  cam.position.copy(f0.p).addScaledVector(f0.up,2.4);if(dropZone){cam.position.addScaledVector(f0.sd,(Math.random()-0.5)*0.12*kick).addScaledVector(f0.up,(Math.random()-0.5)*0.12*kick)}
+  cam.up.copy(f0.up).applyAxisAngle(f0.t,roll);cam.lookAt(fl.p.clone().addScaledVector(fl.up,1.0));
+  fovPunch*=0.88;const tf=74+fovPunch-climb*14+(dropZone?6:0);fov+=(tf-fov)*Math.min(1,dF*8);cam.fov=fov;cam.updateProjectionMatrix();
+  L1.color.copy(cur.hi);{const a=F(camS+16);L1.position.copy(a.p).addScaledVector(a.up,6).addScaledVector(a.sd,5);L1.intensity=6+kick*10;const c=F(camS+34);L2.position.copy(c.p).addScaledVector(c.up,6).addScaledVector(c.sd,-5)}
+  // track
+  const s0=Math.floor(camS/TS)*TS-4*TS;railGlowM.color.copy(cur.b).multiplyScalar(0.7+kick*0.8+gateFlash);
+  for(let i=0;i<NT;i++){const s=s0+i*TS;const f=F(s);place(tiles,i,f,null,[1,1,1]);
+    for(const x of[0,1]){const sg=x?1:-1;place(rails,i*2+x,f,[sg*(WID+0.15),0.1],[1,1,1]);place(railGlow,i*2+x,f,[sg*(WID+0.15),0.24],[1,1,1])}}
+  tiles.instanceMatrix.needsUpdate=rails.instanceMatrix.needsUpdate=railGlow.instanceMatrix.needsUpdate=true;
+  // beat lines
+  {let j=0;const c=new THREE.Color();for(let b=Math.max(0,bi-2);j<NB;b++){const bt=T0+b*SPB;const s=D(bt)+HITZ;if(s>camS+170)break;const f=F(s);place(beatL,j,f,[0,0.08],[1,1,1]);
+      const bar=b%4===0;const inB=inBreak(bt)&&!(nextDrop(bt)&&nextDrop(bt).drop-bt<2*BAR);c.copy(bar?new THREE.Color(0xffffff):cur.hi).multiplyScalar(inB?0.15:bar?1.6:0.8);beatL.setColorAt(j,c);j++}
+    for(;j<NB;j++)place(beatL,j,F(-9999),null,[0,0,0]);beatL.instanceMatrix.needsUpdate=true;beatL.instanceColor.needsUpdate=true}
+  // tunnel rings
+  {const step=climb>0?SPB:2*SPB;let j=0;const c=new THREE.Color();const r0=Math.floor((t-T0)/step)-1;
+    for(let r=r0;j<NR;r++){const rt=T0+r*step;const s=D(rt)+HITZ;if(s>camS+190)break;const rb=inBreak(rt);const rc=rb&&nextDrop(rt)&&nextDrop(rt).drop-rt<4*BAR;
+      let sc=(rb&&!rc)?0:1;if(rc)sc=0.78;const f=F(s);const pul=1+kick*0.06*(dropZone?2:1);const spin=r*0.2+(dropZone?t*0.8:0);
+      place(rings,j,f,[0,2.4],[sc*pul,sc*pul,sc],spin);place(ringG,j,f,[0,2.4],[sc*pul,sc*pul,sc],spin);
+      c.copy(r%4===0?new THREE.Color(0xffffff):cur.hi).multiplyScalar(0.8+kick*1.2+flash);ringG.setColorAt(j,c);
+      j++}
+    for(;j<NR;j++){place(rings,j,F(-9999),null,[0,0,0]);place(ringG,j,F(-9999),null,[0,0,0])}
+    rings.instanceMatrix.needsUpdate=ringG.instanceMatrix.needsUpdate=ringG.instanceColor.needsUpdate=true}
+  // shards: drift, spin on kicks, blast outward on the drop
+  burst*=Math.pow(0.35,dF);
+  for(let k=0;k<NSH;k++){const d=shD[k];if(d.s<camS-10)d.s+=240;const f=F(d.s);d.r[0]+=dF*(d.w+kick*0.5);d.r[1]+=dF*d.w*0.7;
+    const out=1+burst*1.6;const sc=d.sc*(br&&!climb?1.6:1)*(1+kick*0.08);_q.setFromEuler(new THREE.Euler(d.r[0],d.r[1],d.r[2]));
+    _v.copy(f.p).addScaledVector(f.sd,d.x*out).addScaledVector(f.up,d.y*out+(br&&!climb?Math.sin(t*0.4+k)*3:0));_s.setScalar(sc);_m.compose(_v,_q,_s);shards[k%3].setMatrixAt(Math.floor(k/3),_m)}
+  shards.forEach(m=>m.instanceMatrix.needsUpdate=true);
+  // lasers: on for the drop, and when you string perfects together
+  laserBoost=Math.max(0,laserBoost-dF/(2*BAR));const las=Math.max(dropZone?Math.max(0.5,1-sinceDrop/(16*BAR)):0,laserBoost,climb*0.3);
+  {const ff=F(camS+260);laserM.color.copy(cur.b);laserM.opacity=las*(0.35+0.25*kick);farGlowM.color.copy(cur.hi);farGlowM.opacity=0.25+las*0.5+flash;farGlow.position.copy(ff.p).addScaledVector(ff.up,8);farGlow.scale.setScalar(160+kick*40+flash*200);
+    for(let i=0;i<NL;i++){const a=i/NL*Math.PI*2+t*0.3;const dir=new THREE.Vector3().addScaledVector(ff.sd,Math.cos(a)).addScaledVector(ff.up,Math.sin(a)).addScaledVector(ff.t,-0.45).normalize();
+      _q.setFromUnitVectors(_U,dir);_v.copy(ff.p).addScaledVector(ff.up,8).addScaledVector(dir,350);_s.set(1,las>0.01?1:0,1);_m.compose(_v,_q,_s);lasers.setMatrixAt(i,_m)}lasers.instanceMatrix.needsUpdate=true}
+  // stars
+  stars.position.copy(cam.position);starM.opacity=br&&!climb?0.9:0.2+flash*0.5;
+  // sparks
+  for(let i=0;i<NSP;i++){if(spL[i]<=0)continue;spL[i]-=dF*1.6;spP[i*3]+=spV[i*3]*dF;spP[i*3+1]+=spV[i*3+1]*dF;spP[i*3+2]+=spV[i*3+2]*dF;spV[i*3+1]-=6*dF;if(spL[i]<=0)spP[i*3+1]=9999}
+  spG.attributes.position.needsUpdate=true;spM.color.copy(cur.b);
+  // shockwaves
+  for(const w of waves){if(w.life<=0){w.r.visible=false;continue}w.life-=dF*2.2;const f=F(w.s);place({setMatrixAt:(i,m)=>{w.r.matrix.copy(m);w.r.matrixAutoUpdate=false}},0,f,[0,2.4],[1,1,1]);
+    const sc=1+(1-w.life)*7*w.str;w.r.matrix.scale(_s.set(sc,sc,1));w.r.matrixWorldNeedsUpdate=true;w.m.color.copy(cur.b);w.m.opacity=Math.max(0,w.life)*0.6}
+  // the hit line
+  {const f=F(camS+HITZ);gate.position.copy(f.p);_back.copy(f.t).negate();gate.quaternion.setFromRotationMatrix(_m.makeBasis(f.sd,f.up,_back));gateFlash*=0.85;gateM.color.copy(cur.b).lerp(new THREE.Color(0xffffff),0.5);gateM.opacity=0.45+0.3*kick+gateFlash*0.5;gate.scale.setScalar(1+gateFlash*0.15)}
+  // notes
+  {let ki=0,hj=0;dropN.visible=false;
+    for(const n of notes){if(n.t<t-0.3)continue;if(n.t>t+3.2)break;if(n.done&&n.res!=='MISS')continue;const s=D(n.t)+HITZ;const f=F(s);_back.copy(f.t).negate();const q=new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(f.sd,f.up,_back));
+      const near=Math.max(0,Math.min(1,1-(n.t-t)/2.5));const missed=n.res==='MISS';
+      if(n.type==='kick'&&ki<KP){const g=kickPool[ki++];g.visible=true;g.position.copy(f.p).addScaledVector(f.up,1.2);g.quaternion.copy(q);g.scale.setScalar(missed?0.7:1+(1-near)*0.2);g.userData.cm.color.copy(missed?new THREE.Color(0x401008):cur.hi).multiplyScalar(missed?1:0.7+near*0.8)}
+      else if(n.type==='hat'&&hj<HP){const g=hatPool[hj++];g.visible=true;g.position.copy(f.p).addScaledVector(f.up,2.3);g.quaternion.copy(q);g.rotateY(t*4);g.scale.setScalar(missed?0.5:1);g.userData.m.color.copy(missed?new THREE.Color(0x402010):new THREE.Color(0xffffff))}
+      else if(n.type==='drop'){dropN.visible=true;dropN.position.copy(f.p).addScaledVector(f.up,1.8);dropN.quaternion.copy(q);dropN.scale.setScalar(1+0.1*kick)}}
+    for(;ki<KP;ki++)kickPool[ki].visible=false;for(;hj<HP;hj++)hatPool[hj].visible=false}
+  // screen flash: drop, and a strobe that speeds up through the climb
+  flash*=Math.pow(0.08,dF);let strobe=0;if(climb>0){const div=climb>0.75?4:climb>0.5?2:1;strobe=((((t-T0)/(SPB/div))%1)<0.15)?0.05+0.1*climb:0}
+  $('strobe').style.opacity=Math.min(0.85,flash*0.8+strobe);
+  bloom.strength=0.55+0.25*kick*(dropZone?1.5:1)+0.3*flash;
+  // countdown cue into the drop
+  if(nd&&br){const left=nd.drop-t;$('cuet').textContent=climb>0?'HIT THE BIG RING ON THE DROP':'BREAKDOWN · BREATHE';$('cueb').style.width=Math.max(0,100*(1-left/(nd.drop-br.a)))+'%';$('cue').style.opacity=1}else $('cue').style.opacity=0;
+  comp.render();requestAnimationFrame(frame);
+}
+try{if(localStorage.getItem('rider-lat')===null)$('panel').classList.add('on')}catch(e){}
+$('load').remove();hud();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
