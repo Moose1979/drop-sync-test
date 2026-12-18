@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Wave Rider v3 — UNVRS hall</title>
+<style>
+:root{--ink:#f6eee4;--dim:#b9a994;--amber:#ffb46a;--hot:#ff9a3c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#050302;color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;overscroll-behavior:none}
+#game{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;font:600 12px system-ui;letter-spacing:.06em;color:var(--dim);pointer-events:none}
+#hud b{display:block;font:700 22px system-ui;color:var(--ink);letter-spacing:0}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:800 clamp(28px,9vw,64px)/1 system-ui;letter-spacing:.02em;pointer-events:none;opacity:0;transition:opacity .12s;text-shadow:0 0 24px rgba(255,160,70,.6)}
+#count{position:absolute;left:0;right:0;top:32%;text-align:center;font:800 clamp(48px,16vw,110px)/1 system-ui;color:#fff;pointer-events:none;opacity:0;text-shadow:0 0 30px rgba(255,200,140,.7)}
+#cue{position:absolute;left:0;right:0;bottom:118px;text-align:center;pointer-events:none;font:700 13px system-ui;letter-spacing:.12em;color:var(--amber);opacity:.9}
+#cue i{display:block;margin:6px auto 0;height:3px;width:0;background:var(--amber);border-radius:2px}
+#hint{position:absolute;left:18px;right:18px;top:30%;text-align:center;font-weight:600;line-height:1.55;color:#fff;pointer-events:none;text-shadow:0 1px 6px #000;transition:opacity .6s}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#0a0705ee;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bar iframe{flex:1 1 200px;height:80px;border:0;border-radius:8px}
+button{font:700 15px system-ui;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#2a2118;color:var(--ink)}
+button.go{background:var(--hot);color:#1a0d02}
+#panel{position:absolute;inset:auto 10px 110px 10px;background:#17110cf2;border-radius:14px;padding:14px;display:none}
+#panel.on{display:block}
+#panel p{margin:6px 0;color:var(--dim);font-size:14px}
+#panel .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#tap{background:#ffd9a8;color:#1a0d02}
+input[type=range]{width:200px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="load">loading the hall…</div>
+<div id="hud"><div>SCORE<b id="score">0</b></div><div style="text-align:center">FLOW<b id="spd">0</b></div><div style="text-align:right">MULT<b id="mult">×1</b></div></div>
+<div id="msg"></div><div id="count"></div>
+<div id="cue"><span id="cuet"></span><i id="cueb"></i></div>
+<div id="hint">Tap ▶ Play (or play on the SoundCloud player).<br><b>Touch on beat 1</b> to dive &amp; steer over the floor tiles.<br><b>Let go on beat 3</b> to swing up and pop off the crest.<br>Breakdowns: hold, steer, let go on the drop.</div>
+<div id="panel">
+<b>Headphone delay</b>
+<p>While the music plays, tap the button on every kick (~16 taps), or drag the slider.</p>
+<div class="row"><button id="tap">Tap on kick</button><label>Delay <b id="latv">0 ms</b><br><input type="range" id="lat" min="0" max="500" step="5" value="0"></label></div>
+<p id="tapinfo"></p>
+<div class="row"><button id="close">Done</button></div>
+</div>
+<div id="bar">
+<button class="go" id="play">▶ Play</button>
+<button id="restart">⟲</button>
+<button id="set">⚙︎</button>
+<iframe id="sc" allow="autoplay" scrolling="no" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/frankyrizardo/control-yourself-radio-edit&amp;visual=false&amp;show_comments=false&amp;hide_related=true&amp;show_teaser=false&amp;show_artwork=false&amp;buying=false&amp;sharing=false&amp;download=false"></iframe>
+</div>
+</div>
+
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+const $=id=>document.getElementById(id);
+
+// ================= track analysis (SoundCloud waveform) =================
+const DUR=215.85, BPM=129.0, T0=3.68;
+const W=[119,99,92,121,117,115,124,131,124,111,113,110,118,104,105,104,72,55,79,92,70,60,79,58,60,81,51,84,62,51,65,129,128,113,125,124,122,127,130,129,127,116,115,129,130,97,130,132,117,122,126,130,135,125,128,135,130,122,131,127,129,124,128,126,103,109,129,125,126,126,130,133,116,106,129,120,103,122,136,126,113,131,130,126,124,128,131,130,131,126,132,129,112,129,131,104,117,127,130,129,136,132,134,117,109,128,128,111,125,129,125,109,126,127,127,129,122,136,130,124,130,132,129,127,127,131,107,118,127,127,133,131,130,120,118,108,127,130,107,111,130,120,104,128,129,126,115,129,138,133,124,126,129,130,114,111,103,97,120,114,110,128,132,125,116,114,113,119,113,107,97,115,56,49,108,111,48,43,116,91,43,35,118,72,42,45,119,96,93,111,116,115,128,127,125,111,116,109,108,105,104,103,118,63,50,118,116,54,54,119,89,48,40,111,79,41,46,111,102,94,119,117,116,130,131,125,116,112,113,119,110,109,103,110,61,60,101,111,53,48,118,94,47,45,119,81,44,51,119,103,99,126,109,107,131,126,126,111,114,113,115,107,105,99,117,69,66,117,118,70,61,116,112,57,59,111,91,56,66,112,103,100,119,114,117,136,132,129,117,125,115,123,109,111,104,111,74,69,83,115,77,67,117,116,64,81,119,90,66,69,116,78,69,70,112,81,72,69,120,72,73,88,119,75,77,68,118,72,68,73,115,75,68,108,112,109,105,110,91,118,93,75,89,82,82,83,79,83,74,77,83,74,79,90,99,83,75,92,91,86,77,101,93,74,87,91,89,90,90,85,82,66,91,96,94,84,66,71,65,62,61,63,61,60,62,57,56,55,89,70,62,92,52,66,74,94,68,91,83,64,55,96,70,129,131,114,111,125,129,127,128,128,136,112,113,130,128,99,105,129,131,111,129,130,132,120,121,128,125,126,127,126,128,125,124,131,109,110,132,126,126,134,126,132,114,119,130,133,110,108,126,131,113,126,125,130,125,121,131,129,124,129,126,124,127,130,130,121,106,126,128,128,123,124,138,115,111,125,134,92,100,130,134,112,122,130,133,125,119,133,127,127,120,128,131,123,124,132,127,118,129,129,129,133,127,137,121,111,127,134,104,101,127,129,110,126,127,136,125,124,133,129,126,124,129,126,119,134,131,131,108,126,126,129,127,130,128,118,117,128,131,111,100,128,129,109,131,126,136,125,123,128,132,129,122,127,128,127,130,128,129,106,133,125,132,128,130,132,121,111,127,131,104,99,127,133,110,119,127,127,122,123,132,128,131,123,129,126,119,113,131,123,105,125,128,128,129,127,135,119,119,128,134,119,99,128,133,112,124,128,134,124,122,137,135,131,123,133,127,128,126,140,126,120,129,130,127,127,126,130,117,111,126,132,116,98,129,127,104,126,128,136,124,126,134,138,132,125,129,131,126,119,135,123,101,127,130,126,133,128,138,123,110,129,126,121,105,126,131,100,123,125,128,125,125,127,135,128,119,130,127,125,122,81,78,78,94,93,79,78,76,68,83,70,106,77,78,81,103,96,79,100,104,102,109,104,107,94,105,85,102,82,101,86,126,129,96,126,130,132,129,130,132,126,118,130,136,104,102,128,129,118,118,126,130,126,124,129,127,125,125,130,125,129,124,131,131,108,116,127,129,129,127,137,126,114,126,133,112,104,130,130,114,127,128,132,127,121,128,130,128,122,126,124,126,115,129,127,105,131,129,135,132,135,137,131,124,127,132,124,108,130,134,116,130,127,138,128,127,129,134,131,125,127,123,131,123,132,127,106,122,129,125,131,127,128,124,121,129,127,104,97,130,133,111,126,128,137,129,127,127,132,128,123,127,124,125,117,106,93,73,100,92,100,118,107,106,104,102,108,103,79,70,100,96,78,103,98,102,110,104,106,93,103,92,103,93,109,88,102,89,74,95,96,98,110,107,106,96,99,108,100,76,68,101,98,78,102,99,103,106,107,102,103,102,94,107,87,109,84,120,91,71,99,116,96,117,110,121,105,102,106,114,82,74,121,109,78,100,126,102,110,103,125,91,101,89,124,96,104,88,111,89,74,97,114,95,110,108,132,91,101,132,113,76,68,130,103,74,99,113,100,107,105,116,103,108,103,123,89,100,95,130,128,96,74,128,123,101,89,129,124,100,103,130,123,91,130,129,118,95,130,131,116,90,127,131,109,95,128,128,102,85,125,126,95,77,132,126,99,92,135,127,97,124,129,119,91,128,127,113,83,127,127,109,94,132,126,106,89,132,127,101,77,131,128,97,79,130,127,94,96,127,122,94,99,128,117,90,131,128,118,87,130,128,111,90,126,128,110,89,125,127,106,85,132,127,101,78,129,126,98,86,131,125,97,76,130,122,92,119,127,118,92,126,127,112,91,129,129,108,92,130,127,102,90,86,83,82,75,80,78,81,63,79,80,71,69,88,92,71,92,89,85,81,95,96,91,73,90,90,84,79,85,91,83,69,91,101,96,86,86,80,81,71,72,70,75,64,66,64,68,65,65,68,65,67,65,69,63,65,66,58,58,54,51,57,65,79,86,73,71,77,78,81,66,78,79,72,68,89,88,77,74,89,83,83,93,101,90,71,88,85,78,83,85,88,78,69,91,100,91,79,71,73,73,65,70,66,62,65,65,62,57,79,97,75,79,90,77,68,99,97,86,103,99,89,68,103,101,128,130,121,120,130,129,130,131,129,134,123,114,132,132,108,107,127,123,110,126,131,132,131,125,127,124,127,128,136,126,127,128,131,117,123,131,125,128,128,128,135,117,117,129,132,121,110,128,131,114,123,126,128,119,128,134,121,132,128,134,130,120,125,130,114,120,129,128,130,134,127,131,114,110,124,131,106,106,129,128,110,126,127,132,122,127,126,129,127,132,128,131,126,128,131,113,127,129,128,130,128,125,136,115,110,126,128,102,102,131,123,106,125,130,127,124,117,110,125,134,118,111,121,114,128,131,115,111,131,134,129,135,129,138,121,119,129,134,115,114,131,127,117,122,132,134,128,125,134,126,130,129,130,128,126,128,130,110,113,130,134,130,129,127,127,112,109,129,132,97,105,128,123,112,130,126,134,125,123,129,129,127,123,126,122,120,130,127,114,117,131,127,121,133,128,137,114,111,129,133,112,110,128,135,119,127,134,136,128,122,130,130,124,125,128,129,126,128,131,118,110,130,129,128,129,126,136,116,114,127,127,95,99,110,109,106,133,117,127,126,125,107,120,127,123,109,118,119,126,133,124,112,128,131,136,129,128,139,125,117,133,134,93,104,128,132,114,126,126,137,131,131,130,127,131,123,135,128,129,125,132,130,129,130,130,131,134,132,135,121,120,128,136,107,104,133,123,111,139,130,136,129,131,136,127,132,123,131,129,121,130,132,126,110,130,132,136,128,124,132,114,112,131,132,110,97,131,134,108,134,129,134,128,128,137,130,131,119,132,123,127,121,128,116,112,131,127,131,131,130,133,124,117,129,134,107,98,131,137,106,123,127,133,126,122,129,136,132,121,129,127,124,126,133,123,101,128,130,128,130,125,133,121,115,127,135,124,102,128,128,106,123,129,138,125,124,136,132,130,121,133,130,127,127,135,130,109,128,128,123,134,129,138,117,114,125,126,119,100,127,132,101,124,131,129,125,124,136,136,130,120,126,124,116,113,130,126,91,123,128,127,134,130,135,125,113,128,128,120,117,130,137,105,122,127,132,124,132,126,138,126,127,131,132,126,126,128,131,103,130,126,128,129,128,135,120,114,126,129,121,104,93,109,104,120,117,120,121,124,110,121,130,121,115,119,120,115,99,77,57,56,50,72,84,83,94,92,74,89,87,84,82,61,60,54,51,49,49,46,44,42,41,42,38,35,38,35,35,34,33,32,30,30,30,28,27,26,25,24,23,23,23,22,21,20,20,19,17,19,18,18,16,17,16,15,15,14,14,14,14,13,12,12,11,12,11,10,10,10,11,9,10,10,9,9,9,9,8,9,8,8,8,8,8,8,8,7,8,8,7];
+const dt=DUR/W.length, SPB=60/BPM, BAR=4*SPB;
+const med=[...W].sort((a,b)=>a-b)[W.length>>1];
+const smooth=k=>W.map((_,i)=>{let a=0,c=0;for(let j=i-k;j<=i+k;j++)if(j>=0&&j<W.length){a+=W[j];c++}return a/c});
+const sm7=smooth(7), sm16=smooth(16);
+const snap=t=>T0+Math.round((t-T0)/BAR)*BAR;
+const breaks=[];
+for(let i=0;i<W.length;){
+  if(sm7[i]<0.85*med){let j=i;while(j<W.length&&sm7[j]<0.85*med)j++;
+    if((j-i)*dt>8&&i>5&&j<W.length-5){let s=i;while(s>0&&W[s-1]<0.92*med)s--;let d=j;while(d<W.length-5&&!W.slice(d,d+5).every(v=>v>0.93*med))d++;breaks.push({a:snap(s*dt),drop:snap(d*dt)})}
+    i=j}else i++;
+}
+const inBreak=t=>breaks.find(b=>t>=b.a&&t<b.drop);
+const nextDrop=t=>breaks.find(b=>b.drop>t-0.35);
+const eAt=t=>{const i=Math.max(0,Math.min(W.length-1,Math.round(t/dt)));return Math.max(0,Math.min(1.4,sm16[i]/med))};
+const barStart=t=>T0+Math.floor((t-T0)/BAR)*BAR;
+const phase=t=>(((t-T0)/BAR)%1+1)%1;
+function amp(t){if(t<T0)return 0.3;if(inBreak(t))return 0.12;const b=barStart(t);return 0.9+2.2*Math.pow(Math.max(0,eAt(b+BAR/2)-0.75)/0.6,1.2)}
+function height(t){
+  let h=(eAt(t)-1)*8+amp(t)*(Math.cos(2*Math.PI*phase(t))+1)/2*1.5;
+  for(const b of breaks){const r0=b.drop-2*BAR;
+    if(t>r0&&t<=b.drop){const k=(t-r0)/(2*BAR);h+=k*k*6}
+    else if(t>b.drop&&t<b.drop+BAR/2){const k=(t-b.drop)/(BAR/2);h+=6*(1-k)*(1-k)}}
+  return h;
+}
+const curve=t=>Math.sin((t-T0)/(8*BAR)*Math.PI)*3.0+(inBreak(t)?Math.sin((t-inBreak(t).a)/BAR*Math.PI)*1.6:0);
+// kick tiles: one per beat, on a weaving line
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const tiles=[];{let x=0;for(let b=0;;b++){const t=T0+b*SPB;if(t>DUR-4)break;if(b<8){continue}
+  x+=(rnd()-0.5)*(inBreak(t)?2.4:3.2);x=Math.max(-4.2,Math.min(4.2,x*0.92));tiles.push({t,x,hit:0,done:false})}}
+
+// ================= SoundCloud clock =================
+const w=SC.Widget($('sc'));
+let playing=false,basePos=0,baseNow=0,ready=false;
+const now=()=>performance.now();
+const pos=()=>playing?basePos+(now()-baseNow)/1000:basePos;
+function sync(ms){const rep=ms/1000,err=rep-pos();if(!playing||Math.abs(err)>0.25){basePos=rep;baseNow=now()}else basePos+=err*0.15}
+w.bind(SC.Widget.Events.READY,()=>{ready=true});
+w.bind(SC.Widget.Events.PLAY,()=>{playing=true;w.getPosition(sync);$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,8000)});
+w.bind(SC.Widget.Events.PAUSE,()=>{playing=false;$('play').textContent='▶ Play'});
+w.bind(SC.Widget.Events.FINISH,()=>{playing=false;$('play').textContent='▶ Play';show('FINAL · '+score,'#ffd9a8',6000)});
+w.bind(SC.Widget.Events.SEEK,e=>{basePos=e.currentPosition/1000;baseNow=now()});
+w.bind(SC.Widget.Events.PLAY_PROGRESS,e=>sync(e.currentPosition));
+setInterval(()=>{if(ready&&playing)w.getPosition(sync)},500);
+let lat=0;try{lat=+(localStorage.getItem('rider-lat')||0)}catch(e){}
+const setLat=v=>{lat=v;$('lat').value=v;$('latv').textContent=v+' ms';try{localStorage.setItem('rider-lat',v)}catch(e){}};setLat(lat);
+$('lat').oninput=e=>setLat(+e.target.value);
+$('play').onclick=()=>w.toggle();
+$('restart').onclick=()=>{reset();w.seekTo(0);w.play()};
+$('set').onclick=()=>$('panel').classList.toggle('on');
+$('close').onclick=()=>$('panel').classList.remove('on');
+let taps=[];
+$('tap').onpointerdown=e=>{e.preventDefault();if(!playing)return;let ph=((pos()-T0)%SPB+SPB)%SPB;if(ph>SPB/2)ph-=SPB;taps.push(ph);if(taps.length>24)taps.shift();
+  if(taps.length>=8){const s=[...taps].sort((a,b)=>a-b),ms=Math.round(s[s.length>>1]*1000);$('tapinfo').textContent=`your taps land ${ms} ms after the beat`;if(ms>=0&&ms<=500)setLat(Math.round(ms/5)*5)}
+  else $('tapinfo').textContent=taps.length+' taps…'};
+const gt=()=>pos()-lat/1000;
+
+// ================= game state =================
+let score=0,mom=0,mult=1,perf=0,px=0,touching=false,air=0,vy=0,charge=0,lastT=0,lastCrest=-1,lastPress=-9,lastRelease=-9,dropFx=0,dropAt=-9,streak=0;
+function reset(){score=0;mom=0;mult=1;perf=0;px=0;touching=false;air=0;vy=0;charge=0;lastCrest=-1;lastPress=lastRelease=-9;dropFx=0;streak=0;tiles.forEach(t=>{t.hit=0;t.done=false});hud()}
+function hud(){$('score').textContent=score;$('spd').textContent=Math.round(mom*100);$('mult').textContent='×'+mult}
+let mt=0;function show(text,color,ms=700){const m=$('msg');m.textContent=text;m.style.color=color;m.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>m.style.opacity=0,ms)}
+
+const cvWrap=$('game');let tx0=0,px0=0;
+cvWrap.addEventListener('pointerdown',e=>{if(e.target.closest('#bar,#panel'))return;e.preventDefault();touching=true;tx0=e.clientX;px0=px;lastPress=gt()});
+cvWrap.addEventListener('pointermove',e=>{if(!touching)return;px=Math.max(-1,Math.min(1,px0+(e.clientX-tx0)/(innerWidth*0.4)))});
+const up=e=>{if(!touching)return;touching=false;const t=gt();const nd=nextDrop(t);
+  if(nd&&Math.abs(t-nd.drop)<0.35&&(inBreak(t-0.36)||inBreak(t))){const off=t-nd.drop,c=charge;charge=0;
+    if(Math.abs(off)<0.1){vy=3.6+c*2+mom;air=Math.max(air,0.01);mom=Math.min(1.6,mom+0.4);mult=Math.min(8,mult+2);score+=Math.round(4000*(1+c))*mult;show('PERFECT DROP','#fff3e2',1200)}
+    else{vy=1.8+c;air=Math.max(air,0.01);score+=1000*mult;show(off<0?'EARLY':'LATE','#ffd9a8')}
+    hud();return}
+  if(inBreak(t)){charge*=0.5;show('HOLD IT','#ff9a3c',500);return}
+  lastRelease=t};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+
+// ================= three.js scene: the UNVRS hall =================
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+const DPR=Math.min(2,devicePixelRatio||1)*0.8;renderer.setPixelRatio(DPR);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+$('game').prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050302);scene.fog=new THREE.Fog(0x2a1508,40,250);
+const cam=new THREE.PerspectiveCamera(72,1,0.1,600);
+const comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));
+const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),0.6,0.22,0.6);comp.addPass(bloom);comp.addPass(new OutputPass());
+function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);comp.setSize(w,h);bloom.resolution.set(w*0.5,h*0.5);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',fit);fit();
+
+const SPEED=28, SEGS=200, SEG=0.045, RW=6.2, HW=26, BARLEN=BAR*SPEED;
+const amberC=new THREE.Color(0xffb46a);
+// --- road ribbon (rebuilt each frame around the player) ---
+const roadGeo=new THREE.BufferGeometry();const roadPos=new Float32Array((SEGS+1)*3*3);roadGeo.setAttribute('position',new THREE.BufferAttribute(roadPos,3));
+{const idx=[];for(let i=0;i<SEGS;i++)for(let j=0;j<2;j++){const a=i*3+j,b=a+1,c=a+3,d=a+4;idx.push(a,c,b,b,c,d)}roadGeo.setIndex(idx)}
+const road=new THREE.Mesh(roadGeo,new THREE.MeshStandardMaterial({color:0x14100d,metalness:0.55,roughness:0.4,side:THREE.DoubleSide}));road.frustumCulled=false;scene.add(road);
+const edgeGeo=[0,1].map(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((SEGS+1)*2*3),3));const idx=[];for(let i=0;i<SEGS;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}g.setIndex(idx);return g});
+const edgeMat=new THREE.MeshBasicMaterial({color:0xffb46a,side:THREE.DoubleSide});
+edgeGeo.forEach(g=>{const m=new THREE.Mesh(g,edgeMat);m.frustumCulled=false;scene.add(m)});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(120,700),new THREE.MeshStandardMaterial({color:0x090705,roughness:0.75,metalness:0.2}));floor.rotation.x=-Math.PI/2;floor.position.set(0,-4,-280);scene.add(floor);
+
+// --- kick tiles (pool) ---
+const tilePool=[];
+for(let i=0;i<34;i++){const g=new THREE.Group();const lm=new THREE.MeshBasicMaterial({color:0xffa04a,transparent:true});
+  for(const [sx,sz,ox,oz] of [[2.4,0.07,0,0.7],[2.4,0.07,0,-0.7],[0.07,1.4,1.2,0],[0.07,1.4,-1.2,0]]){const e=new THREE.Mesh(new THREE.BoxGeometry(sx,0.04,sz),lm);e.position.set(ox,0,oz);g.add(e)}
+  const fm=new THREE.MeshBasicMaterial({color:0xffa04a,transparent:true,opacity:0.1,depthWrite:false});const f=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.4),fm);f.rotation.x=-Math.PI/2;g.add(f);
+  g.userData={lm,fm};g.visible=false;scene.add(g);tilePool.push(g)}
+
+// --- hall: walls, amber windows, iron balconies, trusses (wrapping modules) ---
+const MOD=18, NMOD=16, SPAN=MOD*NMOD;
+const dark=new THREE.MeshStandardMaterial({color:0x15100c,roughness:0.85,metalness:0.1});
+const iron=new THREE.MeshStandardMaterial({color:0x0b0a0a,roughness:0.5,metalness:0.8});
+for(const side of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(1,70,SPAN+60),dark);wall.position.set(side*HW,25,-SPAN/2+20);scene.add(wall);
+  const bal=new THREE.Mesh(new THREE.BoxGeometry(7,0.8,SPAN+60),iron);bal.position.set(side*(HW-3.5),8,-SPAN/2+20);scene.add(bal);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,SPAN+60),iron);rail.position.set(side*(HW-7),9.6,-SPAN/2+20);scene.add(rail)}
+const winMat=new THREE.MeshBasicMaterial({color:0xffb25a,transparent:true,opacity:0.55});
+const winMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(9,22),winMat,NMOD*2);
+const mullMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.22,22,0.25),iron,NMOD*2*3);
+const trussMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(2*HW,0.7,0.7),iron,NMOD);
+const postMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(0.06,1.6,0.06),iron,NMOD*2*6);
+[winMesh,mullMesh,trussMesh,postMesh].forEach(m=>{m.frustumCulled=false;scene.add(m)});
+// crowd: bodies + heads + raised arms (instanced, wrapping)
+const NC=520;const bodyM=new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.45,1.4,3,6),new THREE.MeshBasicMaterial({color:0x030201}),NC);
+const headM=new THREE.InstancedMesh(new THREE.SphereGeometry(0.34,8,6),new THREE.MeshBasicMaterial({color:0x030201}),NC);
+const armM=new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.12,1.2,2,4),new THREE.MeshBasicMaterial({color:0x030201}),NC*2);
+[bodyM,headM,armM].forEach(m=>{m.frustumCulled=false;scene.add(m)});
+const crowd=[];for(let i=0;i<NC;i++){const bal=i<110;const side=Math.random()<0.5?-1:1;crowd.push({x:bal?side*(HW-4.5+Math.random()*2):side*(RW+3+Math.random()*(HW-RW-12)),y:bal?8.4:-4,z:Math.random()*SPAN,s:0.9+Math.random()*0.3,up:Math.random(),ph:Math.random()*6.28})}
+// light frames: one per bar, a tunnel toward the stage
+const NF=14, frames=[];
+for(let i=0;i<NF;i++){const g=new THREE.Group();const m=new THREE.MeshBasicMaterial({color:0xffe8d6});
+  const w=34,h=10;for(const [sx,sy,ox,oy] of [[w,0.28,0,h],[w,0.28,0,-h],[0.28,2*h,w/2,0],[0.28,2*h,-w/2,0]]){const b=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,0.4),m);b.position.set(ox,oy*0.5,0);g.add(b)}
+  g.userData.m=m;scene.add(g);frames.push(g)}
+// stage: tilted LED slab with a living fire visual
+const slabU={time:{value:0},gain:{value:1}};
+const slab=new THREE.Mesh(new THREE.PlaneGeometry(46,22),new THREE.ShaderMaterial({fog:false,uniforms:slabU,
+  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform float time,gain;varying vec2 v;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=v*vec2(6.,3.)+vec2(0.,-time*.6);float f=n(p)*.5+n(p*2.1+time*.2)*.3+n(p*4.3)*.2;f=pow(f,2.2)*2.2;vec3 c=mix(vec3(.25,.04,0.),vec3(1.,.62,.22),f);c+=vec3(1.,.9,.7)*smoothstep(.85,1.,f);gl_FragColor=vec4(c*gain,1.);}'}));
+slab.rotation.x=0.55;scene.add(slab);
+const booth=new THREE.Mesh(new THREE.BoxGeometry(16,3.2,5),iron);scene.add(booth);
+// lasers (drop) + CO2 jets
+const lasers=new THREE.Group();scene.add(lasers);const laserMat=new THREE.MeshBasicMaterial({color:0xffe6c2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+for(let i=0;i<16;i++){const len=240;const m=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.12,len,6,1,true),laserMat);m.userData.a=(i/15-0.5)*1.5;m.userData.len=len;lasers.add(m)}
+const jetMat=new THREE.MeshBasicMaterial({color:0xffc27a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+const jets=[];for(const x of [-13,13])for(const k of [0,1,2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(3.2,0.5,26,16,1,true),jetMat);m.userData={x,k};scene.add(m);jets.push(m)}
+// haze + confetti
+const hazeGeo=new THREE.BufferGeometry();{const n=1400,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(Math.random()-0.5)*48,Math.random()*34-4,-Math.random()*240-10],i*3);hazeGeo.setAttribute('position',new THREE.BufferAttribute(p,3))}
+const hazeMat=new THREE.PointsMaterial({color:0xffc58a,size:0.06,transparent:true,opacity:0.4,depthWrite:false});scene.add(new THREE.Points(hazeGeo,hazeMat));
+const NCF=900,cfGeo=new THREE.BufferGeometry(),cfPos=new Float32Array(NCF*3),cfVel=new Float32Array(NCF*3);cfGeo.setAttribute('position',new THREE.BufferAttribute(cfPos,3));
+const cfCol=new Float32Array(NCF*3);for(let i=0;i<NCF;i++){const c=[[1,1,1],[1,.7,.35],[1,.85,.6],[1,.48,.16]][i%4];cfCol.set(c,i*3);cfPos[i*3+1]=-999}
+cfGeo.setAttribute('color',new THREE.BufferAttribute(cfCol,3));
+const cf=new THREE.Points(cfGeo,new THREE.PointsMaterial({size:0.2,vertexColors:true,transparent:true,depthWrite:false}));cf.frustumCulled=false;scene.add(cf);
+function confettiBurst(camZ){for(let i=0;i<NCF;i++){cfPos.set([(Math.random()-0.5)*44,8+Math.random()*24,camZ-18-Math.random()*110],i*3);cfVel.set([(Math.random()-0.5)*2,-(1+Math.random()*2.5),(Math.random()-0.5)*2],i*3)}}
+// lights
+scene.add(new THREE.AmbientLight(0x3a2210,0.7));const fillL=new THREE.HemisphereLight(0xffb070,0x100804,0.35);scene.add(fillL);
+const stageL=new THREE.PointLight(0xff9a3c,900,160);scene.add(stageL);
+const kickL=new THREE.PointLight(0xffc27a,40,40);scene.add(kickL);
+
+// ================= frame loop =================
+const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(),E=new THREE.Euler();
+let dark01=0,fovPunch=0,lastBeat=-1,camY=0,camX=0;
+function frame(){
+  const t=Math.max(0,gt()), dF=Math.min(0.05,Math.max(0,t-lastT));const lastT0=lastT;lastT=t;
+  const bf=(t-T0)/SPB, beatI=Math.floor(bf), bph=bf-beatI, inBeat=(beatI%4+4)%4;
+  const br=inBreak(t), nd=nextDrop(t), ph=phase(t);
+  const e=eAt(t);
+  const kick=(t>=T0&&!br)?Math.pow(1-bph,4):0;
+  const off=(t>=T0&&!br)?Math.pow(Math.max(0,1-Math.abs(bph-0.5)*4),2):0;   // the "and" between kicks
+  dark01+=((br?1:0)-dark01)*Math.min(1,dF*3);
+  // ---------- physics (same rhythm as v2) ----------
+  if(playing&&t>T0){
+    if(br){if(touching)charge=Math.min(1,charge+dF/(BAR*3))}
+    else if(air<=0){const downhill=ph<0.5;if(touching)mom+=(downhill?0.55:-0.7)*dF;else mom-=0.05*dF}
+    mom=Math.max(0,Math.min(1.6,mom));
+    const ci=Math.round((t-T0)/BAR);
+    if(!br&&ci!==lastCrest&&Math.abs(t-(T0+ci*BAR))<0.03&&!(nd&&Math.abs(nd.drop-t)<0.4)){
+      lastCrest=ci;const C=T0+ci*BAR,pE=lastPress-(C-BAR),rE=lastRelease-(C-BAR/2);
+      const pOK=Math.abs(pE)<0.11,rOK=Math.abs(rE)<0.11,just=touching&&lastPress>C-0.12;
+      if((!touching||just)&&air<=0.05){vy=0.9+mom*1.3;air=0.01;
+        if(pOK&&rOK){perf++;mom=Math.min(1.6,mom+0.12);if(perf%4===0&&mult<8)mult++;score+=150*mult;show('PERFECT','#fff3e2',450)}
+        else if(Math.abs(rE)<0.22){score+=60*mult;show('GOOD','#ffd9a8',350)}
+        else{perf=0;mult=Math.max(1,mult-1)}}
+      else if(touching){perf=0;mult=1;mom*=0.7;show('LET GO ON 3','#ff9a3c',500)}
+      hud()}
+  }
+  if(air>0){air+=vy*dF*3;vy-=dF*(touching?9:5);if(air<=0){air=0;vy=0}}
+  for(const b of breaks)if(lastT0<b.drop&&t>=b.drop&&t-b.drop<0.5&&dropAt!==b.drop){dropAt=b.drop;dropFx=1;confettiBurst(0)}
+  dropFx=Math.max(0,dropFx-dF/(8*BAR));
+  // tiles: hit when you pass over them
+  for(const tl of tiles){if(tl.done||!playing)continue;if(t-tl.t>0.08){tl.done=true;if(!tl.hit){streak=0}continue}
+    if(Math.abs(t-tl.t)<0.06&&air<0.6&&Math.abs(px*RW*0.92-tl.x)<1.4){tl.done=true;tl.hit=1;streak++;score+=(br?80:50)*mult+Math.min(streak,40)*4;if(br)charge=Math.min(1,charge+0.05);hud()}}
+  // ---------- camera ----------
+  const tgtX=px*RW*0.92, tgtY=height(t)+2.4+air*2.4;
+  camX+=(tgtX-camX)*Math.min(1,dF*12);camY+=(tgtY-camY)*Math.min(1,dF*10);
+  fovPunch+=(kick*(1.6+e*1.5)-fovPunch)*0.5;
+  cam.fov=72+fovPunch+mom*4+dropFx*6;cam.updateProjectionMatrix();
+  cam.position.set(camX,camY-kick*0.12,0);
+  const ahead=t+1.6;cam.lookAt(camX*0.6+(curve(ahead)-curve(t))*0.6,height(ahead)+1.6+air*1.2,-1.6*SPEED);
+  cam.rotation.z+= -(tgtX-camX)*0.02;
+  // ---------- road ribbon ----------
+  const c0=curve(t);
+  for(let i=0;i<=SEGS;i++){const tau=t-0.4+i*SEG,z=-(tau-t)*SPEED,x=curve(tau)-c0,y=height(tau);
+    for(let j=0;j<3;j++){const k=(i*3+j)*3;roadPos[k]=x+(j-1)*RW;roadPos[k+1]=y;roadPos[k+2]=z}
+    for(let s=0;s<2;s++){const ep=edgeGeo[s].attributes.position.array,k=i*2*3,sx=(s?1:-1)*RW;ep[k]=x+sx-0.09;ep[k+1]=y+0.05;ep[k+2]=z;ep[k+3]=x+sx+0.09;ep[k+4]=y+0.05;ep[k+5]=z}}
+  roadGeo.attributes.position.needsUpdate=true;roadGeo.computeVertexNormals();edgeGeo.forEach(g=>g.attributes.position.needsUpdate=true);
+  edgeMat.color.copy(amberC).multiplyScalar(1+kick*1.2+dropFx);
+  // ---------- tiles ----------
+  let ti=0;for(const tl of tiles){if(tl.t<t-0.4||tl.t>t+SEGS*SEG)continue;if(ti>=tilePool.length)break;const g=tilePool[ti++];g.visible=true;
+    const z=-(tl.t-t)*SPEED;g.position.set(curve(tl.t)-c0+tl.x,height(tl.t)+0.05,z);
+    if(tl.hit)tl.hit=Math.max(0.0001,tl.hit-dF*1.5);
+    const glow=tl.hit?0.4+tl.hit*1.6:(tl.done?0.12:0.6+0.4*kick);
+    g.userData.lm.color.setRGB(1,0.63,0.29).multiplyScalar(glow*(tl.hit?1.6:1));g.userData.fm.opacity=tl.hit?0.25+tl.hit*0.5:0.08+0.1*kick}
+  for(;ti<tilePool.length;ti++)tilePool[ti].visible=false;
+  // ---------- hall modules (wrap) ----------
+  const travel=t*SPEED, roomGain=1-dark01*0.8, thump=1+kick*0.9*e+dropFx*0.6;
+  winMat.opacity=(0.5+0.35*kick)*roomGain+dropFx*0.1;
+  let wi=0,mi=0,pi=0;
+  for(let m=0;m<NMOD;m++){let z=((m*MOD-travel)%SPAN+SPAN)%SPAN;z=-z+12;
+    trussMesh.setMatrixAt(m,M4.makeTranslation(0,34,z));
+    for(const side of [-1,1]){M4.makeRotationY(-side*Math.PI/2).setPosition(side*(HW-0.6),24,z);winMesh.setMatrixAt(wi++,M4);
+      for(let c=1;c<4;c++)mullMesh.setMatrixAt(mi++,M4.makeTranslation(side*(HW-0.7),24,z-4.5+c*2.25));
+      for(let p=0;p<6;p++)postMesh.setMatrixAt(pi++,M4.makeTranslation(side*(HW-7),8.8,z-p*3))}}
+  [winMesh,mullMesh,trussMesh,postMesh].forEach(m=>m.instanceMatrix.needsUpdate=true);
+  // crowd bob on the kick, arms up more after the drop
+  for(let i=0;i<NC;i++){const c=crowd[i];let z=((c.z-travel)%SPAN+SPAN)%SPAN;z=-z+12;const bob=Math.max(0,Math.sin(bf*Math.PI*2*0.5+c.ph))*0.25*(1-dark01*0.7)+kick*0.15;
+    const y=c.y+bob;S.setScalar(c.s);M4.compose(V.set(c.x,y+1.15*c.s,z),Q.identity(),S);bodyM.setMatrixAt(i,M4);
+    M4.compose(V.set(c.x,y+2.35*c.s,z),Q,S);headM.setMatrixAt(i,M4);
+    const up=c.up<0.45+dropFx*0.5;for(let a=0;a<2;a++){const sg=a?1:-1;E.set(0,0,sg*(up?-0.3:0.25)+ (up?Math.sin(bf*Math.PI+c.ph)*0.15:0));Q.setFromEuler(E);M4.compose(V.set(c.x+sg*0.45*c.s,y+(up?2.7:1.6)*c.s,z),Q,S);armM.setMatrixAt(i*2+a,M4)}}
+  bodyM.instanceMatrix.needsUpdate=headM.instanceMatrix.needsUpdate=armM.instanceMatrix.needsUpdate=true;
+  // light frames: one per bar; dark in breakdowns, relighting one per beat toward the stage
+  const curBar=Math.floor((t-T0)/BAR);
+  for(let i=0;i<NF;i++){const k=curBar+i;const tb=T0+k*BAR+BAR*0.5;const z=-(tb-t)*SPEED;const f=frames[i];
+    f.position.set(curve(tb)-c0,height(tb)+17,z);let g;
+    if(br){const beatsIn=Math.floor((t-br.a)/SPB);const progress=Math.min(1,(t-br.a)/(br.drop-br.a));const litN=Math.floor(progress*NF);g=(i<=litN)?(0.25+0.8*Math.pow(1-bph,3)*(i===litN?1:0.4)):0.02}
+    else g=(0.85+kick*0.7+dropFx*0.3)*(i%2?0.9:1);
+    g*=Math.min(1,Math.max(0,(-z-6)/30));f.visible=g>0.01;
+    f.userData.m.color.setRGB(1,0.9,0.82).multiplyScalar(g)}
+  // stage, slab, lasers, jets
+  const stageZ=-235;slab.position.set(0,22+height(t)*0.3,stageZ);booth.position.set(0,height(t)-4.5,stageZ+12);
+  slabU.time.value=t;slabU.gain.value=(0.55+0.45*kick+dropFx*0.7)*roomGain+0.15;
+  stageL.position.set(0,14,stageZ+40);stageL.intensity=(650+350*kick+250*dropFx)*roomGain+80;
+  kickL.position.set(camX,camY+4,-10);kickL.intensity=20+60*kick;
+  lasers.position.set(0,24,stageZ+10);laserMat.opacity=Math.min(0.55,dropFx*0.9)+(br?0:0.04*kick);
+  lasers.children.forEach((m,i)=>{const a=m.userData.a+Math.sin(t*1.3+i)*0.12*dropFx;V.set(Math.sin(a)*0.95,-0.05+0.04*Math.sin(i*1.7+t),Math.cos(a)).normalize();m.quaternion.setFromUnitVectors(S.set(0,1,0),V);m.position.copy(V).multiplyScalar(m.userData.len/2)});
+  jets.forEach(j=>{const zz=-40-j.userData.k*45;j.position.set(j.userData.x,height(t)+7,zz)});
+  const sinceDrop=t-dropAt;jetMat.opacity=(sinceDrop>=0&&sinceDrop<2*BAR)?0.045*Math.pow(1-sinceDrop/(2*BAR),0.6):0;
+  hazeMat.opacity=0.2+0.2*off+dark01*0.12;
+  // confetti fall
+  if(dropFx>0){for(let i=0;i<NCF;i++){const k=i*3;cfPos[k]+=cfVel[k]*dF;cfPos[k+1]+=cfVel[k+1]*dF;cfPos[k+2]+=cfVel[k+2]*dF+SPEED*dF;cfVel[k]+=Math.sin(t*3+i)*dF*0.8;if(cfPos[k+2]>-8||cfPos[k+1]<-4){if(dropFx>0.25){cfPos[k]=(Math.random()-0.5)*44;cfPos[k+1]=10+Math.random()*22;cfPos[k+2]=-60-Math.random()*90}else cfPos[k+1]=-999}}cfGeo.attributes.position.needsUpdate=true}
+  scene.fog.color.setRGB(0.165*(1-dark01*0.7),0.082*(1-dark01*0.7),0.03*(1-dark01*0.4));
+  bloom.strength=0.6+0.2*kick+0.1*dropFx;
+  // ---------- HUD ----------
+  if(br&&nd){const bars=Math.ceil((nd.drop-t)/BAR);$('count').textContent=bars<=8?bars:'';$('count').style.opacity=bars<=8?1:0;
+    $('cuet').textContent=touching?'HOLD · STEER · LET GO ON THE DROP':'HOLD TO CHARGE';$('cueb').style.width=(charge*60)+'%'}
+  else{$('count').style.opacity=0;if(t>T0&&playing){$('cuet').textContent=ph<0.5?'UP ON 3':'DOWN ON 1';$('cueb').style.width=((ph<0.5?(0.5-ph):(1-ph))*2*60)+'%'}else{$('cuet').textContent='';$('cueb').style.width=0}}
+  comp.render();
+  requestAnimationFrame(frame);
+}
+$('load').remove();reset();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
