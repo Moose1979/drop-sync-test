@@ -14,8 +14,11 @@ const pbrMaps=(()=>{const N=256,r=seededR(29);
   ribbed:make((u,v)=>Math.pow(Math.abs(Math.sin(u*Math.PI*8)),.6)*3.2+a3(u,v)*.25,(u,v)=>.55+.6*(cloud(u,v)-.5),2.4),
   cloth:make((u,v)=>a1(u,v)*3+a2(u,v)*2.2+(Math.sin(u*Math.PI*64)*Math.sin(v*Math.PI*64))*.16,(u,v)=>.85+.2*(a2(u,v)-.5),2.4)}})();
 // sized in room units whatever the box is stretched to
-const boxUV=(sh,sc)=>{sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-{${INST}vec3 bs=vec3(length(IM[0].xyz),length(IM[1].xyz),length(IM[2].xyz)),bp=position*bs,bn=abs(normal);vec2 bu=bn.x>bn.y&&bn.x>bn.z?bp.zy:bn.y>bn.z?bp.xz:bp.xy;bu=bu*float(${sc.toFixed(4)})+IM[3].xz*.137;
+const TRAVEL={value:0};const boxUV=(sh,sc,slide)=>{sh.uniforms.uTravel=TRAVEL;sh.vertexShader='uniform float uTravel;\n'+sh.vertexShader;sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+{${INST}vec3 bs=vec3(length(IM[0].xyz),length(IM[1].xyz),length(IM[2].xyz)),bp=position*bs+vec3(0.,0.,${slide?'-uTravel':'0.'}),bn=abs(normal);vec2 bu=bn.x>bn.y&&bn.x>bn.z?bp.zy:bn.y>bn.z?bp.xz:bp.xy;bu=bu*float(${sc.toFixed(4)})+IM[3].xz*.137;
+#ifdef USE_MAP
+vMapUv=bu;
+#endif
 #ifdef USE_NORMALMAP
 vNormalMapUv=bu;
 #endif
@@ -23,10 +26,13 @@ vNormalMapUv=bu;
 vRoughnessMapUv=bu;
 #endif
 }`)};
-function pbr(kind,o={}){const {scale=.4,bump=1,env=1,emit='',...rest}=o,M=pbrMaps[kind];const m=new THREE.MeshStandardMaterial({normalMap:M.n,roughnessMap:M.r,roughness:1,metalness:0,...rest});m.normalScale.set(bump,bump);m.userData.env=env;
- m.onBeforeCompile=sh=>{boxUV(sh,scale);if(emit){Object.assign(sh.uniforms,FX);sh.vertexShader='varying vec3 vO;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');sh.fragmentShader='varying vec3 vO;uniform vec3 uHi,uB;uniform float uKick,uLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+='+emit+';')}};m.customProgramCacheKey=()=>'pbr'+scale+emit;PBRS.push(m);return m}
+function pbr(kind,o={}){const {scale=.4,bump=1,env=1,emit='',slide=false,portal=false,...rest}=o,M=pbrMaps[kind];const m=new THREE.MeshStandardMaterial({normalMap:M.n,roughnessMap:M.r,roughness:1,metalness:0,...rest});m.normalScale.set(bump,bump);m.userData.env=env;
+ m.onBeforeCompile=sh=>{boxUV(sh,scale,slide);if(portal){for(const k of['uRoom','uFr','uScroll'])sh.uniforms[k]=metalU[k];Object.assign(sh.uniforms,FX);
+  sh.vertexShader='uniform mat4 uRoom;varying vec3 vRm;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{'+INST+'vRm=(uRoom*modelMatrix*IM*vec4(position,1.)).xyz;}');
+  // each light portal throws a warm pool onto the nearest columns, beams and ceiling
+  sh.fragmentShader='uniform vec2 uFr;uniform float uScroll,uKick,uLit;uniform vec3 uHi,uB;varying vec3 vRm;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fz=mod(vRm.z-uScroll-uFr.y+uFr.x*.5,uFr.x)-uFr.x*.5;totalEmissiveRadiance+=diffuseColor.rgb*mix(uHi,uB,.35)*(.5+1.7*uKick)*uLit/(1.+fz*fz*.45)*(1.-.5*roughnessFactor);}')}if(emit){Object.assign(sh.uniforms,FX);sh.vertexShader='varying vec3 vO;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');sh.fragmentShader='varying vec3 vO;uniform vec3 uHi,uB;uniform float uKick,uLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+='+emit+';')}};m.customProgramCacheKey=()=>'pbr'+scale+emit+slide+portal;PBRS.push(m);return m}
 // people: cloth, lit by the room probe, edged by the stage light behind them, sunk in floor haze, moving with the kick
-function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5,transparent:true});
+function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);boxUV(sh,1.6);
   sh.vertexShader='uniform float uBeat,uBob;varying float vH,vRnd;\n'+sh.vertexShader.replace('#include <project_vertex>',`float h0=fract(sin(instanceMatrix[3].x*12.9898)*43758.5),h1=fract(h0*37.7);vRnd=h0;
  // dancing, in the body's own space: feet stay down, everything above follows the kick with its own timing and style
@@ -41,17 +47,17 @@ function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5,
   q.y+=max(0.,uBob-.95)*.9*step(.6,h1)*(1.-pow(abs(cos(ph)),1.6));                                         // at the drop some of them jump
   transformed=q;}
  vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vH=mvPosition.y;mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
-  sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.2+1.1*vRnd*vRnd);diffuseColor.a*=smoothstep(-.55,-.1,vH)*smoothstep(1.2,3.2,length(vViewPosition));if(diffuseColor.a<.04)discard;')
+  sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.2+1.1*vRnd*vRnd);diffuseColor.rgb*=.25+.75*smoothstep(-.45,.7,vH);')
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
- float cf=clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=mix(uHi,uB,.4)*(pow(cf,3.)*(.2+.55*uKick)*smoothstep(-.6,.5,normal.y+abs(normal.x)*.4)+max(normal.y,0.)*(.03+.1*uKick))*uLit*smoothstep(.35,1.2,vH);`)};
+ float cf=clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=mix(uHi,uB,.4)*(pow(cf,2.6)*(.45+1.*uKick)*smoothstep(-.6,.5,normal.y+abs(normal.x)*.4)+max(normal.y,0.)*(.03+.1*uKick))*uLit*smoothstep(.35,1.2,vH);`)};
  m.customProgramCacheKey=()=>'crowd';return m}
 // one person: turned silhouette with sloped shoulders, optional raised arms
-const personG=(()=>{const mk=(arms,lo)=>{const A=lo?4:7,B=lo?1:3;const pr=[[0.15,-0.2],[0.17,0.3],[0.155,0.56],[0.19,0.84],[0.225,1.02],[0.21,1.12],[0.15,1.2],[0.08,1.26],[0.066,1.36]].map(p=>new THREE.Vector2(...p));
-  if(!lo){pr[0].set(.09,.3);pr[1].set(.165,.38)}
-  const p=[new THREE.LatheGeometry(lo?pr.filter((_,i)=>[0,3,4,6,8].includes(i)):pr,lo?6:12).scale(1.22,1,0.74),new THREE.SphereGeometry(0.118,lo?6:12,lo?5:9).scale(0.9,1.2,1.02).translate(0,1.45,0.01)];
-  if(!lo)for(const s of[-1,1])p.push(new THREE.CylinderGeometry(0.095,0.062,0.88,7,1,true).rotateZ(s*0.07).translate(s*0.115,0.02,0));
+const personG=(()=>{const mk=(arms,lo)=>{const A=lo?3:5,B=lo?1:2;const pr=[[0.15,-0.2],[0.17,0.3],[0.14,0.56],[0.135,0.68],[0.205,0.98],[0.2,1.1],[0.15,1.2],[0.08,1.26],[0.066,1.36]].map(p=>new THREE.Vector2(...p));
+  if(!lo){pr[0].set(.09,.3);pr[1].set(.168,.4)}
+  const p=[new THREE.LatheGeometry(lo?pr.filter((_,i)=>[0,3,4,6,8].includes(i)):pr,lo?5:9).scale(1.22,1,0.74),new THREE.SphereGeometry(0.118,lo?5:9,lo?4:7).scale(0.9,1.2,1.02).translate(0,1.45,0.01)];
+  if(!lo)for(const s of[-1,1])p.push(new THREE.CylinderGeometry(0.095,0.062,0.88,5,1,true).rotateZ(s*0.13).translate(s*0.125,0.02,0));
   if(arms<2&&!lo)for(const s of arms===1?[-1]:[-1,1])p.push(new THREE.CapsuleGeometry(0.056,0.44,B,A).rotateZ(s*0.16).translate(s*0.285,0.84,0.02));
-  if(arms)for(const s of arms===2?[-1,1]:[1])p.push(new THREE.CapsuleGeometry(0.054,0.3,B,A).translate(0,0.18,0).rotateZ(-s*0.7).translate(s*0.22,1.08,0),new THREE.CapsuleGeometry(0.042,0.32,B,A).translate(0,0.18,0).rotateZ(s*0.18).translate(s*0.45,1.35,0),new THREE.SphereGeometry(0.052,lo?4:7,lo?3:6).translate(s*0.385,1.75,0));
+  if(arms)for(const s of arms===2?[-1,1]:[1])p.push(new THREE.CapsuleGeometry(0.054,0.3,B,A).translate(0,0.18,0).rotateZ(-s*0.7).translate(s*0.22,1.08,0),new THREE.CapsuleGeometry(0.042,0.32,B,A).translate(0,0.18,0).rotateZ(s*0.18).translate(s*0.45,1.35,0),new THREE.SphereGeometry(0.052,lo?3:5,lo?2:4).translate(s*0.385,1.75,0));
   return mergeGeometries(p.map(g=>g.index?g.toNonIndexed():g))};return[mk(0),mk(1),mk(2),mk(0,1),mk(1,1),mk(2,1)]})();
 // soft contact shadow under each person
 const blobM=new THREE.MeshBasicMaterial({map:glowTex,color:0x000000,transparent:true,opacity:0.8,depthWrite:false,fog:false});

@@ -46,7 +46,7 @@ function frame(){
   FX.uHi.value.copy(cur.hi);FX.uB.value.copy(cur.b);FX.uKick.value=kick;FX.uBeat.value=(t-T0)/SPB;FX.uT.value=t;FX.uLit.value=lit;FX.uPunch.value=Math.min(1,flash*2+kick*(dropZone?0.3:0.1));
   FX.uBob.value+=((br&&!climb?0.15:Math.min(1.25,0.35+hype*0.5+(dropZone?0.4:0)))-FX.uBob.value)*Math.min(1,dF*3);
   // surfaces are lit by the room's own HDR probe, which breathes with its lamps
-  {const e=(br&&!climb?.75:1.1+1.5*kick+1.8*hit)*lit;for(const m of PBRS)m.envMapIntensity=m.userData.env*e;comp.mist=(br&&!climb?.6:.9+.5*hit);comp.exposure=1.5*(1+.16*hit*(1-dim))}
+  {const e=(br&&!climb?.75:1.1+1.5*kick+1.8*hit)*lit;for(const m of PBRS)m.envMapIntensity=m.userData.env*e;TRAVEL.value=comp.travel=camS;comp.still=wi===3?1:0;comp.mist=(br&&!climb?.6:.9+.5*hit);comp.exposure=1.5*(1+.16*hit*(1-dim))}
   // which fork is in view
   const FK=TURNS.find(T=>T.fork&&T.s0>camS-90&&T.s0<camS+220);
   // track

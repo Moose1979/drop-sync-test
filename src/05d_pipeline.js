@@ -11,7 +11,7 @@ function makePipeline(renderer,scene,cam){
  const VS='varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
  const mat=(u,fs,extra)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:'precision highp sampler2D;varying vec2 v;\n'+fs,depthTest:false,depthWrite:false,toneMapped:false,...extra});
  const draw=(m,target)=>{quad.material=m;renderer.setRenderTarget(target);renderer.render(quadScene,quadCam)};
- const U=v=>({value:v}),px=U(new THREE.Vector2()),toRoom=U(new THREE.Matrix4()),toPrev=U(new THREE.Matrix4()),toView=U(new THREE.Matrix4()),frameN=U(0),tDepth=U(main.depthTexture);
+ const U=v=>({value:v}),px=U(new THREE.Vector2()),toRoom=U(new THREE.Matrix4()),toPrev=U(new THREE.Matrix4()),toView=U(new THREE.Matrix4()),frameN=U(0),roomPrev=U(new THREE.Matrix4()),uTravel=U(0),uStill=U(0),tDepth=U(main.depthTexture);
  const IGN='float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n';
 
  // ambient occlusion and contact shadow from depth; noise is averaged out by the temporal resolve
@@ -26,22 +26,25 @@ void main(){vec3 p=at(v);if(-p.z>70.){gl_FragColor=vec4(1.);return;}
  float o=clamp(1.-occ*.42,0.,1.);gl_FragColor=vec4(vec3(mix(o*o,1.,smoothstep(35.,70.,-p.z))),1.);}`);
 
  // temporal resolve: reproject last frame, clip it to what this frame could contain; haze and occlusion go in first
- const taaM=mat({tC:U(main.texture),tH:U(null),tAO:U(ao.texture),tDepth,px,toRoom,toPrev,uJ:U(new THREE.Vector2()),uReset:U(1),uAO:U(1),uHi:FX.uHi,uB:FX.uB,uKick:FX.uKick,uLit:FX.uLit,uMist:U(1),uT:FX.uT},`uniform sampler2D tC,tH,tAO,tDepth;uniform vec2 px,uJ;uniform mat4 toRoom,toPrev;uniform float uReset,uAO,uKick,uLit,uMist,uT;uniform vec3 uHi,uB;
+ const taaM=mat({tC:U(main.texture),tH:U(null),tAO:U(ao.texture),tDepth,px,toRoom,toPrev,roomPrev,uTravel,uStill,uJ:U(new THREE.Vector2()),uReset:U(1),uAO:U(1),uHi:FX.uHi,uB:FX.uB,uKick:FX.uKick,uLit:FX.uLit,uMist:U(1),uT:FX.uT},`uniform sampler2D tC,tH,tAO,tDepth;uniform vec2 px,uJ;uniform mat4 toRoom,toPrev,roomPrev;uniform float uTravel,uStill;uniform float uReset,uAO,uKick,uLit,uMist,uT;uniform vec3 uHi,uB;
+vec4 before(vec4 clip,vec4 r){ // where this pixel was last frame: the room rides along with you, the track does not
+ vec4 w=toPrev*clip;float ds=r.z<-96.?0.:uTravel;if(uStill>.5&&r.y>4.8&&r.z>-60.)ds=0.;
+ vec4 q=roomPrev*vec4(r.xy,r.z-ds,1.);return abs(r.x)<2.4&&r.y<4.5?w:q;}
 vec3 tm(vec3 c){c=clamp(c,0.,60.);return c/(1.+max(c.r,max(c.g,c.b)));}vec3 itm(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.015);}
 void main(){vec3 c=texture2D(tC,v).rgb,a=tm(texture2D(tC,v+vec2(px.x,0.)).rgb),b=tm(texture2D(tC,v-vec2(px.x,0.)).rgb),d=tm(texture2D(tC,v+vec2(0.,px.y)).rgb),e=tm(texture2D(tC,v-vec2(0.,px.y)).rgb);
  float z=texture2D(tDepth,v).r;vec4 clip=vec4(vec3(v,z)*2.-1.,1.);vec3 m=tm(c);
  vec3 mean=(m+a+b+d+e)*.2,sd=sqrt(max((m*m+a*a+b*b+d*d+e*e)*.2-mean*mean,0.));
  vec4 r=toRoom*clip;r.xyz/=r.w;float dist=length(r.xyz);
  // occlusion touches lit surfaces, not light sources
- vec3 f=vec3(1.);if(uAO>0.){float o=(texture2D(tAO,v+px*vec2(2.,2.)).r+texture2D(tAO,v+px*vec2(-2.,2.)).r+texture2D(tAO,v+px*vec2(2.,-2.)).r+texture2D(tAO,v-px*vec2(2.,2.)).r)*.25;f*=mix(1.,o,uAO*(1.-smoothstep(.35,1.1,max(c.r,max(c.g,c.b)))));}
+ vec3 f=vec3(1.);if(uAO>0.){float o=(texture2D(tAO,v+px*vec2(2.,2.)).r+texture2D(tAO,v+px*vec2(-2.,2.)).r+texture2D(tAO,v+px*vec2(2.,-2.)).r+texture2D(tAO,v-px*vec2(2.,2.)).r)*.25;float tr=(1.-smoothstep(1.85,2.05,abs(r.x)))*(1.-smoothstep(.1,.5,r.y));f*=mix(1.,o,uAO*(1.-tr)*(1.-smoothstep(.35,1.1,max(c.r,max(c.g,c.b)))));}
  // haze lies on the floor beside the track and thickens with distance
  float w=sin(r.x*.31+uT*.35)*sin(r.z*.17-uT*.2)*.5+.5,h=exp(-max(r.y+.5,0.)*(.75+.5*w)),side=smoothstep(2.3,4.6,abs(r.x));
- float mist=(1.-exp(-max(dist-9.,0.)*.022*(.3+h*(.6+.9*w))))*side*.75*uMist;vec3 mc=mix(uHi,uB,.25)*(.07+.1*uKick)*(.35+.65*h)*uLit;
+ float mist=(1.-exp(-max(dist-9.,0.)*.022*(.3+h*(.6+.9*w))))*side*.75*uMist;vec3 mc=mix(uHi,uB,.25)*(.035+.06*uKick)*(.3+.7*h)*uLit;
  vec3 add=mc*mist;float keep=1.-mist*.55;
- vec3 cur=tm(itm(m*.5+(a+b+d+e)*.125)*f*keep+add);mean=tm(itm(min(mean,vec3(.98)))*f*keep+add);
- vec4 pr=toPrev*clip;vec2 u=pr.xy/pr.w*.5+.5;float ok=(1.-uReset)*step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y)))*step(0.,pr.w);
- vec3 hh=tm(texture2D(tH,u).rgb),lo=mean-sd*1.5-.004,hi2=mean+sd*1.5+.004;vec3 cl=clamp(hh,lo,hi2);
- vec2 mv=(u-v)/px;float k=mix(.9,.75,clamp(length(mv)/24.,0.,1.))*ok;
+ vec3 cur=tm(itm(m*.68+(a+b+d+e)*.08)*f*keep+add);mean=tm(itm(min(mean,vec3(.98)))*f*keep+add);
+ vec4 pr=before(clip,r);vec2 u=pr.xy/pr.w*.5+.5;float ok=(1.-uReset)*step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y)))*step(0.,pr.w);
+ vec3 hh=tm(texture2D(tH,u).rgb),lo=mean-sd*1.15-.004,hi2=mean+sd*1.15+.004;vec3 cl=clamp(hh,lo,hi2);
+ vec2 mv=(u-v)/px;float k=mix(.88,.72,clamp(length(mv)/24.,0.,1.))*(1.-.35*clamp(length(hh-cl)*5.,0.,1.))*ok;
  gl_FragColor=vec4(itm(mix(cur,cl,k)),1.);}`);
 
  // bloom: small filters on a shrinking pyramid
@@ -53,26 +56,30 @@ void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+vec2(px.x,0.)).rgb+te
  c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,transparent:true});
 
  // lens: motion blur along each pixel's real path, bloom, light scatter toward the stage, filmic curve, grade
- const lensM=mat({t:U(null),tB:U(mips[0].texture),tS:U(mips[2].texture),tDepth,toRoom,toPrev,px,uBloom:U(.5),uShut:U(.7),uC:U(new THREE.Vector2(.5,.5)),uExp:U(1),uPunch:FX.uPunch,uT:FX.uT,uBlur:U(1)},IGN+`uniform sampler2D t,tB,tS,tDepth;uniform mat4 toRoom,toPrev;uniform vec2 px,uC;uniform float uBloom,uShut,uExp,uPunch,uT,uBlur;
+ const lensM=mat({t:U(null),tB:U(mips[0].texture),tS:U(mips[2].texture),tDepth,toRoom,toPrev,roomPrev,uTravel,uStill,px,uBloom:U(.5),uShut:U(.7),uC:U(new THREE.Vector2(.5,.5)),uExp:U(1),uPunch:FX.uPunch,uT:FX.uT,uBlur:U(1)},IGN+`uniform sampler2D t,tB,tS,tDepth;uniform mat4 toRoom,toPrev,roomPrev;uniform float uTravel,uStill;uniform vec2 px,uC;uniform float uBloom,uShut,uExp,uPunch,uT,uBlur;
+vec4 before(vec4 clip,vec4 r){ // where this pixel was last frame: the room rides along with you, the track does not
+ vec4 w=toPrev*clip;float ds=r.z<-96.?0.:uTravel;if(uStill>.5&&r.y>4.8&&r.z>-60.)ds=0.;
+ vec4 q=roomPrev*vec4(r.xy,r.z-ds,1.);return abs(r.x)<2.4&&r.y<4.5?w:q;}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
 void main(){vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c;
- vec4 clip=vec4(vec3(v,texture2D(tDepth,v).r)*2.-1.,1.),q=toPrev*clip,r=toRoom*clip;r.xyz/=r.w;vec2 mv=(v-(q.xy/q.w*.5+.5))*uShut;
+ vec4 clip=vec4(vec3(v,texture2D(tDepth,v).r)*2.-1.,1.),r=toRoom*clip;r.xyz/=r.w;vec4 q=before(clip,r);vec2 mv=(v-(q.xy/q.w*.5+.5))*uShut;
  // the track and the notes on it stay sharp
- float lane=(1.-smoothstep(2.5,3.6,abs(r.x)))*(1.-smoothstep(3.2,4.4,r.y));mv*=(1.-lane)*uBlur;float ml=length(mv);mv*=min(1.,.016/max(ml,1e-5));
+ float lane=(1.-smoothstep(2.5,3.6,abs(r.x)))*(1.-smoothstep(3.2,4.4,r.y));mv*=(1.-lane)*uBlur*smoothstep(.1,.42,length(g*vec2(1.,.8)));float ml=length(mv);mv*=min(1.,.016/max(ml,1e-5));
  if(ml>px.y*1.2){float j=ign(gl_FragCoord.xy+fract(uT)*37.);c=vec3(0.);for(int i=0;i<6;i++){vec2 o=mv*((float(i)+j)/6.-.5);vec2 u=v+o;c+=vec3(texture2D(t,u-ca).r,texture2D(t,u).g,texture2D(t,u+ca).b);}c/=6.;}
- else{c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-n)*.22,min(c,n)*.8);}
+ else{c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-n)*.38,min(c,n)*.8);}
  vec3 s=vec3(0.);vec2 sd=(uC-v)*.13;for(int i=1;i<6;i++)s+=texture2D(tS,v+sd*float(i)).rgb*(1.-float(i)*.15);
  c+=texture2D(tB,v).rgb*uBloom+s*.045*uBloom;c*=uExp*(1.-.7*smoothstep(.12,.5,rr));
  c=aces(c);c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.12);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41666))-.055,step(.0031308,c));
  c=mix(c,c*c*(3.-2.*c),.22);c+=(ign(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.014;gl_FragColor=vec4(c,1.);}`);
 
- let w=4,h=4,reset=2,cur=0,n=0,lastP=0;const VP=new THREE.Matrix4(),VPj=new THREE.Matrix4(),inv=new THREE.Matrix4(),invS=new THREE.Matrix4(),prevVP=new THREE.Matrix4(),P=new THREE.Matrix4(),J=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]];
- const self={main,Q,strength:.5,exposure:1,mist:1,dt:16.7,cut(){reset=2},
+ let w=4,h=4,reset=2,cur=0,n=0,lastP=0;const VP=new THREE.Matrix4(),VPj=new THREE.Matrix4(),inv=new THREE.Matrix4(),invS=new THREE.Matrix4(),prevVP=new THREE.Matrix4(),prevRoot=new THREE.Matrix4(),root=new THREE.Matrix4(),P=new THREE.Matrix4(),J=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]];
+ const self={main,Q,strength:.5,exposure:1,mist:1,dt:16.7,travel:0,still:0,cut(){reset=2},
   setSize(W,H){const r=renderer.getPixelRatio();w=Math.max(8,Math.round(W*r));h=Math.max(8,Math.round(H*r));main.setSize(w,h);ao.setSize(w>>1,h>>1);hist.forEach(x=>x.setSize(w,h));mips.forEach((m,i)=>m.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1))));px.value.set(1/w,1/h);reset=2},
   render(){const dt=self.dt;n++;frameN.value=n%8;P.copy(cam.projectionMatrix);const j=J[n%8],jx=Q.taa?(j[0]-.5)*2/w:0,jy=Q.taa?(j[1]-.5)*2/h:0;
    cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();VP.multiplyMatrices(P,cam.matrixWorldInverse);
    cam.projectionMatrix.elements[8]+=jx;cam.projectionMatrix.elements[9]+=jy;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();VPj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);inv.copy(VPj).invert();
    toView.value.copy(cam.projectionMatrixInverse);toRoom.value.multiplyMatrices(metalU.uRoom.value,inv);invS.copy(VP).invert();toPrev.value.multiplyMatrices(reset?VP:prevVP,invS); // without the jitter, or edges never settle
+   root.copy(metalU.uRoom.value).invert();roomPrev.value.multiplyMatrices(reset?VP:prevVP,reset?root:prevRoot);uTravel.value=reset?0:self.travel-lastP;uStill.value=self.still;prevRoot.copy(root);lastP=self.travel;
    renderer.setRenderTarget(main);renderer.render(scene,cam);
    if(Q.ao){aoM.uniforms.uProj.value=P.elements[5]*.5;draw(aoM,ao)}
    const T=taaM.uniforms;T.tH.value=hist[cur].texture;T.uReset.value=reset||!Q.taa?1:0;T.uAO.value=Q.ao;T.uMist.value=self.mist;cur^=1;draw(taaM,hist[cur]);const src=hist[cur];

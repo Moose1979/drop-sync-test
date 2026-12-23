@@ -13,7 +13,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 // palettes: [world][0 groove | 1 breakdown]
 const PALS=[[{fog:0x2a1408,bg:0x0c0603,hi:0xffb46a,b:0xfff0dc,a:'#ffb46a',bb:'#fff0dc',c:'#2a1408'},{fog:0x140604,bg:0x050201,hi:0xff5a2a,b:0xffc090,a:'#ff5a2a',bb:'#ffc090',c:'#1a0604'}],
             [{fog:0x1e0620,bg:0x060208,hi:0xff5ae8,b:0xffb0f8,a:'#ff4ae0',bb:'#ffb0f8',c:'#2a0a2a'},{fog:0x0a0414,bg:0x020106,hi:0x7a3aff,b:0xc0a0ff,a:'#7a3aff',bb:'#c0a0ff',c:'#100820'}],
-            [{fog:0x6a1206,bg:0x120201,hi:0xff4a2a,b:0xffa070,a:'#ff3a1a',bb:'#ffa070',c:'#3a0802'},{fog:0x300604,bg:0x080101,hi:0xc02a1a,b:0xff7a50,a:'#c02a1a',bb:'#ff7a50',c:'#200402'}],
+            [{fog:0x3c0a08,bg:0x0c0201,hi:0xff4a2a,b:0xffa070,a:'#ff3a1a',bb:'#ffa070',c:'#3a0802'},{fog:0x300604,bg:0x080101,hi:0xc02a1a,b:0xff7a50,a:'#c02a1a',bb:'#ff7a50',c:'#200402'}],
             [{fog:0x050608,bg:0x010101,hi:0xff4a3a,b:0xdfe8ff,a:'#ff3a2a',bb:'#dfe8ff',c:'#101018'},{fog:0x04060c,bg:0x000002,hi:0x5a7aff,b:0xb0c8ff,a:'#5a7aff',bb:'#b0c8ff',c:'#080c18'}],
             [{fog:0x5a1606,bg:0x0c0301,hi:0xff7a3a,b:0xffd0a0,a:'#ff6a2a',bb:'#ffd0a0',c:'#3a1004'},{fog:0x2a0a04,bg:0x060201,hi:0xff4a2a,b:0xffa070,a:'#ff4a2a',bb:'#ffa070',c:'#200802'}]];
 const NWORLD=5;

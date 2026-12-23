@@ -50,7 +50,7 @@ void main(){
 #endif
  R=reflect(V,N);
 #ifndef FLOOR
- R.x+=((tx.r-.5)*.05+tx.g*.05)*nf; // grain smears lights sideways only, so their edges never break up
+ R.x+=((tx.r-.5)*.022+tx.g*.03)*nf; // grain smears lights sideways only, so their edges never break up
 #endif
 float up=max(R.y,0.);vec3 c=vec3(0.);
  if(uW==0){for(int i=0;i<2;i++){vec3 h=hit(i==0?10.:8.8);c+=uB*ln(per(h.y,uFr.y,uFr.x),i==0?.4:.12,h.z)*span(h.x,i==0?13.:11.6,h.z);}
@@ -73,7 +73,7 @@ float up=max(R.y,0.);vec3 c=vec3(0.);
  float zz=vP.z+9.+uPulse*46.;c+=mix(uHi,uB,.4)*.55*exp(-zz*zz*.05)*(1.-uPulse)*(1.-uPulse)*uLit; // the kick runs away down the track
 {float hz2=vP.z+150.-uHit*170.;c+=mix(uHi,uB,.6)*1.6*exp(-hz2*hz2*.006)*step(uHit,1.4)*uLit;} // the drop: a wall of light runs in toward you
 #ifdef FLOOR
- c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.95;
+ c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.5;
  c=.8*(1.-exp(-c*1.1));gl_FragColor=vec4(c,1.);
 #else
  float rl=exp(-(2.-ax)*3.2);c+=uB*rl*.55*uRail;                // light spilling in from the rails
