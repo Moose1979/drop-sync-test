@@ -106,6 +106,11 @@ function frame(){
   // club worlds follow you
   {const hatPh=(((Math.floor((t-T0)/SPB-0.5))%2)+2)%2===0;const st={br:!!(br&&!climb),drop:dropZone||inFinale(t),build:climb,kick,dF,hi:cur.hi,b:cur.b,lit,hatPh};const fc=F(camS);
    CLUB.forEach((Cl,i)=>{const on=wi===i+1;Cl.root.visible=on;if(!on)return;Cl.root.position.copy(fc.p);_back.copy(fc.t).negate();Cl.root.quaternion.setFromRotationMatrix(_m.makeBasis(fc.sd,fc.up,_back));Cl.scroll.position.z=((camS%Cl.P)+Cl.P)%Cl.P;Cl.update(st)})}
+  // the metal track mirrors that room: same place, same scroll, same light levels
+  {const u=metalU,fc=F(camS),quiet=br&&!climb;_back.copy(fc.t).negate();u.uRoom.value.makeBasis(fc.sd,fc.up,_back).setPosition(fc.p).invert();u.uCam.value.copy(cam.position).applyMatrix4(u.uRoom.value);
+   u.uW.value=wi;const Cl=CLUB[wi-1];u.uScroll.value=Cl?Cl.scroll.position.z:0;u.uStep.value=CLUB[0].step||0.6;
+   if(!Cl){const r=Math.ceil((t-T0)/(2*SPB)),a=D(T0+r*2*SPB),b=D(T0+(r+1)*2*SPB);u.uFr.value.set(Math.max(4,b-a),-(a+HITZ-camS))}
+   u.uHi.value.copy(cur.hi);u.uB.value.copy(cur.b);u.uLit.value=lit;u.uLamp.value=(quiet?0.35:0.65+0.95*kick)*lit*(1+flash);u.uRail.value=(0.5+0.6*kick+gateFlash*0.5)*lit}
   // lasers
   laserBoost=Math.max(0,laserBoost-dF/(2*BAR));const las=Math.max(inFinale(t)?0.9:0,dropZone?Math.max(0.5,1-sinceDrop/(8*BAR)):0,laserBoost,climb*0.3,w1&&!br?0.25:0)*(1-dim);
   {const ff=F(camS+260);laserM.color.copy(cur.b);laserM.opacity=las*(0.35+0.25*kick);farGlowM.color.copy(cur.hi);farGlowM.opacity=(0.25+las*0.5+flash)*(1-dim*0.8);farGlow.position.copy(ff.p).addScaledVector(ff.up,8);farGlow.scale.setScalar(160+kick*40+flash*200);

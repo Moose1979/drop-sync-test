@@ -45,7 +45,6 @@ const add=o=>(scene.add(o),o);
 const inst=(g,m,n)=>{const o=add(new THREE.InstancedMesh(g,m,n));o.frustumCulled=false;return o};
 const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.25,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const WID=2.0,TS=1.2,NT=150;
-const tileM=new THREE.MeshStandardMaterial({color:0xdddddd,metalness:1,roughness:0.26,envMapIntensity:0.9});
 const tiles=inst(new THREE.BoxGeometry(WID*2,0.12,TS*0.94),tileM,NT);
 const rails=inst(new THREE.BoxGeometry(0.2,0.2,TS*1.02),chrome,NT*2);
 const railGlowM=new THREE.MeshBasicMaterial({color:0xffd28a});const railGlow=inst(new THREE.BoxGeometry(0.05,0.05,TS*1.02),railGlowM,NT*2);
