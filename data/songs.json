@@ -98,39 +98,6 @@
   "world": 3
  },
  {
-  "id": "rule1",
-  "title": "Rule Number 1",
-  "artist": "Patrick Topping & Wade",
-  "url": "https://soundcloud.com/patricktopping/patrick-topping-wade-rule-1",
-  "dur": 364.547,
-  "bpm": 131.97,
-  "T0": 0.007,
-  "secs": [
-   {
-    "a": 0.0,
-    "drop": 14.556,
-    "kind": "intro"
-   },
-   {
-    "a": 27.34,
-    "drop": 41.835,
-    "kind": "lift"
-   },
-   {
-    "a": 131.24,
-    "drop": 157.315,
-    "kind": "break"
-   },
-   {
-    "a": 218.53,
-    "drop": 244.153,
-    "kind": "lift"
-   }
-  ],
-  "world": 4,
-  "note": "6-minute track"
- },
- {
   "id": "rapture",
   "title": "The Rapture Pt.III",
   "artist": "&ME, Black Coffee",
