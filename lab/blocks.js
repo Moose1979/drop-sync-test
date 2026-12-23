@@ -2,7 +2,7 @@
 // ================= falling blocks =================
 // Two-colour 2x2 blocks fall. Squares of one colour light up, and the sweep (8 columns = 8 beats) clears them as it passes.
 // In a breakdown the sweep stops and the stack sinks into a store; the drop sets everything off at once.
-const N=8,M=12,CLEAR=[1,1.5,2,2.5,3,4];
+let lastC=null;const N=8,M=12,CLEAR=[1,1.5,2,2.5,3,4];
 const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // calm lights: the same show without the flashing. On by default if the phone asks for reduced motion
 let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
@@ -13,19 +13,35 @@ const RIVAL={id:qs.get('s'),n:Math.min(1e6,Math.max(0,Math.floor(+qs.get('beat')
 let curSong=null,prevBest=0,ghost=null,line=[],results=[],starN=0,twists=[],tw=null,spotC=2;
 // twists: 16 bars each, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song
 const stretches=()=>[...(SECS.some(x=>x.kind==='intro'&&x.a<T0+BAR)?[]:[T0]),...SECS.map(x=>x.drop)].sort((a,b)=>a-b);
-function planTwists(){twists=[];const starts=stretches();let k=0;starts.forEach((a,i)=>{const nq=SECS.find(x=>x.a>a+.5),end=Math.min(nq?nq.a:1e9,SONG.dur-8*BAR);for(let t=a+(i?4:24)*BAR;t+6*BAR<=end;t+=24*BAR)twists.push({a:t,b:Math.min(end,t+16*BAR),k:['bomb','spot','third'][k++%3]})})}
+// which one comes is a weighted draw: the music sets the weights, chance does the rest. A song never opens the same way twice in a row
+const loud=(a,b)=>{const w=SONG.w,n=w.length/SONG.dur,x=w.slice(Math.max(0,Math.floor(a*n)),Math.floor(b*n));return x.length?x.reduce((p,q)=>p+q,0)/x.length:0};
+let darks=[];
+function planTwists(){twists=[];const slots=[];stretches().forEach((a,i)=>{const nq=SECS.find(x=>x.a>a+.5),end=Math.min(nq?nq.a:1e9,SONG.dur-8*BAR),from=SECS.find(x=>x.drop===a);for(let t=a+(i?4:24)*BAR,k=0;t+6*BAR<=end;t+=24*BAR,k++)slots.push({a:t,b:Math.min(end,t+16*BAR),big:!k&&from&&from.kind!=='intro'&&from.drop-from.a>=12*BAR,v:loud(t,t+8*BAR)})});
+  const vs=slots.map(x=>x.v).sort((x,y)=>x-y),key='htb-tw-'+SONG.id,last=store2.get(key,'');
+  slots.forEach((x,i)=>{const L=vs.length>1?vs.indexOf(x.v)/(vs.length-1):.5,used=twists.slice(-2).map(w=>w.k),W={double:1+3*L,defuse:x.b-x.a>=12*BAR?2:0,shift:x.big?4:1,spot:1+2*(1-L),third:1+(1-L)};for(const k in W)if(used.includes(k)||(!i&&k===last))W[k]=0;
+    let r=Math.random()*Object.values(W).reduce((p,q)=>p+q,0),k='spot';for(const n in W)if(W[n]&&(k=n,(r-=W[n])<0))break;twists.push({a:x.a,b:k==='double'?Math.min(x.b,x.a+8*BAR):x.b,k})});
+  if(twists.length)store2.set(key,twists[0].k);
+  // blackout: the room goes dark for the last bars before a drop, once or twice a song, and not always before the same one
+  darks=[];const B=SECS.filter(x=>x.kind!=='intro'&&x.drop-x.a>=8*BAR).sort(()=>Math.random()-.5);B.slice(0,B.length>3?2:1).forEach((x,i)=>{if(i||B.length>1||Math.random()<.6)darks.push({a:x.drop-Math.min(7,(x.drop-x.a)/BAR/2)*BAR,b:x.drop})})}
 // mini drops: one more thing to set off in the long stretches. Never at a fixed distance, always on a 4-bar line, and well clear of a build-up or the end
 let minis=[];
 function planMinis(){minis=[];const some=(a,b)=>4*(a+Math.floor(Math.random()*(b-a+1)));for(const a of stretches()){const nq=SECS.find(x=>x.a>a+.5),end=(nq?nq.a:SONG.dur)-8*BAR;for(let t=a+some(3,7)*BAR;t<=end;t+=some(4,10)*BAR){while(twists.some(w=>t>w.a-1.5*BAR&&t<w.a+2.5*BAR))t+=4*BAR;if(t<=end)minis.push({t})}}}
-const TWN={bomb:['BOMBS','BOMBS BLOW TWO BEATS AFTER THEY LAND'],spot:['SPOTLIGHT','CLEAR SQUARES IN THE LIGHT FOR ×3'],third:['THIRD COLOUR','A THIRD COLOUR JOINS IN']};
-function songBegin(){curSong=SONG;score=0;streak=0;chain=0;bd=null;endFuse();starN=0;prevBest=best=bestOf(SONG);ghost=store2.get('htb-line2-'+SONG.id,null);line=[];endTwist();planTwists();planMinis();try{off=+(localStorage.getItem('htb9-off-'+SONG.id)||0)}catch(e){}$('lnv').textContent=(off>0?'+':'')+off+' ms'}
+const TWN={defuse:['DEFUSE','CLEAR THE BOMB BEFORE IT REACHES ZERO'],shift:['COLOUR SHIFT','SAME BLOCKS, NEW COLOURS EVERY 4 BARS'],double:['DOUBLE TIME','TWICE THE SPEED, TWICE THE POINTS'],spot:['SPOTLIGHT','CLEAR SQUARES IN THE LIGHT FOR ×3'],third:['THIRD COLOUR','A THIRD COLOUR JOINS IN']};
+function songBegin(){bombFree=0;curSong=SONG;score=0;streak=0;chain=0;bd=null;endFuse();starN=0;prevBest=best=bestOf(SONG);ghost=store2.get('htb-line2-'+SONG.id,null);line=[];endTwist();planTwists();planMinis();try{off=+(localStorage.getItem('htb9-off-'+SONG.id)||0)}catch(e){}$('lnv').textContent=(off>0?'+':'')+off+' ms'}
 function saveLine(){if(score>0&&score>=best&&score>prevBest)store2.set('htb-line2-'+curSong.id,line)}
 function commit(){if(!curSong||line.length<4)return null;keep();saveLine();const x={s:curSong,score,stars:starsFor(score,curSong),isBest:score>prevBest};results.push(x);return x}
 function endTwist(){if(tw&&tw.k==='third'&&grid){ // the third colour melts into its neighbours
     grid.forEach((o,k)=>{if(o&&o.c===2){let v=0;for(const [x,y] of[[1,0],[-1,0],[0,1],[0,-1]]){const n=at(k%N+x,((k/N)|0)+y);if(n&&n.c<2)v+=n.c?1:-1}o.c=v>0?1:v<0?0:rnd();o.hot=1}});for(const b of[cur2,...queue])b.k.forEach(o=>{if(o.c===2)o.c=rnd()});scan()}
   if(grid)grid.forEach(o=>{if(o)o.bomb=false});tw=null}
-function explode(){const ks=new Set();grid.forEach((o,k)=>{if(o&&o.bomb&&(o.fuse=(o.fuse||0)+1)>=3){const c=k%N,r=(k/N)|0;for(let y=-1;y<2;y++)for(let x=-1;x<2;x++)if(at(c+x,r+y))ks.add((r+y)*N+c+x);const [px,py]=cellXY(c,r);rings2.push({x:px,y:py,life:1},{x:px,y:py,life:.8});numPop={x:px,y:py,n:0,txt:'BOOM',life:1};beamsL.push({x:(c-3.5)/3.5,c:o.c&1,k:1.4,life:1})}});
-  if(!ks.size)return;score+=Math.round(6*ks.size*CLEAR[Math.min(CLEAR.length-1,streak)]);wipe(ks);shake=Math.max(shake,.45);pulse[1]=1;hits.push({t:gt(),c:1,k:1.6});if(!grid.some(o=>o&&o.lit)){grid.lit=0;grid.bonus=0}settle();keep()}
+// defuse: a bomb counts down 24 beats from landing. Clear it any way you like; if it goes off it mixes up the blocks around it and costs some of the streak
+const FUSE=24;let bombFree=0;
+function bombTick(t){grid.forEach((o,k)=>{if(!o||!o.bomb)return;o.fuse=(o.fuse||0)+1;if(o.fuse<FUSE)return;const c=k%N,r=(k/N)|0,[px,py]=cellXY(c,r);o.bomb=false;bombFree=t;for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const n=at(c+x,r+y);if(n&&!n.lit){n.c=rnd();n.hot=1}}streak=Math.max(0,streak-3);rings2.push({x:px,y:py,life:1});numPop={x:px,y:py,n:0,txt:'BOOM',life:1};shake=Math.max(shake,.45);scan()});
+  if(tw&&tw.k==='defuse'&&tw.b-t>7*BAR&&t-bombFree>BAR&&!fuse&&![cur2,...queue].some(b=>b.k.some(o=>o.bomb))&&!grid.some(o=>o&&o.bomb)){const o=queue[0].k[Math.floor(Math.random()*4)];o.spark=false;o.bomb=true}}
+function defused(k){const pts=Math.round(100*CLEAR[Math.min(CLEAR.length-1,streak)]);score+=pts;bombFree=gt();const [x,y]=cellXY(k%N,(k/N)|0);rings2.push({x,y,life:1},{x,y,life:.8});show('DEFUSED · +'+pts,'#ffe9a8',1100);cannons(gt(),1);hits.push({t:gt(),c:1,k:1.6})}
+// colour shift: room and blocks turn to new colours together. Offsets that would make the pair red and green or the room a muddy yellow are skipped, and the blue room stays away from red
+let hueT=0,hueA=0,hueI=-1;
+function shiftHue(t,dF){if(tw&&tw.k==='shift'){const i=Math.floor((t-tw.a)/(4*BAR));if(i!==hueI){hueI=i;const c=COL().map(x=>x.getHSL({}).h),near=(h,x)=>{const d=Math.abs(((h%1)+1)%1-x);return Math.min(d,1-d)<.09},ok=h=>!near(c[0]+h,.17)&&!((near(c[0]+h,0)&&near(c[1]+h,.35))||(near(c[1]+h,0)&&near(c[0]+h,.35)));const o=(worldAt(t)===4?[-.13,.07,-.07,.1]:[.5,.3,.68,.17,.83,.4]).filter(h=>Math.abs(h-hueT)>.1&&ok(h));hueT=o.length?o[Math.floor(Math.random()*o.length)]:.5;pulse[1]=1}}else{hueT=0;hueI=-1}
+  hueA+=(hueT-hueA)*Math.min(1,dF*(CALM?1.5:9));if(Math.abs(hueA-hueT)<.002)hueA=hueT;comp.hue=hueA}
 // ---- breakdowns come in rounds of 8 bars: build enough squares before a round ends and the drop gets stronger
 // ---- the party grows: a streak of good sweeps fills the floor and turns the show up, one level at a time
 const PARTY=[['WARM-UP',0],['GROOVE',3],['PEAK',7],['HANDS UP',12]],levelOf=n=>PARTY.reduce((a,x,i)=>n>=x[1]?i:a,0);let partyK=0,lastLv=0,lvDue=0;
@@ -56,7 +72,7 @@ const calm=t=>{const s=quietPart(t);return s&&s.kind!=='intro'?s:null};
 const rnd=()=>Math.random()<.5?0:1;
 function newBlock(){let k;do k=[rnd(),rnd(),rnd(),rnd()];while(Math.random()<.35&&k[0]!==k[1]&&k[0]===k[3]&&k[1]===k[2]); // fewer chequers
   if(tw&&tw.k==='third'&&Math.random()<.62){const a=Math.floor(Math.random()*2);k=k.map(c=>c===a?2:c)}
-  const b={k:k.map(c=>({c,hot:0})),c:3,r:-2,y:-2,x:3,wait:0};if(++sinceSpark>=11&&Math.random()<.4){sinceSpark=0;b.k[Math.floor(Math.random()*4)].spark=true}else if(tw&&tw.k==='bomb'&&Math.random()<.3)b.k[Math.floor(Math.random()*4)].bomb=true;return b}
+  const b={k:k.map(c=>({c,hot:0})),c:3,r:-2,y:-2,x:3,wait:0};if(++sinceSpark>=11&&Math.random()<.4){sinceSpark=0;b.k[Math.floor(Math.random()*4)].spark=true}return b}
 // cells of a block: 0 top left, 1 top right, 2 bottom left, 3 bottom right
 const clash=(c,r)=>{for(let i=0;i<4;i++){const x=c+(i&1),y=r+(i>>1);if(x<0||x>=N||y>=M||at(x,y))return true}return false};
 function next(){cur2=queue.shift();queue.push(newBlock());fallAcc=0;if(coach)coachDeal()}
@@ -71,7 +87,7 @@ function coachEnd(){coach=null;coachEl.style.display='none';store2.set('htb-lear
 function coachFrame(t,q){if(!coach)return;const hide=!playing||over||fuse||$('panel').classList.contains('on');coachEl.style.display=hide?'none':'block';if(hide)return;
   if(coach.i===4&&(q||cleared>coach.clr||now()-coach.at>9000))coachStep(5);if(coach.i===5&&now()-coach.at>1600)return coachEnd();
   if(coach.shown!==coach.i){coach.shown=coach.i;coachEl.className='s'+coach.i;coachEl.children[1].textContent=LEARN[coach.i][0];coachEl.children[2].textContent=LEARN[coach.i][1]}}
-LAB.reset=()=>{lastLv=partyK=0;fuse=bd=null;chain=0;beatPop=null;blastT=-99;dropHits=dropAll=0;growG=0;jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
+LAB.reset=()=>{lastLv=partyK=0;fuse=bd=null;chain=0;beatPop=null;blastT=-99;dropHits=dropAll=0;growG=0;jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=lastC=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
   songBegin()};
 LAB.reset();
 const keep=()=>{if(score>best){best=score;try{localStorage.setItem('htb-best2-'+SONG.id,best)}catch(e){}}};
@@ -82,11 +98,13 @@ function scan(){sq=[];const m=new Set();for(let r=0;r<M-1;r++)for(let c=0;c<N-1;
 function settle(){for(let c=0;c<N;c++){let w=M-1;for(let r=M-1;r>=0;r--){const o=grid[r*N+c];if(!o)continue;if(w!==r){grid[w*N+c]=o;grid[r*N+c]=null;o.dy=(o.dy||0)+(w-r)}w--}}scan()}
 const top=()=>{for(let r=0;r<M;r++)for(let c=0;c<N;c++)if(at(c,r))return r;return M};
 function burst2(k,n=5){const [x,y]=cellXY(k%N,(k/N)|0),c=grid[k].c;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*220;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,c,life:1})}}
-function wipe(keys){const a=[...keys];a.forEach(k=>{if(grid[k]){if(dying.length<110)dying.push({k,c:grid[k].c,life:1});burst2(k,a.length>30?3:8);grid[k]=null}});if(bits.length>260)bits.splice(0,bits.length-260)}
+function wipe(keys){const a=[...keys];a.forEach(k=>{if(grid[k]){if(grid[k].bomb)defused(k);if(dying.length<110)dying.push({k,c:grid[k].c,life:1});burst2(k,a.length>30?3:8);grid[k]=null}});if(bits.length>260)bits.splice(0,bits.length-260)}
 // the sweep has passed the end of a lit group: it goes
 function flush(){const ks=[];grid.forEach((o,k)=>{if(o&&o.lit)ks.push(k)});if(!ks.length)return;const n=grid.lit||1;grid.lit=0;sweepN+=n;cleared+=n;const extra=grid.bonus||0;grid.bonus=0;const col=grid[ks[0]].c&1,x=ks.reduce((a,k)=>a+k%N,0)/ks.length;const [px,py]=cellXY(x,ks.reduce((a,k)=>a+((k/N)|0),0)/ks.length);
-  wipe(ks);const m=CLEAR[Math.min(CLEAR.length-1,streak)];score+=Math.round(10*(n+extra)*(1+n/4)*m);numPop={x:px,y:py,n:sweepN,txt:extra?'×3':'',life:1};pulse[1]=1;laserBoost=Math.max(laserBoost,Math.min(1,.2+n*.09));flash=Math.max(flash,Math.min(.09,.012*n));beamsL.push({x:(x-3.5)/3.5,c:col,k:Math.min(1.6,.5+n*.13),life:1});settle();keep()}
-function endSweep(){flush();if(sweepN){streak++;bestStreak=Math.max(bestStreak,streak);bestSweep=Math.max(bestSweep,sweepN);if(sweepN>=6)cannons(gt(),1);if(sweepN>=6)show(sweepN+' SQUARES','#ffffff',900)}else if(streak){streak=Math.max(0,streak-1)}sweepN=0}
+  wipe(ks);const m=CLEAR[Math.min(CLEAR.length-1,streak)];score+=Math.round(10*(n+extra)*(1+n/4)*m);numPop={x:px,y:py,n:sweepN,txt:extra?(dbl()?'×2':'×3'):'',life:1};pulse[1]=1;laserBoost=Math.max(laserBoost,Math.min(1,.2+n*.09));flash=Math.max(flash,Math.min(.09,.012*n));beamsL.push({x:(x-3.5)/3.5,c:col,k:Math.min(1.6,.5+n*.13),life:1});settle();keep()}
+// double time: the light crosses in 4 beats. An empty crossing only counts every other time
+const dbl=()=>!!(tw&&tw.k==='double');let dblN=0;
+function endSweep(){flush();if(sweepN){streak++;bestStreak=Math.max(bestStreak,streak);bestSweep=Math.max(bestSweep,sweepN);if(sweepN>=6)cannons(gt(),1);if(sweepN>=6)show(sweepN+' SQUARES','#ffffff',900)}else if(streak&&!(dbl()&&(dblN++&1)))streak=Math.max(0,streak-1);sweepN=0}
 // a full board costs one party level and half the stack, never the music
 function overflow(){for(let r=0;r<M/2;r++)for(let c=0;c<N;c++)grid[(M-1-r)*N+c]=null;{const l=levelOf(streak);streak=l?PARTY[l-1][1]:0}shake=1;show(streak?'TOO HIGH · BACK TO '+PARTY[levelOf(streak)][0]:'TOO HIGH','#d8c4aa',1100);settle()}
 function sink(){for(const [,r] of sq)if(r>=M-3)store++;for(let r=M-1;r>=2;r--)for(let c=0;c<N;c++)grid[r*N+c]=grid[(r-2)*N+c];for(let k=0;k<2*N;k++)grid[k]=null;sinkY=2;scan()}
@@ -406,23 +424,25 @@ const fitTop=()=>{const d=Math.min(2,devicePixelRatio||1);glr=d;for(const c of[g
 const TR={on:false,ox:0,oy:0,mx:0,my:0,sx:1,sy:1};const useTR=c=>{c.translate(TR.ox,TR.oy);c.translate(TR.mx,TR.my);c.scale(TR.sx,TR.sy);c.translate(-TR.mx,-TR.my)};
 function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],i=tn++*FL;tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,heat,hop,a,st,mask,o.bomb?2:o.spark?1:0],i)}
 function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn)return;gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0}
-let dying=[],bigMsg=null;
+let dying=[],bigMsg=null,darkA=0;
 show=(text,color,ms=700)=>{bigMsg=text?{text,color,len:Math.max(.9,ms/1000+.15),age:0}:null}; // drawn on the board, behind the blocks, so it never hides anything
+// where the light is, in columns. In double time it starts from the column it was at, and ends where normal time picks it up
+const sweepAt=bt=>{const m=x=>((x%N)+N)%N;if(!dbl())return m(bt);const a=Math.round(beatAt(tw.a));return m(a+2*(bt-a))};
 LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   coachFrame(t,calm(t));if(RIVAL.n&&!RIVAL.won&&curSong===SONG&&SONG.id===RIVAL.id&&score>RIVAL.n){RIVAL.won=true;show('YOU BEAT THEM','#ffe9a8',2000);cannons(t,1);shower(50)}
-  if(SONG!==curSong){const x=commit();if(x)sharePill(x);songBegin();lastE8=lastB=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
-  if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t),cols=COL();
+  if(SONG!==curSong){const x=commit();if(x)sharePill(x);songBegin();lastE8=lastB=lastC=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
+  if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t);let cols=COL();shiftHue(t,dF);
   if(playing&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
     if(q&&!wasQuiet){flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0}wasQuiet=!!q;
-    const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);cannons(t,1);queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]])x.k[0].c=x.k[1].c=2;if(w.k==='bomb')queue[1].k[1].bomb=true}}
+    const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);cannons(t,1);queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]])x.k[0].c=x.k[1].c=2;}}
     if(q)rounds(t,q);{const mn=!q&&!fuse&&minis.find(m=>!m.done&&t>=m.t-2*BAR&&t<m.t-.5*BAR);if(mn&&(cur2.r<0||t>=mn.t-BAR)){mn.done=true;fuse={s:{a:mn.t-3*BAR,drop:mn.t,mini:true},keep:cur2,t0:t,hit:null,wait:false,at:0,no:0};cur2={k:[1,0,0,1].map(c=>({c,hot:0})),c:3,r:0,y:0,x:3,wait:0};show('MINI DROP','#ffffff',(mn.t-t)*1000-250)}}
     if(fuse&&fuse.s.mini&&fuse.hit!==null&&t>=fuse.s.drop)miniDrop();if(fuse&&(t<fuse.s.a||t>fuse.s.drop+DROP_WAIT)){if(fuse.wait)detonate(fuse.s);else endFuse()}
     if(tw&&tw.k==='spot')spotC=[1,4,0,5,2][Math.floor((t-tw.a)/(4*BAR))%5];
     const li=Math.floor(t/2);while(line.length<=li)line.push(score);const sn=starsFor(score,SONG);if(sn>starN){starN=sn;show(starRow(sn),'#ffe9a8',1500);cannons(t,1)}
-    const b=Math.floor(bt);if(b!==lastB){lastB=b;explode();if(!q&&t>T0){const c=((b%N)+N)%N;if(c===0)endSweep();
-      let any=false;for(let r=0;r<M;r++)if(mark.has(r*N+c))any=true;if(!any)flush();else{for(let r=0;r<M;r++)if(mark.has(r*N+c)){const o=grid[r*N+c];o.lit=true;o.hot=1}const ns=sq.filter(s=>s[0]===c).length;grid.lit=(grid.lit||0)+ns;if(tw&&tw.k==='spot'&&c>=spotC&&c<spotC+3)grid.bonus=(grid.bonus||0)+2*ns;pulse[0]=Math.max(pulse[0],.8)}}}}
-  const ph=bt-Math.floor(bt),sx=((bt%N)+N)%N;for(let l=0;l<3;l++)pulse[l]*=Math.pow(.02,dF);fire=Math.max(0,fire-dF/(8*BAR));shake*=Math.pow(.01,dF);boom=Math.max(0,boom-dF*.9);slam*=Math.pow(.0005,dF);sinkY*=Math.pow(.005,dF);
-  const s0=q,rcols=wi===2?[cols[0],AMBER,cols[2]]:cols,ten=(s0?Math.max(0,1-(s0.drop-t)/(4*BAR)):0)*(CALM?.4:1),hush=!CALM&&!fuse&&s0&&s0.drop-t<SPB/2?1:0,on=playing&&t>T0,kk=on&&!q?kick:0,hat=(on&&!q&&hatsOn(t)?Math.exp(-((ph+.5)%1)*7):0)*(CALM?.35:1),zone=fire>0?1:0;beatHit=Math.max(0,beatHit-dF*3);
+    const b=Math.floor(bt);if(b!==lastB){lastB=b;bombTick(t)}const c=Math.floor(sweepAt(bt));if(c!==lastC){lastC=c;if(!q&&t>T0){if(c===0)endSweep();
+      let any=false;for(let r=0;r<M;r++)if(mark.has(r*N+c))any=true;if(!any)flush();else{for(let r=0;r<M;r++)if(mark.has(r*N+c)){const o=grid[r*N+c];o.lit=true;o.hot=1}const ns=sq.filter(s=>s[0]===c).length;grid.lit=(grid.lit||0)+ns;if(tw&&tw.k==='spot'&&c>=spotC&&c<spotC+3)grid.bonus=(grid.bonus||0)+2*ns;else if(dbl())grid.bonus=(grid.bonus||0)+ns;pulse[0]=Math.max(pulse[0],.8)}}}}
+  const ph=bt-Math.floor(bt),sx=sweepAt(bt);for(let l=0;l<3;l++)pulse[l]*=Math.pow(.02,dF);fire=Math.max(0,fire-dF/(8*BAR));shake*=Math.pow(.01,dF);boom=Math.max(0,boom-dF*.9);slam*=Math.pow(.0005,dF);sinkY*=Math.pow(.005,dF);
+  let rcols=wi===2?[cols[0],AMBER,cols[2]]:cols;const s0=q,ten=(s0?Math.max(0,1-(s0.drop-t)/(4*BAR)):0)*(CALM?.4:1),hush=!CALM&&!fuse&&s0&&s0.drop-t<SPB/2?1:0,on=playing&&t>T0,kk=on&&!q?kick:0,hat=(on&&!q&&hatsOn(t)?Math.exp(-((ph+.5)%1)*7):0)*(CALM?.35:1),zone=fire>0?1:0;beatHit=Math.max(0,beatHit-dF*3);
   const bl=Math.max(0,1-Math.max(0,t-blastT)/(2*BAR))*(t>=blastT?1:0),gR=q&&bd?bd.R[Math.min(bd.k,bd.R.length-1)]:null;growG+=((gR?Math.min(1,(bd.hits+(gR.res===0&&!fuse?.6*Math.min(1,(built()-bd.base)/gR.need):0))/bd.R.length):0)-growG)*Math.min(1,dF*2.5);
   const heat=q?growG:Math.min(1,streak/5);LAB.hold+=((q?heat:0)-LAB.hold)*Math.min(1,dF*2);
   LAB.energy=Math.min(1.4,(q?.5:1)+.3*heat+.4*fire);LAB.bob=q?.3:.8+.35*heat+.3*fire;party(t,dF,q);LAB.party=!q&&partyK>1.6;if(!q&&!fire)comp.exposure*=.84+.09*partyK;if(LAB.party)laserBoost=Math.max(laserBoost,.35);
@@ -432,7 +452,9 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   if(q)glowAt(0,5,-46,12+46*heat,wi===0||wi===3?SUN:cols[1],.1+.26*heat+.12*heat*kick);if(ST.ball)ST.ball.scale.setScalar(1+.45*growG);if(fuse)comp.exposure*=1-(fuse.s.mini?.22:.4)*Math.min(1,(t-fuse.t0)/BAR)*(fuse.wait?0:1);
   comp.mist*=1-.8*Math.min(1,bl*2);
   if(bl>0){const k=bl*blastK*(CALM?.35:1);for(let i=0;i<3;i++)ringAt(0,.4+i*3,-28,8+(((bt%1)+1)%1)*70,rcols[(Math.floor(bt)+i)&1],k*(1-(((bt%1)+1)%1))*.8);glowAt(0,6,-44,40+34*kick,rcols[Math.floor(bt)&1],k*(.2+.5*kick));comp.exposure*=1+(CALM?.03:.1)*bl*blastK}cubeShow(t,cols,kick);phoneShow(t,q,dF);theShow(t,dF,wi,q,kk,hat,rcols,ten);lightsEnd();
+  {const d=darks.find(d=>t>=d.a&&t<d.b);darkA+=((d?1:0)-darkA)*Math.min(1,dF*(d?2.2:30));if(d&&!d.said){d.said=true;show('LIGHTS OUT','#ffffff',1300)}comp.exposure*=1-.93*darkA}
   // ---- the board
+  if(hueA){const h=c=>c.clone().offsetHSL(hueA,0,0);cols=cols.map(h);rcols=rcols.map(h)} // the room is turned as a whole in the last step of the picture
   cx.clearRect(0,0,VW,innerHeight);
   // the edges of the screen breathe with the kick
   if(kk>.03){for(const s of[0,1]){const w=VW*.16,g=cx.createLinearGradient(s?VW:0,0,s?VW-w:w,0),a=kk*(.28+.3*zone);g.addColorStop(0,css(rcols[Math.floor(bt)&1],a));g.addColorStop(1,css(rcols[Math.floor(bt)&1],0));cx.fillStyle=g;cx.fillRect(s?VW-w:0,0,w,VH)}}
@@ -477,6 +499,8 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   // ---- bits, rings, numbers
   tx.globalCompositeOperation='lighter';for(const p of bits){p.life-=dF*1.5;p.x+=p.vx*dF;p.y+=p.vy*dF;if(!p.trail)p.vy+=520*dF;const k=Math.max(0,p.life),z=p.trail?S*2.6:S*.75*Math.min(1,k);if(p.conf){tx.globalAlpha=Math.min(1,k);tx.fillStyle=css(cols[p.c]);tx.save();tx.translate(p.x,p.y);tx.rotate(p.conf+p.life*5);tx.fillRect(-6,-2.5*Math.cos(p.life*14+p.conf)-1,12,5*Math.abs(Math.cos(p.life*14+p.conf))+2);tx.restore();continue}if(!p.trail){if(p.a===undefined){p.a=Math.random()*6.28;p.w=(Math.random()-.5)*16;p.z=.12+Math.random()*.2}p.a+=p.w*dF;const z2=S*p.z*(.5+.5*Math.min(1,k*1.5)),f=Math.cos(p.a*1.7);tx.save();tx.translate(p.x,p.y);tx.rotate(p.a);tx.scale(1,.25+.75*Math.abs(f));tx.globalAlpha=Math.min(1,k*1.6);tx.fillStyle=css(f>.75?C.copy(cols[p.c]).lerp(WHITE,.8):cols[p.c]);tx.beginPath();tx.moveTo(z2,0);tx.lineTo(-z2*.6,z2*.75);tx.lineTo(-z2*.4,-z2*.8);tx.fill();tx.restore();if(p.z<.2)continue}tx.globalAlpha=Math.min(1,p.trail?k*.7:k*.35);tx.drawImage(glowOf(css(cols[p.c])),p.x-z/2,p.y-z/2,z,z)}bits=bits.filter(p=>p.life>0);
   for(const r of rings2){r.life-=dF*2.4;const k=Math.max(0,r.life);tx.globalAlpha=k*.6;tx.strokeStyle='#fff';tx.lineWidth=2;tx.beginPath();tx.ellipse(r.x,r.y,S*(1+1.6*(1-k)),S*.3*(1+(1-k)),0,0,7);tx.stroke()}rings2=rings2.filter(r=>r.life>0);tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
+  // the bomb's countdown, in beats
+  grid.forEach((o,k)=>{if(!o||!o.bomb)return;const left=FUSE-(o.fuse||0),hot=left<=8,[x,y]=cellXY(k%N,(k/N)|0),z=S*(hot?.62+.16*(1-ph):.5);tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(z)}px system-ui`;tx.lineJoin='round';tx.lineWidth=6;tx.strokeStyle='#000';tx.fillStyle=hot?'#ffe08a':'#fff';tx.strokeText(left,x,y);tx.fillText(left,x,y);tx.lineWidth=3;tx.strokeStyle=hot?'#ffe08a':'#fff';tx.beginPath();tx.arc(x,y,S*.62,-Math.PI/2,-Math.PI/2+6.283*left/FUSE);tx.stroke()});
   if(beatPop){beatPop.life-=dF*1.6;const k=beatPop.life;if(k<=0)beatPop=null;else{tx.globalAlpha=Math.min(1,k*2.5);tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*.46)}px system-ui`;tx.lineJoin='round';tx.lineWidth=5;tx.strokeStyle='rgba(4,3,7,.75)';tx.fillStyle='#ffe08a';const x=Math.max(BX+S*1.6,Math.min(BX+S*(N-1.6),beatPop.x)),y=beatPop.y-S*1.4-(1-k)*22;tx.strokeText(beatPop.txt,x,y);tx.fillText(beatPop.txt,x,y);tx.globalAlpha=1}}
   if(numPop){numPop.life-=dF*1.3;const k=numPop.life;if(k<=0)numPop=null;else{tx.globalAlpha=Math.min(1,k*2);tx.fillStyle='#fff';tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*(1+.35*Math.max(0,k-.7)*3))}px system-ui`;tx.lineJoin='round';tx.lineWidth=6;tx.strokeStyle='rgba(4,3,7,.7)';const say=(...a)=>{tx.strokeText(...a);tx.fillText(...a)};say(numPop.txt==='BOOM'?'BOOM':'+'+numPop.n+(numPop.txt?' '+numPop.txt:''),Math.max(BX+S,Math.min(BX+S*(N-1),numPop.x)),numPop.y-(1-k)*30);tx.globalAlpha=1}}
   tx.restore();cx.restore();TR.on=false;
@@ -496,9 +520,9 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
 const speed=document.createElement('p');$('panel').appendChild(speed);setInterval(()=>{if($('panel').style.display!=='none')speed.textContent=PACE.n?`Speed: ${Math.round(1000/PACE.avg)} pictures a second · ${PACE.slow} hiccups in the last minute · detail level ${5-slowStep} of 5`:'Speed: play for a moment to measure it'},1000);
 if(NOSONG)showPicker();
 // how to play: new players are shown in the song itself, everyone else gets one tip
-const TIPS=['Bigger patches of one colour pay more. The more the light clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then flick the glowing block down as the ring closes.','You can move blocks whenever you like. Landing one on the kick is a small bonus.','A ✦ takes every block of its colour that it touches.'];
+const TIPS=['Bigger patches of one colour pay more. The more the light clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then flick the glowing block down as the ring closes.','You can move blocks whenever you like. Landing one on the kick is a small bonus.','A ✦ takes every block of its colour that it touches.','Every song brings different surprises each time you play it.'];
 startCard(SONG.title,[...(RIVAL.n?[`<b style="font-size:19px;color:#ffe08a">Your friend scored ${plain(RIVAL.n)}. Beat it!</b>`]:[]),coach?'Press Play. The first few blocks show you how it works.':TIPS[Math.floor(Math.random()*TIPS.length)]]);
 const learnBtn=()=>{const b=document.createElement('button');b.textContent='How to play';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const z=new URLSearchParams(location.search);z.set('s',SONG.id);z.set('learn','1');location.search=z.toString()};return b};
 if(!coach)$('labstart').querySelector('div').append(document.createElement('br'),learnBtn());{const z=learnBtn();z.classList.add('extra');$('putaway').classList.add('extra');$('putaway').before(z);if(coach){$('panel').classList.add('first');$('close').addEventListener('click',()=>$('panel').classList.remove('first'))}}
 {const z=$('labstart').querySelector('div');if(coach)z.append(document.createElement('br'));z.append(calmBtn())}
-window.__lab={get coach(){return coach},get rival(){return RIVAL},get minis(){return minis},set minis(v){minis=v},get off(){return off},get bd(){return bd},get fuse(){return fuse},get chain(){return chain},get hits2(){return [dropHits,dropAll]},get grow(){return growG},set streak(v){streak=v},get level(){return levelOf(streak)},get party(){return partyK},get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},set score(v){score=v},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
+window.__lab={get darks(){return darks},set darks(v){darks=v},get dark(){return darkA},get hue(){return hueA},plan:planTwists,get coach(){return coach},get rival(){return RIVAL},get minis(){return minis},set minis(v){minis=v},get off(){return off},get bd(){return bd},get fuse(){return fuse},get chain(){return chain},get hits2(){return [dropHits,dropAll]},get grow(){return growG},set streak(v){streak=v},get level(){return levelOf(streak)},get party(){return partyK},get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},set score(v){score=v},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};

@@ -4,12 +4,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v26 is the latest version, so the next is v27** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v27 is the latest version, so the next is v28** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 27                      # src/ + lab/ + data/ -> v27/index.html (also rebuilds lab/)
+python build_lab.py 28                      # src/ + lab/ + data/ -> v28/index.html (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -17,7 +17,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v26/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
+- To look at it by hand: `python -m http.server`, then open `/v27/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
 
 ## Files
 
@@ -53,7 +53,12 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **Song timing** (`learn()`): only the swipes that set off a drop are measured. If at least four of the last five are clearly early, or late, that song's `off` moves by 60% of the difference, 150 ms at most. Mixed timing changes nothing. Ordinary moves are never judged against the beat.
 - **The party grows** (`PARTY`, `party()`): a streak of 0, 3, 7 or 12 good sweeps is Warm-up, Groove, Peak or Hands Up. Each level fills the dance floor and adds lights (`partyK`, 0 to 3); a full board drops one level. The first level must look good, and the top one must draw no more than v24 did. The multiplier still peaks at ×4 with a streak of 5, so scores compare with v24.
 - **ON BEAT** (`onBeat()`): a block flicked down within 0.075 s of the kick pays 10, rising to 35 with a chain.
-- **Twists** (`planTwists()`): 16 bars of bombs, spotlight (×3) or a third colour, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song.
+- **Twists** (`planTwists()`): slots of up to 16 bars, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song. Never tied to one song: a weighted draw, where the music sets the weights and chance does the rest. A song never opens with the same twist twice in a row, and no kind returns within two slots.
+  - `double`: the light crosses in 4 beats for 8 bars and squares pay double; likelier in loud slots. `sweepAt()` holds where the light is.
+  - `defuse`: a bomb counts down 24 beats; clear it any way for 100 × the multiplier. If it goes off it mixes the blocks around it and costs 3 of the streak.
+  - `shift`: every 4 bars room and blocks turn to new colours (`comp.hue`, last step of the picture); likelier after a long breakdown. Never a red and green pair, never red in the blue room.
+  - `spot` (×3) and `third` (a third colour): likelier in quieter slots.
+  - **Blackout** (`darks`): the room goes dark for up to 7 bars before one or two drops.
 - **Stars:** points per second of song (`STARS`), so song length doesn't matter. The thresholds were set from bot scores, not from people.
 - **Race your best:** the score is stored every 2 seconds of the best run (`htb-line2-<song>`) and compared live. Scores before v24 used other rules and are kept apart (`htb-best2-<song>`).
 - **Calm lights** (`CALM`): same show without flashing. Any new flashing effect must respect it.
@@ -109,5 +114,5 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - The Rapture's sync is the least certain. The 20 songs from House Non Stop to Missing were mapped from SoundCloud waveforms (tempo, first bar line, sections placed on bar lines by eye) and have not been checked by ear. Ritmo has the faintest beat; El Internet (136 BPM) is at the limit of what an 1800-point waveform shows.
 - "Bullseye (PAX 'Vaults' Remix)" was not found on SoundCloud.
 - Club rooms are straight while the track curves.
-- Agreed for later: bombs you must clear in time, colour changes in The Rapture. Not wanted now: short challenges every 8 bars (too much to read).
+- Not wanted now: song filters in the list, short challenges every 8 bars (too much to read).
 - Ideas not started: daily set, Space Miami room (on hold; it needs a visible ceiling, not sky).
