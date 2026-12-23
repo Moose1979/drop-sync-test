@@ -4,12 +4,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v27 is the latest version, so the next is v28** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v28 is the latest version, so the next is v29** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 28                      # src/ + lab/ + data/ -> v28/index.html (also rebuilds lab/)
+python build_lab.py 29                      # src/ + lab/ + data/ -> v29/index.html (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -17,7 +17,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v27/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
+- To look at it by hand: `python -m http.server`, then open `/v28/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
 
 ## Files
 
@@ -48,7 +48,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 
 - The sweep crosses 8 columns in 8 beats and clears single-colour squares. In a breakdown it stops and the stack is stored for the drop.
 - **Breakdown rounds** (`planRounds()`): 8 bars each, about four squares every five bars (`NEED`). Each round made adds ×0.25 to the drop, up to ×2, and brings up phone lights and the light on stage (`growG`). Missing one costs nothing.
-- **You set off the drop** (`fuse`): for the last two bars a glowing block waits; flick it down on the drop. Perfect (0.11 s) ×1.5 and clears the whole board, good (0.26 s) ×1.25, anything else fires the normal drop. Then two big bars (`blastT`): cubes fly into the room and the glass clears.
+- **You set off the drop** (`fuse`): for the last two bars a glowing block waits under a plain SWIPE DOWN (`#swipe`). Swiped at any time it lands, says LOADED, and the whole board goes on the drop (×1.25; ×1.5 within 0.11 s of it). Not swiped, only the squares go. Up to v27 early swipes were ignored without a word, and the player thought it did nothing. Then two big bars (`blastT`): cubes fly into the room and the glass clears.
 - **Mini drops** (`planMinis()`, `miniDrop()`): in long stretches without a breakdown, the same waiting block comes back at random distances (12 to 28 bars after a drop, then 16 to 40), always on a 4-bar line, never during a twist, a build-up or the last 8 bars. It clears your finished squares and the bottom row (two if perfect). Missing it costs nothing.
 - **Song timing** (`learn()`): only the swipes that set off a drop are measured. If at least four of the last five are clearly early, or late, that song's `off` moves by 60% of the difference, 150 ms at most. Mixed timing changes nothing. Ordinary moves are never judged against the beat.
 - **The party grows** (`PARTY`, `party()`): a streak of 0, 3, 7 or 12 good sweeps is Warm-up, Groove, Peak or Hands Up. Each level fills the dance floor and adds lights (`partyK`, 0 to 3); a full board drops one level. The first level must look good, and the top one must draw no more than v24 did. The multiplier still peaks at ×4 with a streak of 5, so scores compare with v24.
@@ -67,7 +67,8 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **Songs run on:** the stack carries over; streak, score, stars and twists start again, so every song's best is earned the same way.
 - **One plain list:** all songs together, no set names or headings (the user's choice). ⏭ skips a song. "Don't play this song again" (settings panel) keeps the id in `htb-hidden`; the list can bring it back.
 - **The lesson** (`coach`): a new player learns in the first song (slide, tap, flick, make a square, the light clears it). The block waits until each move is made. Shown once (`htb-learned`), never to someone with scores; "How to play" brings it back.
-- **Sharing** (`share()`): the end card, and a button for 10 seconds between songs, share a link with `&beat=`: the friend gets the same song and a score to beat (`RIVAL`). `SHARE` in `build_lab.py` holds the link preview (`share.jpg`) and home screen icon.
+- **Nothing opens by itself:** settings and sharing only on request (the user's choice). "Wireless headphones?" on the start card opens the delay setting.
+- **Sharing** (`share()`): the end card and the settings panel share a link with `&beat=`: the friend gets the same song and a score to beat (`RIVAL`). `SHARE` in `build_lab.py` holds the link preview (`share.jpg`) and home screen icon.
 - **Touch:** each finger is followed on its own (`fingers`). Never let one finger's state block another: phones sometimes don't report a lift, and that once left players only able to rotate.
 
 ## The engine: how it works

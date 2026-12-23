@@ -50,7 +50,9 @@ input[type=range]{width:200px}
 #coach i{display:none;width:46px;height:46px;margin:0 auto 14px;border-radius:50%;background:#ffffff55;border:3px solid #fff}#coach.s0 i,#coach.s1 i,#coach.s2 i{display:block}
 #coach.s0 i{animation:cs 1.5s ease-in-out infinite}#coach.s1 i{animation:ct 1s ease-out infinite}#coach.s2 i{animation:cd 1.1s ease-in infinite}
 @keyframes cs{0%,100%{transform:translateX(-70px)}50%{transform:translateX(70px)}}@keyframes ct{0%,100%{transform:scale(1)}30%{transform:scale(.6)}}@keyframes cd{0%{transform:translateY(-50px);opacity:0}25%{opacity:1}80%,100%{transform:translateY(8px);opacity:0}}
-#sharepill{display:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,148px) + 44px);background:#fff3e2;color:#1a0d02;border-radius:22px;padding:10px 20px}
+#swipe{display:none;position:absolute;left:0;right:0;top:47%;z-index:3;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 10px #000,0 0 3px #000}
+#swipe i{display:block;width:46px;height:46px;margin:0 auto 10px;border-radius:50%;background:#ffffff66;border:3px solid #fff;animation:cd 1.1s ease-in infinite}
+#swipe b{display:block;font:800 clamp(30px,9.4vw,46px)/1.1 system-ui}#swipe span{display:block;font:600 17px/1.4 system-ui;margin-top:6px;padding:0 24px}
 </style>
 </head>
 <body>
@@ -240,7 +242,6 @@ let taps=[];
 $('tap').onpointerdown=e=>{e.preventDefault();if(!playing){$('tapinfo').textContent='Press Play first';return}let ph=((pos()-T0)%SPB+SPB)%SPB;if(ph>SPB-0.08)ph-=SPB;/* delays up to most of a beat */taps.push(ph);if(taps.length>24)taps.shift();
   if(taps.length>=8){const s=[...taps].sort((a,b)=>a-b),ms=Math.round(s[s.length>>1]*1000);$('tapinfo').textContent=`your taps land ${ms} ms after the beat`;newLat(Math.round(ms/5)*5)}
   else $('tapinfo').textContent=taps.length+' taps…'};
-try{if(!localStorage.getItem('htb-delay-seen')&&!lat)$('panel').classList.add('on')}catch(e){}
 {const b=$('bar'),f=()=>document.documentElement.style.setProperty('--barh',b.offsetHeight+'px');f();if(window.ResizeObserver)new ResizeObserver(f).observe(b);addEventListener('resize',f)}
 const gt=()=>pos()-(lat+off)/1000;
 
@@ -1277,18 +1278,19 @@ const NEED=.8,built=()=>store+sq.length,power=()=>1+.25*Math.min(4,bd?bd.hits:0)
 function rounds(t,q){if(!bd||bd.s!==q)bd=planRounds(q,t);
   while(bd.k<bd.R.length){const R=bd.R[bd.k];if(!R.res&&built()-bd.base>=R.need){R.res=1;bd.hits++;score+=50+10*R.need;keep();show('DROP ×'+power(),'#ffe9a8',1300);pulse=[1,1,1];laserBoost=Math.max(laserBoost,.5);hits.push({t,c:1,k:1.6});const y=BY+S*M*.6;rings2.push({x:VW/2,y,life:1},{x:VW/2,y,life:.75})}
     if(t<R.b)break;if(!R.res)R.res=-1;bd.k++;bd.base=built()}
-  if(!fuse&&t>=q.drop-bd.len&&t<q.drop){fuse={s:q,keep:cur2,t0:t,hit:null,wait:false,at:0,no:0};cur2={k:[0,1,1,0].map(c=>({c,hot:0})),c:3,r:0,y:0,x:3,wait:0};show('FLICK ON THE DROP','#ffffff',(q.drop-t)*1000-250)}}
+  if(!fuse&&t>=q.drop-bd.len&&t<q.drop){fuse={s:q,keep:cur2,t0:t,hit:null,wait:false,at:0,no:0};cur2={k:[0,1,1,0].map(c=>({c,hot:0})),c:3,r:0,y:0,x:3,wait:0};bigMsg=null}}
 // ---- the drop is yours: flick the glowing block down as it lands
 const DROP_OK=.26,DROP_TOP=.11,DROP_WAIT=.42; // seconds either side; a flick takes about .05 s to be seen as one
 function endFuse(){if(!fuse)return;const b=fuse.keep;fuse=null;b.r=b.y=-2;b.c=Math.min(6,b.c);b.wait=0;cur2=b;fallAcc=0}
 // a player who is always early, or always late, on one song is hearing it right: move that song's timing, a little at a time
 function learn(e){if(Math.abs(e)>.3)return;const id=SONG.id,k='htb-aim-'+id,a=[...(store2.get(k,[])||[]),Math.round(e*1000)].slice(-5);if(a.length>=4){const s=[...a].sort((x,y)=>x-y),m=s[s.length>>1];if(Math.abs(m)>=40&&a.filter(x=>x*m>0).length>=a.length-1){store2.set(k,[]);setTimeout(()=>{if(SONG.id===id)setOff(Math.max(-150,Math.min(150,off+Math.round(m*.6))))},3000);return}}store2.set(k,a)}
-function miniDrop(){const ql=fuse.hit,e=fuse.e;if(!ql){show(e<0?'TOO EARLY':'TOO LATE','#ffffff',900);endFuse();return}
+function miniDrop(){const ql=fuse.hit,e=fuse.e;if(!ql){show('TOO LATE','#ffffff',900);endFuse();return}
   grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length,ks=new Set(mark);for(let r=0;r<ql;r++)for(let c=0;c<N;c++)if(at(c,M-1-r))ks.add((M-1-r)*N+c); // your squares, and the bottom row (two if perfect)
   const pts=Math.round((15*n+4*ks.size)*CLEAR[Math.min(CLEAR.length-1,streak)]*(ql===2?1.5:1));score+=pts;cleared+=n;cannons(gt(),1);hits.push({t:gt(),c:1,k:1.8});fire=Math.max(fire,.25);fireN=8;fireK=.7;boom=CALM?.2:.65;blastT=gt();blastK=.3+.15*ql;throwCubes(blastK);wipe(ks);pulse=[1,1,1];shake=.35+.15*ql;settle();keep();if(ql===2)shower(40);
   show((ql===2?'PERFECT':'NICE')+' · +'+pts,ql===2?'#ffe9a8':'#ffffff',1200);endFuse()}
-function fireFuse(){if(fuse.hit!==null)return;const t=gt(),e=t-fuse.s.drop-.05;if(e<-.4){fuse.no=1;return} // far too early: nothing is lost
-  fuse.e=e;fuse.at=t;learn(e);fuse.hit=Math.abs(e)<=DROP_TOP?2:Math.abs(e)<=DROP_OK?1:0;if(fuse.wait)detonate(fuse.s)}
+// swipe the waiting block down any time: it lands, loads, and goes off with the music. Right on the drop pays a little more
+function fireFuse(){if(fuse.hit!==null)return;const t=gt(),e=t-fuse.s.drop-.05;
+  fuse.e=e;fuse.at=t;learn(e);store2.set('htb-swipes',store2.get('htb-swipes',0)+1);fuse.hit=Math.abs(e)<=DROP_TOP?2:e<=DROP_OK?1:0;if(e<-DROP_TOP){show('LOADED','#ffe9a8',900);pulse[2]=1.2;shake=Math.max(shake,.3)}if(fuse.wait)detonate(fuse.s)}
 let jets2=[],hits=[],lastPh=null,grid,cur2,queue,mark,sq,lastE8,lastB,fallAcc,streak,score,best=0,bestSweep,bestDrop,bestStreak,landed,cleared,swept,sweepN,store,sinkY,drops,bits=[],rings2=[],pulse=[0,0,0],fire=0,fireN=0,fireK=1,shake=0,wasQuiet=false,sinceSpark,numPop=null,slam=0,boom=0,beatHit=0,fallN,beamsL=[];
 const at=(c,r)=>r>=0&&r<M&&c>=0&&c<N?grid[r*N+c]:null;
 const calm=t=>{const s=quietPart(t);return s&&s.kind!=='intro'?s:null};
@@ -1300,14 +1302,17 @@ function newBlock(){let k;do k=[rnd(),rnd(),rnd(),rnd()];while(Math.random()<.35
 const clash=(c,r)=>{for(let i=0;i<4;i++){const x=c+(i&1),y=r+(i>>1);if(x<0||x>=N||y>=M||at(x,y))return true}return false};
 function next(){cur2=queue.shift();queue.push(newBlock());fallAcc=0;if(coach)coachDeal()}
 // ---- the first 20 seconds teach the game while the music plays: slide, turn, drop, make a square. The block waits until each move is made
-const LEARN=[['SLIDE','to move the block'],['TAP','to turn it'],['FLICK DOWN','to drop it'],['MAKE A SQUARE','Four of one colour. Drop it where it glows'],['THE LIGHT CLEARS IT','It crosses in time with the music'],['YOU’VE GOT IT','']];
+const LEARN=[['SLIDE','to move the block'],['TAP','to turn it'],['SWIPE DOWN','to drop it'],['MAKE A SQUARE','Four of one colour. Drop it where it glows'],['THE LIGHT CLEARS IT','It crosses in time with the music'],['YOU’VE GOT IT','']];
 let coach=qs.get('learn')==='1'||(!store2.get('htb-learned',false)&&!Object.keys(localStorage).some(k=>/^htb-best2-|^htb-best-/.test(k)))?{i:0,at:0,c:3,k:null,clr:0,shown:-1}:null;
 const coachEl=document.createElement('div');coachEl.id='coach';coachEl.innerHTML='<i></i><b></b><span></span><button>Skip</button>';$('game').appendChild(coachEl);coachEl.querySelector('button').onclick=()=>coachEnd();
 function coachDeal(){const f=coach.i<3?[0,1,0,1]:coach.k;if(!f||coach.i>3)return;cur2.k=f.map(c=>({c,hot:0}));if(coach.i<3)cur2.r=cur2.y=3}
 function coachStep(i){coach.i=i;coach.at=now()}
 function coachLand(b){if(coach.i>3)return;const [p,q]=b.k;coach.c=b.c;coach.k=p.c===q.c?[1-p.c,1-p.c,p.c,p.c]:[p.c,p.c,p.c,p.c];coach.clr=cleared;coachStep(sq.length?4:3)}
 function coachEnd(){coach=null;coachEl.style.display='none';store2.set('htb-learned',true)}
-function coachFrame(t,q){if(!coach)return;const hide=!playing||over||fuse||$('panel').classList.contains('on');coachEl.style.display=hide?'none':'block';if(hide)return;
+// the swipe that sets off a drop, asked for in plain words every time. The second line says what it does until the player has done it a few times
+const swipeEl=document.createElement('div');swipeEl.id='swipe';swipeEl.innerHTML='<i></i><b>SWIPE DOWN</b><span></span>';$('game').appendChild(swipeEl);let swipeOn=false;
+function swipeFrame(){const on=!!(fuse&&fuse.hit===null&&!fuse.wait&&playing&&!over&&!$('panel').classList.contains('on'));if(on===swipeOn)return;swipeOn=on;swipeEl.style.display=on?'block':'none';if(on)swipeEl.children[2].textContent=store2.get('htb-swipes',0)<6?(fuse.s.mini?'It blows up when the ring closes':'Blow up the whole board on the drop'):''}
+function coachFrame(t,q){swipeFrame();if(!coach)return;const hide=!playing||over||fuse||$('panel').classList.contains('on');coachEl.style.display=hide?'none':'block';if(hide)return;
   if(coach.i===4&&(q||cleared>coach.clr||now()-coach.at>9000))coachStep(5);if(coach.i===5&&now()-coach.at>1600)return coachEnd();
   if(coach.shown!==coach.i){coach.shown=coach.i;coachEl.className='s'+coach.i;coachEl.children[1].textContent=LEARN[coach.i][0];coachEl.children[2].textContent=LEARN[coach.i][1]}}
 LAB.reset=()=>{lastLv=partyK=0;fuse=bd=null;chain=0;beatPop=null;blastT=-99;dropHits=dropAll=0;growG=0;jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=lastC=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
@@ -1342,15 +1347,15 @@ function fallTo(){let r=cur2.r;while(!clash(cur2.c,r+1))r++;return r}
 function onBeat(){const b=beatAt(gt());if(calm(gt()))return;if(Math.abs(b-Math.round(b))*SPB>.075){chain=0;return}chain++;score+=10+5*Math.min(5,chain-1);pulse[2]=1.3;shake=Math.max(shake,.25);beatHit=1;const [x,y]=cellXY(cur2.c+.5,cur2.r+.5);beatPop={x,y,life:1,txt:'ON BEAT'+(chain>1?' ×'+chain:'')};for(let i=0;i<16;i++){const a=i/16*6.28;bits.push({x,y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,c:i&1,life:.7})}}
 function hard(){if(fuse){fireFuse();return}if(coach&&coach.i<2)return;const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;i<r;i+=2){const [,y]=cellXY(0,i+1);bits.push({x,y,vx:0,vy:0,c:cur2.k[0].c,life:.5,trail:true})}cur2.r=r;onBeat();lock(true)}
 // one step down per tick, on the eighth notes of the song
-function step(){if(fuse||(coach&&coach.i<3))return;const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
+function step(){if(fuse||calibrating()||(coach&&coach.i<3))return;const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
 const rate=t=>calm(t)?.25:.5+.35*Math.min(1,t/DUR)+(sinceDropF(t)<8*BAR?.2:0);
 LAB.drop=s=>{if((s.kind==='intro'&&!mark.size)||gt()-s.drop>3)return;if(fuse&&fuse.s===s&&fuse.hit===null){fuse.wait=true;return}detonate(s)};
 function detonate(s){const f=fuse&&fuse.s===s?fuse:null,ql=f?f.hit||0:0,pw=bd&&bd.s===s?power():1,g=bd&&bd.s===s?bd.hits/bd.R.length:0;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=CLEAR[Math.min(CLEAR.length-1,streak)];
   jets2=[];cannons(gt(),2);hits.push({t:gt(),c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=CALM?.35:1;blastT=gt();blastK=.45+.25*g+.15*ql;throwCubes(blastK);
   const pts=Math.round(15*n*(1+Math.min(n,40)/40)*m*pw*[1,1.25,1.5][ql]);score+=pts;cleared+=n;drops.push(n);bestDrop=Math.max(bestDrop,n);if(f){dropAll++;if(ql)dropHits++}
-  wipe(ql===2?new Set(grid.map((o,k)=>o?k:-1).filter(k=>k>=0)):mark); // a perfect one takes the whole board with it
+  wipe(ql?new Set(grid.map((o,k)=>o?k:-1).filter(k=>k>=0)):mark); // set off by the player, it takes the whole board. Left alone, only the squares
   for(let i=0;i<110;i++)bits.push({x:VW*Math.random(),y:VH*(.55+.4*Math.random()),vx:(Math.random()-.5)*420,vy:-350-Math.random()*650,c:i&1,life:1.6,conf:Math.random()*6});store=0;pulse=[1,1,1];shake=Math.min(1,.3+n/30+.2*ql);if(n)streak++;settle();keep();
-  show((ql===2?'PERFECT DROP · ':ql?'GOOD DROP · ':f&&f.hit===0?(f.e<0?'TOO EARLY · ':'TOO LATE · '):'')+(n?(ql?'':n+' SQUARES · ')+'+'+pts:ql?'':'THE DROP'),ql===2?'#ffe9a8':'#ffffff',1500);endFuse()}
+  show((ql===2?'PERFECT DROP · ':ql?'WHOLE BOARD · ':f&&f.hit===0?'TOO LATE · ':'')+(n?(ql?'':n+' SQUARES · ')+'+'+pts:ql?'':'THE DROP'),ql===2?'#ffe9a8':'#ffffff',1500);endFuse()}
 // ================= the show: everything in the room that moves with the song =================
 // neon frames fly at you and pass on the beat, one shape per room
 const PI=Math.PI,hash=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
@@ -1557,18 +1562,15 @@ addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventL
 addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowUp:turn,ArrowDown:hard}[e.key];if(f){e.preventDefault();f()}});
 // ---- the room follows the board
 LAB.k=(l,kick)=>(CALM?.4:1)*Math.min(1.7,kick*(.95+.09*Math.min(5,streak)+.35*fire)+.6*pulse[l]);
-LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(fuse)return fuse.hit===null?'FLICK DOWN AS THE RING CLOSES':'';if(landed<3)return 'SLIDE · TAP TO TURN · FLICK TO DROP';if(calm(t)&&bd&&bd.k<bd.R.length){const R=bd.R[bd.k],n=bd.R.length>1?`ROUND ${bd.k+1} OF ${bd.R.length} · `:'';return R.res>0?n+'DONE · KEEP STACKING':n+`BUILD ${Math.max(1,R.need-(built()-bd.base))} MORE SQUARES`}if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
+LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(fuse)return '';if(landed<3)return 'SLIDE · TAP TO TURN · SWIPE DOWN';if(calm(t)&&bd&&bd.k<bd.R.length){const R=bd.R[bd.k],n=bd.R.length>1?`ROUND ${bd.k+1} OF ${bd.R.length} · `:'';return R.res>0?n+'DONE · KEEP STACKING':n+`BUILD ${Math.max(1,R.need-(built()-bd.base))} MORE SQUARES`}if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
 // share a score: the link opens the same song with this score to beat
 const plain=n=>Math.round(n).toLocaleString('en-US');
 async function share(text,query,btn){const url=new URL('../',location.href.split('?')[0]).href+query,was=btn.textContent;try{if(navigator.share)await navigator.share({title:'Hit the Beat',text,url});else{await navigator.clipboard.writeText(text+' '+url);btn.textContent='Link copied'}}catch(e){if(e&&e.name==='AbortError')return;btn.textContent='Could not share'}if(btn.textContent!==was)setTimeout(()=>btn.textContent=was,2500)}
 const shareSong=(x,btn)=>share(`I scored ${plain(x.score)} ${starRow(x.stars)} on ${x.s.title}. Can you beat it?`,`?s=${x.s.id}&beat=${x.score}`,btn);
-const pillEl=document.createElement('button');pillEl.id='sharepill';$('game').appendChild(pillEl);let pillT=0;
-// songs run into each other, so the last score can be shared for a few seconds while the next one starts. Sharing pauses the music
-function sharePill(x){if(!(x.score>0))return;clearTimeout(pillT);pillEl.textContent=`Share ${plain(x.score)}`;pillEl.style.display='block';pillEl.onclick=()=>{userPaused=true;w.pause();shareSong(x,pillEl)};pillT=setTimeout(()=>pillEl.style.display='none',10000)}
 const endShare=document.createElement('button');endShare.id='endshare';endShare.textContent='Share my score';$('again').after(endShare);
-LAB.end=()=>{commit();pillEl.style.display='none';if(coach)coachEl.style.display='none';endShare.style.display=results.some(y=>y.score>0)?'':'none';endShare.onclick=()=>{const l=results,x=l[l.length-1];if(l.length===1)shareSong(x,endShare);else share(`I scored ${plain(l.reduce((a,y)=>a+y.score,0))} over ${l.length} songs. Can you beat it?`,'',endShare)};const l=results,x=l[l.length-1];if(!x){endCard('SET OVER','');return}
+LAB.end=()=>{commit();if(coach)coachEl.style.display='none';endShare.style.display=results.some(y=>y.score>0)?'':'none';endShare.onclick=()=>{const l=results,x=l[l.length-1];if(l.length===1)shareSong(x,endShare);else share(`I scored ${plain(l.reduce((a,y)=>a+y.score,0))} over ${l.length} songs. Can you beat it?`,'',endShare)};const l=results,x=l[l.length-1];if(!x){endCard('SET OVER','');return}
   const row=y=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:5px 0"><span style="text-align:left">${y.s.title}</span><b style="color:#ffe08a;white-space:nowrap">${starRow(y.stars)}</b></div>`;
-  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}${RIVAL.n&&RIVAL.id===x.s.id?`<br><b style="color:#fff3e2">${x.score>RIVAL.n?'You beat your friend’s':'Your friend is ahead with'} ${plain(RIVAL.n)}</b>`:''}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares${dropAll?` · Drops on time: ${dropHits} of ${dropAll}`:''}<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
+  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}${RIVAL.n&&RIVAL.id===x.s.id?`<br><b style="color:#fff3e2">${x.score>RIVAL.n?'You beat your friend’s':'Your friend is ahead with'} ${plain(RIVAL.n)}</b>`:''}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares${dropAll?` · Drops you set off: ${dropHits} of ${dropAll}`:''}<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&curSong&&!over)saveLine()});
 const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Calm lights: <b>${CALM?'on':'off'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
 // the song list: pick one and the music carries on from there
@@ -1583,6 +1585,7 @@ if(SETMODE){$('skip').style.display='';$('skip').onclick=skipSong}
 {const b=document.createElement('button');b.id='putaway';b.textContent="Don't play this song again";b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin-top:10px';b.onclick=()=>{store2.set('htb-hidden',[...new Set([...hiddenIds(),SONG.id])]);$('panel').classList.remove('on');skipSong()};$('panel').appendChild(b)}
 $('again').onclick=()=>{if(SETMODE&&setPlayed>1)location.reload();else{results=[];restartSong()}};$('restart').onclick=()=>restartSong();
 $('panel').querySelector('.row:last-of-type').prepend(calmBtn());
+{const b=document.createElement('button');b.id='sharebest';b.className='extra';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const n=Math.max(score,bestOf(SONG));shareSong({s:SONG,score:n,stars:starsFor(n,SONG)},b)};$('putaway').before(b);$('set').addEventListener('click',()=>{const n=Math.max(score,bestOf(SONG));b.style.display=n>0?'':'none';b.textContent='Share my best here: '+plain(n)})}
 // the two kinds of block must never look alike: if the room's own colour drifts to the accent, use its opposite
 const HARD=[0xff8436,0xff4ae0,0xff3a24,0xff3a2a,0x7a4cff].map(c=>new THREE.Color(c)),_h1={},_h2={},_h3={},THIRD=[0xffd21a,0x14f0a0,0xff3ad0,0x9a4cff,0x20c8ff].map(c=>new THREE.Color(c));
 const SUN=new THREE.Color(0xff7a18),ICE=new THREE.Color(0x2ad4ff),AMBER=new THREE.Color(0xff9a24),BACK=[.44,.44,.6,.42,.46]; // BACK: how dark the glass behind the blocks is, per room
@@ -1653,12 +1656,12 @@ show=(text,color,ms=700)=>{bigMsg=text?{text,color,len:Math.max(.9,ms/1000+.15),
 const sweepAt=bt=>{const m=x=>((x%N)+N)%N;if(!dbl())return m(bt);const a=Math.round(beatAt(tw.a));return m(a+2*(bt-a))};
 LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   coachFrame(t,calm(t));if(RIVAL.n&&!RIVAL.won&&curSong===SONG&&SONG.id===RIVAL.id&&score>RIVAL.n){RIVAL.won=true;show('YOU BEAT THEM','#ffe9a8',2000);cannons(t,1);shower(50)}
-  if(SONG!==curSong){const x=commit();if(x)sharePill(x);songBegin();lastE8=lastB=lastC=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
+  if(SONG!==curSong){const x=commit();songBegin();lastE8=lastB=lastC=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
   if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t);let cols=COL();shiftHue(t,dF);
   if(playing&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
     if(q&&!wasQuiet){flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0}wasQuiet=!!q;
     const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);cannons(t,1);queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]])x.k[0].c=x.k[1].c=2;}}
-    if(q)rounds(t,q);{const mn=!q&&!fuse&&minis.find(m=>!m.done&&t>=m.t-2*BAR&&t<m.t-.5*BAR);if(mn&&(cur2.r<0||t>=mn.t-BAR)){mn.done=true;fuse={s:{a:mn.t-3*BAR,drop:mn.t,mini:true},keep:cur2,t0:t,hit:null,wait:false,at:0,no:0};cur2={k:[1,0,0,1].map(c=>({c,hot:0})),c:3,r:0,y:0,x:3,wait:0};show('MINI DROP','#ffffff',(mn.t-t)*1000-250)}}
+    if(q)rounds(t,q);{const mn=!q&&!fuse&&minis.find(m=>!m.done&&t>=m.t-2*BAR&&t<m.t-.5*BAR);if(mn&&(cur2.r<0||t>=mn.t-BAR)){mn.done=true;fuse={s:{a:mn.t-3*BAR,drop:mn.t,mini:true},keep:cur2,t0:t,hit:null,wait:false,at:0,no:0};cur2={k:[1,0,0,1].map(c=>({c,hot:0})),c:3,r:0,y:0,x:3,wait:0};bigMsg=null}}
     if(fuse&&fuse.s.mini&&fuse.hit!==null&&t>=fuse.s.drop)miniDrop();if(fuse&&(t<fuse.s.a||t>fuse.s.drop+DROP_WAIT)){if(fuse.wait)detonate(fuse.s);else endFuse()}
     if(tw&&tw.k==='spot')spotC=[1,4,0,5,2][Math.floor((t-tw.a)/(4*BAR))%5];
     const li=Math.floor(t/2);while(line.length<=li)line.push(score);const sn=starsFor(score,SONG);if(sn>starN){starN=sn;show(starRow(sn),'#ffe9a8',1500);cannons(t,1)}
@@ -1709,9 +1712,9 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   if(boom>0&&!CALM){const f=(1-boom)*2.2;for(let r=0;r<M;r++)for(let c=0;c<N;c++){if(at(c,r))continue;const d=(M-1-r)*.05+Math.abs(c-3.5)*.04,k=f>d?Math.exp(-(f-d)*4):0;if(k>.04){const [x,y]=cellXY(c,r);tile(x,y,S,{c:(r+c)&1},cols,1,k)}}}
   // where it will land, each half on its own column
   const b=cur2;if(!over&&fuse){ // the block that sets off the drop, and a ring that closes on it as the drop comes
-    const F2=fuse,left2=F2.s.drop-t,f=F2.hit!==null?Math.min(1,(t-F2.at)/Math.max(.09,F2.s.drop-F2.at)):0;F2.no=Math.max(0,F2.no-dF*3);const y0=BY+S*3.1,[,yT]=cellXY(0,Math.min(M-1,top())),mx=BX+S*4+Math.sin(F2.no*25)*6*F2.no,my=y0+(yT-y0)*f*f,pop=Math.exp(-(((bt%1)+1)%1)*5),z=S*(1.12+.14*pop);
-    b.k.forEach((o,i)=>tile(mx+((i&1)-.5)*z,my+((i>>1)-.5)*z,z,o,cols,1.3,1,pop,0,0,0));cx.globalCompositeOperation='lighter';cx.globalAlpha=.4+.4*pop;cx.drawImage(glowOf('rgba(255,235,180,1)'),mx-S*3,my-S*3,S*6,S*6);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
-    if(F2.hit===null){const rr=S*(1.75+1.7*Math.min(1,Math.max(0,left2)/(2*BAR)));tx.lineWidth=3;tx.strokeStyle='rgba(255,255,255,.45)';tx.beginPath();tx.arc(mx,my,S*1.75,0,7);tx.stroke();tx.lineWidth=5+3*pop;tx.strokeStyle=left2<=.1?'#fff':'#ffe08a';tx.beginPath();tx.arc(mx,my,rr,0,7);tx.stroke()}
+    const F2=fuse,left2=F2.s.drop-t,f=F2.hit!==null?Math.min(1,(t-F2.at)/.2):0,near=F2.hit!==null?1-Math.min(1,Math.max(0,left2)/(2*BAR)):0;F2.no=Math.max(0,F2.no-dF*3);const y0=BY+S*3.1,[,yT]=cellXY(0,Math.min(M-1,top())),mx=BX+S*4+Math.sin(F2.no*25)*6*F2.no,my=y0+(yT-y0)*f*f,pop=Math.exp(-(((bt%1)+1)%1)*5),z=S*(1.12+.14*pop+.22*near*pop);
+    b.k.forEach((o,i)=>tile(mx+((i&1)-.5)*z,my+((i>>1)-.5)*z,z,o,cols,1.3,1,pop,0,0,0));cx.globalCompositeOperation='lighter';cx.globalAlpha=Math.min(1,.4+.4*pop+.5*near);cx.drawImage(glowOf('rgba(255,235,180,1)'),mx-S*3,my-S*3,S*6,S*6);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+    if(F2.hit===null||left2>.1){const rr=S*(1.75+1.7*Math.min(1,Math.max(0,left2)/(2*BAR)));tx.lineWidth=3;tx.strokeStyle='rgba(255,255,255,.45)';tx.beginPath();tx.arc(mx,my,S*1.75,0,7);tx.stroke();tx.lineWidth=5+3*pop;tx.strokeStyle=left2<=.1?'#fff':'#ffe08a';tx.beginPath();tx.arc(mx,my,rr,0,7);tx.stroke()}
   }else if(!over){if(coach&&coach.i===3){const [x]=cellXY(coach.c,0),p=.5+.5*Math.sin(t*7);cx.fillStyle=`rgba(255,240,200,${.1+.12*p})`;cx.fillRect(x-S*.5,BY,S*2,S*M);cx.strokeStyle=`rgba(255,240,200,${.5+.4*p})`;cx.lineWidth=2;cx.strokeRect(x-S*.5,BY,S*2,S*M)}
     for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
     b.x+=(b.c-b.x)*Math.min(1,dF*32);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(.00002,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5);cx.save();cx.translate(mx,my);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
@@ -1743,11 +1746,11 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
 const speed=document.createElement('p');$('panel').appendChild(speed);setInterval(()=>{if($('panel').style.display!=='none')speed.textContent=PACE.n?`Speed: ${Math.round(1000/PACE.avg)} pictures a second · ${PACE.slow} hiccups in the last minute · detail level ${5-slowStep} of 5`:'Speed: play for a moment to measure it'},1000);
 if(NOSONG)showPicker();
 // how to play: new players are shown in the song itself, everyone else gets one tip
-const TIPS=['Bigger patches of one colour pay more. The more the light clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then flick the glowing block down as the ring closes.','You can move blocks whenever you like. Landing one on the kick is a small bonus.','A ✦ takes every block of its colour that it touches.','Every song brings different surprises each time you play it.'];
+const TIPS=['Bigger patches of one colour pay more. The more the light clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then swipe the glowing block down to blow up the whole board on the drop.','You can move blocks whenever you like. Landing one on the kick is a small bonus.','A ✦ takes every block of its colour that it touches.','Every song brings different surprises each time you play it.'];
 startCard(SONG.title,[...(RIVAL.n?[`<b style="font-size:19px;color:#ffe08a">Your friend scored ${plain(RIVAL.n)}. Beat it!</b>`]:[]),coach?'Press Play. The first few blocks show you how it works.':TIPS[Math.floor(Math.random()*TIPS.length)]]);
 const learnBtn=()=>{const b=document.createElement('button');b.textContent='How to play';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const z=new URLSearchParams(location.search);z.set('s',SONG.id);z.set('learn','1');location.search=z.toString()};return b};
-if(!coach)$('labstart').querySelector('div').append(document.createElement('br'),learnBtn());{const z=learnBtn();z.classList.add('extra');$('putaway').classList.add('extra');$('putaway').before(z);if(coach){$('panel').classList.add('first');$('close').addEventListener('click',()=>$('panel').classList.remove('first'))}}
-{const z=$('labstart').querySelector('div');if(coach)z.append(document.createElement('br'));z.append(calmBtn())}
+if(!coach)$('labstart').querySelector('div').append(document.createElement('br'),learnBtn());{const z=learnBtn();z.classList.add('extra');$('putaway').classList.add('extra');$('putaway').before(z);if(coach){$('close').addEventListener('click',()=>$('panel').classList.remove('first'))}}
+{const z=$('labstart').querySelector('div');if(coach)z.append(document.createElement('br'));z.append(calmBtn());if(!lat){const b=document.createElement('button');b.id='hpbtn';b.textContent='Wireless headphones?';b.style.cssText='display:block;margin:12px auto 0;background:none;color:#b9a994;font-size:14px;text-decoration:underline';b.onclick=()=>{z.querySelector('button.go').click();$('panel').classList.add('on')};z.append(b)}}
 window.__lab={get darks(){return darks},set darks(v){darks=v},get dark(){return darkA},get hue(){return hueA},plan:planTwists,get coach(){return coach},get rival(){return RIVAL},get minis(){return minis},set minis(v){minis=v},get off(){return off},get bd(){return bd},get fuse(){return fuse},get chain(){return chain},get hits2(){return [dropHits,dropAll]},get grow(){return growG},set streak(v){streak=v},get level(){return levelOf(streak)},get party(){return partyK},get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},set score(v){score=v},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
 }
 </script>

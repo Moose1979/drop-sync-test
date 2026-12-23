@@ -52,7 +52,6 @@ let taps=[];
 $('tap').onpointerdown=e=>{e.preventDefault();if(!playing){$('tapinfo').textContent='Press Play first';return}let ph=((pos()-T0)%SPB+SPB)%SPB;if(ph>SPB-0.08)ph-=SPB;/* delays up to most of a beat */taps.push(ph);if(taps.length>24)taps.shift();
   if(taps.length>=8){const s=[...taps].sort((a,b)=>a-b),ms=Math.round(s[s.length>>1]*1000);$('tapinfo').textContent=`your taps land ${ms} ms after the beat`;newLat(Math.round(ms/5)*5)}
   else $('tapinfo').textContent=taps.length+' taps…'};
-try{if(!localStorage.getItem('htb-delay-seen')&&!lat)$('panel').classList.add('on')}catch(e){}
 {const b=$('bar'),f=()=>document.documentElement.style.setProperty('--barh',b.offsetHeight+'px');f();if(window.ResizeObserver)new ResizeObserver(f).observe(b);addEventListener('resize',f)}
 const gt=()=>pos()-(lat+off)/1000;
 
