@@ -21,7 +21,7 @@ w.bind(SC.Widget.Events.PLAY,()=>{userPaused=false;if(!playing){baseNow=now();pl
 w.bind(SC.Widget.Events.PAUSE,()=>{basePos=pos();playing=false;$('play').textContent='▶ Play'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)w.pause()});
 let setIdx=0,setPlayed=1,lead=0,userPaused=false;
-const ORDER=(()=>{const v=shown(),all=SONGS.filter(s=>(s===SONG||v.includes(s))&&(!GRP||s.set===SONG.set)),at=all.indexOf(SONG),o=all.slice(at).concat(all.slice(0,at));if(SHUF){const r=o.slice(1);for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return [o[0]].concat(r)}return o})();
+const ORDER=(()=>{const v=shown(),all=SONGS.filter(s=>s===SONG||v.includes(s)),at=all.indexOf(SONG),o=all.slice(at).concat(all.slice(0,at));if(SHUF){const r=o.slice(1);for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return [o[0]].concat(r)}return o})();
 function nextSong(){setIdx=(setIdx+1)%ORDER.length;const nx=ORDER[setIdx];setPlayed++;
   const camNow=D(gt())+lead;setSnap=snapshot();playing=false;toStart();stall();tries=0;graceT=-1;lead=-30;loadSong(nx,camNow+30); // keep gliding while the next song loads
   show('NEXT · '+nx.title.toUpperCase(),'#fff3e2',2200);$('cuet').textContent=nx.title+' · '+nx.artist;

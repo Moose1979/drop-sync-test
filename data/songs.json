@@ -135,8 +135,7 @@
     "kind": "break"
    }
   ],
-  "world": 1,
-  "set": "Desert Sunrise"
+  "world": 1
  },
  {
   "id": "badwolf",
@@ -158,8 +157,7 @@
     "kind": "break"
    }
   ],
-  "world": 2,
-  "set": "Desert Sunrise"
+  "world": 2
  },
  {
   "id": "ritmo",
@@ -176,8 +174,7 @@
     "kind": "lift"
    }
   ],
-  "world": 4,
-  "set": "Desert Sunrise"
+  "world": 4
  },
  {
   "id": "burning",
@@ -199,8 +196,7 @@
     "kind": "break"
    }
   ],
-  "world": 3,
-  "set": "Desert Sunrise"
+  "world": 3
  },
  {
   "id": "cantstop",
@@ -227,8 +223,7 @@
     "kind": "break"
    }
   ],
-  "world": 0,
-  "set": "Desert Sunrise"
+  "world": 0
  },
  {
   "id": "internet",
@@ -250,8 +245,7 @@
     "kind": "lift"
    }
   ],
-  "world": 2,
-  "set": "Desert Sunrise"
+  "world": 2
  },
  {
   "id": "musik",
@@ -278,8 +272,7 @@
     "kind": "break"
    }
   ],
-  "world": 1,
-  "set": "Desert Sunrise"
+  "world": 1
  },
  {
   "id": "osuperman",
@@ -301,8 +294,7 @@
     "kind": "lift"
    }
   ],
-  "world": 3,
-  "set": "Desert Sunrise"
+  "world": 3
  },
  {
   "id": "funky",
@@ -329,8 +321,7 @@
     "kind": "break"
    }
   ],
-  "world": 4,
-  "set": "Desert Sunrise"
+  "world": 4
  },
  {
   "id": "keepup",
@@ -352,8 +343,7 @@
     "kind": "lift"
    }
   ],
-  "world": 0,
-  "set": "Desert Sunrise"
+  "world": 0
  },
  {
   "id": "baiao",
@@ -385,8 +375,7 @@
     "kind": "lift"
    }
   ],
-  "world": 1,
-  "set": "Desert Sunrise"
+  "world": 1
  },
  {
   "id": "rivers",
@@ -408,8 +397,7 @@
     "kind": "break"
    }
   ],
-  "world": 3,
-  "set": "Desert Sunrise"
+  "world": 3
  },
  {
   "id": "baile",
@@ -436,8 +424,7 @@
     "kind": "break"
    }
   ],
-  "world": 0,
-  "set": "Desert Sunrise"
+  "world": 0
  },
  {
   "id": "sabor",
@@ -459,8 +446,7 @@
     "kind": "break"
    }
   ],
-  "world": 3,
-  "set": "Desert Sunrise"
+  "world": 3
  },
  {
   "id": "mystery",
@@ -492,8 +478,7 @@
     "kind": "lift"
    }
   ],
-  "world": 2,
-  "set": "Desert Sunrise"
+  "world": 2
  },
  {
   "id": "becca",
@@ -520,8 +505,7 @@
     "kind": "lift"
    }
   ],
-  "world": 4,
-  "set": "Desert Sunrise"
+  "world": 4
  },
  {
   "id": "wait",
@@ -568,8 +552,7 @@
     "kind": "lift"
    }
   ],
-  "world": 1,
-  "set": "Desert Sunrise"
+  "world": 1
  },
  {
   "id": "kingston",
@@ -596,8 +579,7 @@
     "kind": "lift"
    }
   ],
-  "world": 0,
-  "set": "Desert Sunrise"
+  "world": 0
  },
  {
   "id": "theysay",
@@ -624,8 +606,7 @@
     "kind": "break"
    }
   ],
-  "world": 3,
-  "set": "Desert Sunrise"
+  "world": 3
  },
  {
   "id": "missing",
@@ -647,7 +628,6 @@
     "kind": "break"
    }
   ],
-  "world": 0,
-  "set": "Desert Sunrise"
+  "world": 0
  }
 ]
