@@ -253,7 +253,7 @@ layout(location=0) in vec2 q;layout(location=1) in vec4 aP;layout(location=2) in
 uniform vec2 uR;out vec2 p,w;flat out vec4 vC,vS;flat out vec2 vM;
 void main(){p=q*1.75;float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y,1.-.03*aS.y)*aP.z*.5;w=aP.xy+vec2(o.x*c-o.y*s,o.x*s+o.y*c);vC=aC;vS=aS;vM=aM;gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`));
 gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
-precision highp float;in vec2 p,w;flat in vec4 vC,vS;flat in vec2 vM;out vec4 o;uniform float uT,uK,uS,uSw,uTen,uPass;uniform vec3 uRoom;
+precision highp float;in vec2 p,w;flat in vec4 vC,vS;flat in vec2 vM;out vec4 o;uniform float uT,uK,uS,uSw,uTen,uPass,uPh,uAmp;uniform vec3 uRoom;
 // distance to the block's edge; sides that touch the same patch run on without a gap or a round corner
 float box(vec2 p){float m=vM.x;bool L=mod(m,2.)>=1.,R=mod(floor(m/2.),2.)>=1.,U=mod(floor(m/4.),2.)>=1.,D=mod(floor(m/8.),2.)>=1.;
  vec2 lo=vec2(L?-1.6:-.9,U?-1.6:-.9),hi=vec2(R?1.6:.9,D?1.6:.9),c=(lo+hi)*.5,h=(hi-lo)*.5;p-=c;float r=.27;vec2 k=abs(p)-h+r;return length(max(k,0.))+min(max(k.x,k.y),0.)-r;}
@@ -273,28 +273,30 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;vec3 c=vC.rgb;c=max(vec3(0),
   float l=abs(d+.27);col=c*(.05+.09*dif+.06*(-p.y))+uRoom*.03*(1.-h);
   col+=c*exp(-l*7.)*(.5+1.1*heat)+(c*.9+.35)*smoothstep(.1,.02,l)*(.75+.9*heat);
  }
+ {float q=(sq*.6+r*.4)-uPh*1.5;col+=(c*1.1+.25)*exp(-q*q*70.)*uAmp*(1.-uPh)*(1.-uPh)*1.5;} // each kick sends a ring of light out of the core
  if(st>.5){ // a finished patch melts into one glowing slab
   vec2 q=w/uS;float f=sin(q.x*1.7+uT*2.1+sin(q.y*2.3-uT*1.3)*1.4)+sin(q.y*2.1-uT*1.7+sin(q.x*1.9+uT)*1.5);f=.5+.25*f;
   float vein=pow(1.-abs(f*2.-1.),5.);vec3 slab=c*(.24+.26*f+.34*uK+.3*uTen)+(c*.7+.3)*vein*(.2+.5*uK);
   float mark=ty<.5?exp(-pow(max(sq,r*.8)/.36,4.))*.4:smoothstep(.07,.0,abs(sq-.46))*.34;slab+=(c*.5+.5)*mark*(.6+uK);
   slab*=.8+.35*dif*(1.-h)+.2*h;col=slab;
-  float rim=exp(-abs(d+.05)*15.);col+=(c*.3+.8)*rim*(.75+.7*uK);
+  {float q=fract(w.y/uS*.16+uPh)-.5;col+=(c*1.2+.2)*exp(-q*q*60.)*uAmp*(1.-uPh)*.75;} // and a wave of light up through it
+  float rim=exp(-abs(d+.05)*(15.-7.*uK));col+=(c*.3+.8)*rim*(.75+.7*uK);
   if(st>1.5){float hot=.62+.38*sin(w.y/uS*5.-uT*22.);col=mix(col,c*1.5+vec3(.06+.13*hot),.75)+vec3(.45)*vein+vec3(.6)*rim;}
  }
  col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*.7+uRoom*up*(.2+.8*uK);
  if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
- float gk=st>1.5?.8:st>.5?.3+.5*uK:.04+.34*heat;if(uPass>.5)gk=0.;float glow=exp(-max(d,0.)*4.2)*gk*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);
+ float gk=st>1.5?.8:st>.5?.3+.5*uK:.05+.62*heat;if(uPass>.5)gk=0.;float glow=exp(-max(d,0.)*4.2)*gk*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);
  col=1.-exp(-col*1.7);vec3 gc=1.-exp(-c*glow*1.2);
  vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_+pow(max(gc,0.),vec3(1./1.6))*(1.-in_);float shade=(ty<.5||st>.5)?.97:.8;
  o=uPass<.5?vec4(pow(max(gc,0.),vec3(1./1.6))*(1.-in_)*al,0.):vec4(rgb*al,in_*shade*al);}`));
 gl.linkProgram(p);gl.useProgram(p);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
 const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,tb.byteLength,gl.DYNAMIC_DRAW);[[1,4,0],[2,4,4],[3,4,8],[4,2,12]].forEach(([i,n,f])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,FL*4,f*4);gl.vertexAttribDivisor(i,1)});
-gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const U={};for(const k of['uR','uT','uK','uS','uSw','uTen','uPass','uRoom'])U[k]=gl.getUniformLocation(p,k);return U})();
+gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const U={};for(const k of['uR','uT','uK','uS','uSw','uTen','uPass','uPh','uAmp','uRoom'])U[k]=gl.getUniformLocation(p,k);return U})();
 const fitTop=()=>{const d=Math.min(2,devicePixelRatio||1);glr=d;for(const c of[gcv,tcv]){c.width=VW*d;c.height=innerHeight*d}tx.setTransform(d,0,0,d,0,0)};fitTop();addEventListener('resize',fitTop);
 // the board's jump and shake, applied to the blocks as well as to the canvases
 const TR={on:false,ox:0,oy:0,mx:0,my:0,sx:1,sy:1};const useTR=c=>{c.translate(TR.ox,TR.oy);c.translate(TR.mx,TR.my);c.scale(TR.sx,TR.sy);c.translate(-TR.mx,-TR.my)};
 function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],i=tn++*FL;tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,heat,hop,a,st,mask,o.spark?1:0],i)}
-function drawTiles(t,kk,ten,sw,cols){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn)return;gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0}
+function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn)return;gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0}
 let dying=[];
 LAB.tick=(t,dF,wi,quiet,kick)=>{layout();const bt=beatAt(t),q=calm(t),cols=COL();
   if(playing&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
@@ -324,8 +326,14 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();const bt=beatAt(t),q=calm(t),cols=COL()
   if(q){const g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M*.55),k=.12+.4*heat*(.6+.4*kick);g.addColorStop(0,css(cols[1],k));g.addColorStop(1,css(cols[1],0));cx.fillStyle=g;cx.fillRect(BX,BY,S*N,S*M)}
   // every column leaps off the floor on the kick, the middle first; small hop on the hat, a nervous shiver before the drop
   const hop=[...Array(N)].map((_,c)=>{const l=(((bt-Math.abs(c-3.5)*.03)%1)+1)%1;return S*(on&&!q?(.26+.12*zone)*Math.max(0,Math.sin(Math.min(1,l*2.1)*Math.PI))*(1-l)+.07*hat*(c&1):.14*ten*ten*Math.random())});
+  // the heartbeat: once a beat; in a breakdown every two beats, then faster and faster into the drop. A streak makes it stronger
+  const left=s0?(s0.drop-t)/BAR:9,hbR=!q?1:left>4?.5:left>2?1:left>1?2:4,hbP=on?((bt*hbR)%1+1)%1:.99,amp=on?(q?.35+.65*ten:Math.min(1.5,.8+.09*streak)+.3*zone):0,hb=Math.exp(-hbP*5)*amp;
+  // size: a breath in just before the beat, then a punch out
+  const swell=l=>amp*(.15*Math.exp(-l*5.5)*Math.min(1,l*16+.35)-.055*Math.max(0,(l-.78)/.22));
+  // blocks that land send a shockwave through the stack
+  const quake=(x,y)=>{let v=0;for(const w of rings2){const d=Math.hypot(x-w.x,y-w.y)/S-(1-w.life)*9;v+=Math.exp(-d*d*.9)*w.life}return Math.min(1.2,v)};
   for(let r=0;r<M;r++)for(let c=0;c<N;c++){const o=at(c,r);if(!o)continue;o.hot=Math.max(0,(o.hot||0)-dF*3);o.dy=o.dy?o.dy*Math.pow(.0002,dF):0;if(o.dy<.01)o.dy=0;const [x,y0]=cellXY(c,r),y=y0-(o.dy+sinkY)*S-(o.dy>.3?0:hop[c]),m=mark.has(r*N+c),same=(a,b)=>a>=0&&a<N&&b>=0&&b<M&&mark.has(b*N+a)&&grid[b*N+a].c===o.c&&!!grid[b*N+a].lit===!!o.lit;{ // solid blocks jump on the kick, rings on the hat between kicks; it ripples out from the middle of the board
-      const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c===0||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):ten*ten*Math.random()*.8;if(hush)continue;tile(x,y,S,o,cols,o.lit?1:Math.min(1,Math.max(o.hot,(m?.4:.06)+.8*hk)),1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
+      const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c===0||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):Math.max(hb,ten*ten*Math.random()*.8);if(hush)continue;const qk=quake(x,y),ll=q?hbP:o.c&&hatsOn(t)?(lag+.5)%1:lag;tile(x,y+qk*S*.16,m?S:S*(1+swell(ll)+.1*qk),o,cols,o.lit?1:Math.min(1.3,Math.max(o.hot,(m?.4:.06)+.95*hk*Math.max(.8,amp)+.8*qk)),1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
     }
   // cleared blocks flare and vanish
   for(const d of dying){d.life-=dF*3.4;if(d.life<=0)continue;const [x,y]=cellXY(d.k%N,(d.k/N)|0);tile(x,y-(1-d.life)*S*.35,S*(1+.45*(1-d.life)),d,cols,1,d.life*d.life,0,2)}dying=dying.filter(d=>d.life>0);
@@ -333,19 +341,19 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();const bt=beatAt(t),q=calm(t),cols=COL()
   if(boom>0){const f=(1-boom)*2.2;for(let r=0;r<M;r++)for(let c=0;c<N;c++){if(at(c,r))continue;const d=(M-1-r)*.05+Math.abs(c-3.5)*.04,k=f>d?Math.exp(-(f-d)*4):0;if(k>.04){const [x,y]=cellXY(c,r);cx.globalCompositeOperation='lighter';cx.globalAlpha=k;cx.drawImage(glowOf(css(cols[(r+c)&1])),x-S,y-S,S*2,S*2);cx.globalCompositeOperation='source-over';tile(x,y,S,{c:(r+c)&1},cols,1,k)}}}
   // where it will land, each half on its own column
   const b=cur2;if(!over){for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
-    b.x+=(b.c-b.x)*Math.min(1,dF*32);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(.00002,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5);cx.save();cx.translate(mx,my);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;tile(mx+u*ca-v*sa,my+u*sa+v*ca,S,o,cols,.45+.55*(o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
+    b.x+=(b.c-b.x)*Math.min(1,dF*32);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(.00002,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5);cx.save();cx.translate(mx,my);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
   cx.restore();
   // the sweep
   if(playing&&!q&&t>T0){const x=BX+sx*S,g=tx.createLinearGradient(x-S*1.6,0,x,0);g.addColorStop(0,css(cols[1],0));g.addColorStop(.7,css(cols[1],.1+.1*(1-ph)));g.addColorStop(1,css(C.copy(cols[1]).lerp(WHITE,.6),.3+.25*(1-ph)));tx.fillStyle=g;tx.fillRect(Math.max(BX,x-S*1.6),BY,Math.min(S*1.6,x-BX),S*M);const lc=Math.floor(sx);if(grid.some((o,k)=>o&&o.lit&&k%N===lc)){const g2=tx.createLinearGradient(0,BY+S*M,0,BY);g2.addColorStop(0,`rgba(255,255,255,${.75*(1-ph)})`);g2.addColorStop(1,'rgba(255,255,255,0)');tx.fillStyle=g2;tx.fillRect(BX+lc*S,BY,S,S*M)}
     tx.fillStyle='#fff';const lw=3+4*kk;tx.fillRect(x-lw/2,BY-9,lw,S*M+14);tx.beginPath();tx.arc(x,BY-9,4+5*kk,0,7);tx.fill();if(sweepN+(grid.lit||0)){tx.font='800 17px system-ui';tx.textAlign='center';tx.textBaseline='alphabetic';tx.fillText(sweepN+(grid.lit||0),Math.max(BX+12,Math.min(BX+S*N-12,x)),BY-21)}}
   // ---- bits, rings, numbers
   tx.globalCompositeOperation='lighter';for(const p of bits){p.life-=dF*1.5;p.x+=p.vx*dF;p.y+=p.vy*dF;if(!p.trail)p.vy+=520*dF;const k=Math.max(0,p.life),z=p.trail?S*2.6:S*.75*Math.min(1,k);if(p.conf){tx.globalAlpha=Math.min(1,k);tx.fillStyle=css(cols[p.c]);tx.save();tx.translate(p.x,p.y);tx.rotate(p.conf+p.life*5);tx.fillRect(-6,-2.5*Math.cos(p.life*14+p.conf)-1,12,5*Math.abs(Math.cos(p.life*14+p.conf))+2);tx.restore();continue}if(!p.trail){if(p.a===undefined){p.a=Math.random()*6.28;p.w=(Math.random()-.5)*16;p.z=.12+Math.random()*.2}p.a+=p.w*dF;const z2=S*p.z*(.5+.5*Math.min(1,k*1.5)),f=Math.cos(p.a*1.7);tx.save();tx.translate(p.x,p.y);tx.rotate(p.a);tx.scale(1,.25+.75*Math.abs(f));tx.globalAlpha=Math.min(1,k*1.6);tx.fillStyle=css(f>.75?C.copy(cols[p.c]).lerp(WHITE,.8):cols[p.c]);tx.beginPath();tx.moveTo(z2,0);tx.lineTo(-z2*.6,z2*.75);tx.lineTo(-z2*.4,-z2*.8);tx.fill();tx.restore();if(p.z<.2)continue}tx.globalAlpha=Math.min(1,p.trail?k*.7:k*.35);tx.drawImage(glowOf(css(cols[p.c])),p.x-z/2,p.y-z/2,z,z)}bits=bits.filter(p=>p.life>0);
-  for(const r of rings2){r.life-=dF*3.2;const k=Math.max(0,r.life);tx.globalAlpha=k*.6;tx.strokeStyle='#fff';tx.lineWidth=2;tx.beginPath();tx.ellipse(r.x,r.y,S*(1+1.6*(1-k)),S*.3*(1+(1-k)),0,0,7);tx.stroke()}rings2=rings2.filter(r=>r.life>0);tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
+  for(const r of rings2){r.life-=dF*2.4;const k=Math.max(0,r.life);tx.globalAlpha=k*.6;tx.strokeStyle='#fff';tx.lineWidth=2;tx.beginPath();tx.ellipse(r.x,r.y,S*(1+1.6*(1-k)),S*.3*(1+(1-k)),0,0,7);tx.stroke()}rings2=rings2.filter(r=>r.life>0);tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
   if(numPop){numPop.life-=dF*1.3;const k=numPop.life;if(k<=0)numPop=null;else{tx.globalAlpha=Math.min(1,k*2);tx.fillStyle='#fff';tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*(1+.35*Math.max(0,k-.7)*3))}px system-ui`;tx.shadowColor='rgba(0,0,0,.8)';tx.shadowBlur=10;tx.fillText('+'+numPop.n,Math.max(BX+S,Math.min(BX+S*(N-1),numPop.x)),numPop.y-(1-k)*30);tx.shadowBlur=0;tx.globalAlpha=1}}
   tx.restore();cx.restore();TR.on=false;
   // ---- top line: next blocks, score, streak
   if($('msg').style.opacity!=='1'){const s=15;queue.slice(0,2).forEach((n,i)=>n.k.forEach((o,j)=>tile(20+i*44+(j&1)*s,16+(j>>1)*s,s,o,cols,.4,i?.55:1)));tx.fillStyle='#fff';tx.textBaseline='middle';tx.textAlign='right';tx.font='800 24px system-ui';tx.fillText(score,VW-12,20);if(q){const n=store+sq.length;if(n){tx.font=`900 ${Math.round(17+7*heat+2*kick)}px system-ui`;tx.fillStyle=css(cols[1]);tx.fillText('DROP '+n,VW-12,44)}}else if(streak){tx.font='800 14px system-ui';tx.fillStyle=css(cols[1]);tx.fillText('STREAK '+streak+' · ×'+CLEAR[Math.min(CLEAR.length-1,streak)],VW-12,40)}}
-  drawTiles(t,kk,ten,playing&&!q&&t>T0?(BX+sx*S-TR.mx)*TR.sx+TR.mx:-1e4,cols);
+  drawTiles(t,q?hb*.8:kk,ten,playing&&!q&&t>T0?(BX+sx*S-TR.mx)*TR.sx+TR.mx:-1e4,cols,hbP,amp);
 };
 startCard('Falling blocks',['Slide to move, tap to turn, flick down to drop.','Build 2×2 squares or bigger patches of <b>one colour</b>. The light sweeps across in time and clears them. The more it clears in one pass, the better.','In a breakdown the light stops. Stack up all you can: the drop sets everything off.','A ✦ takes every block of its colour that it touches. The music never stops.']);
 window.__lab={get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
