@@ -60,6 +60,24 @@ CSS = """
 #labstart{position:absolute;inset:0 0 var(--barh,148px) 0;z-index:4;display:grid;place-items:center;background:#050302c4;padding:20px;text-align:center}
 #labstart h1{font:800 28px/1.15 system-ui;margin:0 0 14px;color:#fff3e2}#labstart p{margin:0 auto 12px;max-width:330px;font-size:16px;line-height:1.45;color:#eadfce}#labstart button{font-size:19px;padding:14px 34px;margin-top:8px}
 #plist>div:first-child{display:none!important}
+#panel.first .extra{display:none}
+#coach{display:none;position:absolute;left:0;right:0;top:50%;z-index:3;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 10px #000,0 0 3px #000}
+#coach b{display:block;font:800 clamp(28px,8.6vw,44px)/1.1 system-ui}#coach span{display:block;font:600 17px/1.4 system-ui;margin-top:6px;padding:0 24px}
+#coach button{pointer-events:auto;margin-top:14px;font-size:14px;background:#0a0705cc;border:1px solid #ffffff44}#coach.s5 button{display:none}
+#coach i{display:none;width:46px;height:46px;margin:0 auto 14px;border-radius:50%;background:#ffffff55;border:3px solid #fff}#coach.s0 i,#coach.s1 i,#coach.s2 i{display:block}
+#coach.s0 i{animation:cs 1.5s ease-in-out infinite}#coach.s1 i{animation:ct 1s ease-out infinite}#coach.s2 i{animation:cd 1.1s ease-in infinite}
+@keyframes cs{0%,100%{transform:translateX(-70px)}50%{transform:translateX(70px)}}@keyframes ct{0%,100%{transform:scale(1)}30%{transform:scale(.6)}}@keyframes cd{0%{transform:translateY(-50px);opacity:0}25%{opacity:1}80%,100%{transform:translateY(8px);opacity:0}}
+#sharepill{display:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,148px) + 44px);background:#fff3e2;color:#1a0d02;border-radius:22px;padding:10px 20px}
+"""
+
+
+SITE = "https://moose1979.github.io/drop-sync-test/"
+# what a chat app shows when the link is sent, and what the phone uses on the home screen
+SHARE = f"""<meta name="description" content="Falling blocks that move with house music. Free, on your phone.">
+<meta property="og:type" content="website"><meta property="og:title" content="Hit the Beat"><meta property="og:description" content="Falling blocks that move with house music. Free, on your phone.">
+<meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="ROOTicon-192.png"><link rel="apple-touch-icon" href="ROOTicon-180.png"><link rel="manifest" href="ROOTmanifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hit the Beat"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050302">
 """
 
 
@@ -78,6 +96,8 @@ def build(name, title, to=None):
     head = read("src/head.html").replace("Hit the Beat v__VERSION__", title).replace("</style>", CSS + "</style>", 1)
     head = swap(head, "<p>Notes don't count while this is open.</p>", "")
     head = swap(head, '<div id="msg"></div>', '<canvas id="lab"></canvas><div id="msg"></div>')
+    if name == "blocks":
+        head = head.replace("<style>", SHARE.replace("ROOT", "../" if to else "../../") + "<style>", 1)
     out = ROOT / (to or f"lab/{name}") / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(head + '<script type="module">\n' + js + read("src/foot.html"), encoding="utf-8", newline="\n")
@@ -89,4 +109,18 @@ if __name__ == "__main__":
     build("room", "Play the room")
     build("blocks", "Hit the Beat")
     if len(sys.argv) > 1:
-        build("blocks", f"Hit the Beat v{int(sys.argv[1])}", f"v{int(sys.argv[1])}")
+        n = int(sys.argv[1])
+        build("blocks", f"Hit the Beat v{n}", f"v{n}")
+        # the front page: forwards to this version and keeps the rest of the link (a song, a score to beat)
+        (ROOT / "index.html").write_text(f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hit the Beat</title>
+{SHARE.replace("ROOT", "")}<script>location.replace("v{n}/"+location.search)</script>
+<noscript><meta http-equiv="refresh" content="0;url=v{n}/"></noscript>
+</head>
+<body style="background:#0a0604;color:#fff3e2;font:18px system-ui;padding:24px"><a href="v{n}/" style="color:#ff9a3c">Play Hit the Beat</a></body>
+</html>
+""", encoding="utf-8", newline="\n")

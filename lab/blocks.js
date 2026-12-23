@@ -8,6 +8,8 @@ const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:
 let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
 // stars: points for every second of the song, so long and short songs ask the same of you
 const STARS=[15,40,80],starsFor=(sc,s)=>STARS.filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('htb-best2-'+s.id,0)||0;
+// a friend's score to beat, from a shared link
+const RIVAL={id:qs.get('s'),n:Math.min(1e6,Math.max(0,Math.floor(+qs.get('beat'))||0)),won:false};
 let curSong=null,prevBest=0,ghost=null,line=[],results=[],starN=0,twists=[],tw=null,spotC=2;
 // twists: 16 bars each, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song
 const stretches=()=>[...(SECS.some(x=>x.kind==='intro'&&x.a<T0+BAR)?[]:[T0]),...SECS.map(x=>x.drop)].sort((a,b)=>a-b);
@@ -57,7 +59,18 @@ function newBlock(){let k;do k=[rnd(),rnd(),rnd(),rnd()];while(Math.random()<.35
   const b={k:k.map(c=>({c,hot:0})),c:3,r:-2,y:-2,x:3,wait:0};if(++sinceSpark>=11&&Math.random()<.4){sinceSpark=0;b.k[Math.floor(Math.random()*4)].spark=true}else if(tw&&tw.k==='bomb'&&Math.random()<.3)b.k[Math.floor(Math.random()*4)].bomb=true;return b}
 // cells of a block: 0 top left, 1 top right, 2 bottom left, 3 bottom right
 const clash=(c,r)=>{for(let i=0;i<4;i++){const x=c+(i&1),y=r+(i>>1);if(x<0||x>=N||y>=M||at(x,y))return true}return false};
-function next(){cur2=queue.shift();queue.push(newBlock());fallAcc=0}
+function next(){cur2=queue.shift();queue.push(newBlock());fallAcc=0;if(coach)coachDeal()}
+// ---- the first 20 seconds teach the game while the music plays: slide, turn, drop, make a square. The block waits until each move is made
+const LEARN=[['SLIDE','to move the block'],['TAP','to turn it'],['FLICK DOWN','to drop it'],['MAKE A SQUARE','Four of one colour. Drop it where it glows'],['THE LIGHT CLEARS IT','It crosses in time with the music'],['YOU’VE GOT IT','']];
+let coach=qs.get('learn')==='1'||(!store2.get('htb-learned',false)&&!Object.keys(localStorage).some(k=>/^htb-best2-|^htb-best-/.test(k)))?{i:0,at:0,c:3,k:null,clr:0,shown:-1}:null;
+const coachEl=document.createElement('div');coachEl.id='coach';coachEl.innerHTML='<i></i><b></b><span></span><button>Skip</button>';$('game').appendChild(coachEl);coachEl.querySelector('button').onclick=()=>coachEnd();
+function coachDeal(){const f=coach.i<3?[0,1,0,1]:coach.k;if(!f||coach.i>3)return;cur2.k=f.map(c=>({c,hot:0}));if(coach.i<3)cur2.r=cur2.y=3}
+function coachStep(i){coach.i=i;coach.at=now()}
+function coachLand(b){if(coach.i>3)return;const [p,q]=b.k;coach.c=b.c;coach.k=p.c===q.c?[1-p.c,1-p.c,p.c,p.c]:[p.c,p.c,p.c,p.c];coach.clr=cleared;coachStep(sq.length?4:3)}
+function coachEnd(){coach=null;coachEl.style.display='none';store2.set('htb-learned',true)}
+function coachFrame(t,q){if(!coach)return;const hide=!playing||over||fuse||$('panel').classList.contains('on');coachEl.style.display=hide?'none':'block';if(hide)return;
+  if(coach.i===4&&(q||cleared>coach.clr||now()-coach.at>9000))coachStep(5);if(coach.i===5&&now()-coach.at>1600)return coachEnd();
+  if(coach.shown!==coach.i){coach.shown=coach.i;coachEl.className='s'+coach.i;coachEl.children[1].textContent=LEARN[coach.i][0];coachEl.children[2].textContent=LEARN[coach.i][1]}}
 LAB.reset=()=>{lastLv=partyK=0;fuse=bd=null;chain=0;beatPop=null;blastT=-99;dropHits=dropAll=0;growG=0;jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
   songBegin()};
 LAB.reset();
@@ -79,16 +92,16 @@ function overflow(){for(let r=0;r<M/2;r++)for(let c=0;c<N;c++)grid[(M-1-r)*N+c]=
 function sink(){for(const [,r] of sq)if(r>=M-3)store++;for(let r=M-1;r>=2;r--)for(let c=0;c<N;c++)grid[r*N+c]=grid[(r-2)*N+c];for(let k=0;k<2*N;k++)grid[k]=null;sinkY=2;scan()}
 function lock(hard){const b=cur2;let over2=false;b.k.forEach((o,i)=>{const x=b.c+(i&1),y=b.r+(i>>1);o.hot=.6;if(y<0){o.hi=y;(b.up=b.up||[]).push([x,o])}else grid[y*N+x]=o});
   settle();if(b.up)for(const [x,o] of b.up){let y=-1;while(y+1<M&&!at(x,y+1))y++;if(y>=0){grid[y*N+x]=o}else over2=true}
-  if(b.up)settle();landed++;pulse[2]=Math.max(pulse[2],hard?1:.6);slam=Math.max(slam,hard?1:.4);const [x,y]=cellXY(b.c+.5,b.r+1.5);rings2.push({x,y,life:1});hits.push({t:gt(),c:b.k[0].c,k:hard?1:.45});
+  if(b.up)settle();if(coach)coachLand(b);landed++;pulse[2]=Math.max(pulse[2],hard?1:.6);slam=Math.max(slam,hard?1:.4);const [x,y]=cellXY(b.c+.5,b.r+1.5);rings2.push({x,y,life:1});hits.push({t:gt(),c:b.k[0].c,k:hard?1:.45});
   if(calm(gt())){let g=0;while((top()<5||over2)&&g++<3){sink();over2=false}}else if(over2||top()<1)overflow();next()}
-function move(d){if(fuse)return false;const b=cur2;if(!clash(b.c+d,b.r)){b.c+=d;b.wait=Math.max(0,b.wait-1);return true}return false}
-function turn(){if(fuse)return;const k=cur2.k;cur2.k=[k[2],k[0],k[3],k[1]];cur2.spin=1;cur2.wait=Math.max(0,cur2.wait-1)}
+function move(d){if(fuse)return false;const b=cur2;if(!clash(b.c+d,b.r)){b.c+=d;b.wait=Math.max(0,b.wait-1);if(coach&&coach.i===0)coachStep(1);return true}return false}
+function turn(){if(fuse||(coach&&coach.i===0))return;if(coach&&coach.i===1)coachStep(2);const k=cur2.k;cur2.k=[k[2],k[0],k[3],k[1]];cur2.spin=1;cur2.wait=Math.max(0,cur2.wait-1)}
 function fallTo(){let r=cur2.r;while(!clash(cur2.c,r+1))r++;return r}
 // dropped right on the kick: a harder slam, and a chain that pays more the longer it holds
 function onBeat(){const b=beatAt(gt());if(calm(gt()))return;if(Math.abs(b-Math.round(b))*SPB>.075){chain=0;return}chain++;score+=10+5*Math.min(5,chain-1);pulse[2]=1.3;shake=Math.max(shake,.25);beatHit=1;const [x,y]=cellXY(cur2.c+.5,cur2.r+.5);beatPop={x,y,life:1,txt:'ON BEAT'+(chain>1?' ×'+chain:'')};for(let i=0;i<16;i++){const a=i/16*6.28;bits.push({x,y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,c:i&1,life:.7})}}
-function hard(){if(fuse){fireFuse();return}const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;i<r;i+=2){const [,y]=cellXY(0,i+1);bits.push({x,y,vx:0,vy:0,c:cur2.k[0].c,life:.5,trail:true})}cur2.r=r;onBeat();lock(true)}
+function hard(){if(fuse){fireFuse();return}if(coach&&coach.i<2)return;const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;i<r;i+=2){const [,y]=cellXY(0,i+1);bits.push({x,y,vx:0,vy:0,c:cur2.k[0].c,life:.5,trail:true})}cur2.r=r;onBeat();lock(true)}
 // one step down per tick, on the eighth notes of the song
-function step(){if(fuse)return;const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
+function step(){if(fuse||(coach&&coach.i<3))return;const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
 const rate=t=>calm(t)?.25:.5+.35*Math.min(1,t/DUR)+(sinceDropF(t)<8*BAR?.2:0);
 LAB.drop=s=>{if((s.kind==='intro'&&!mark.size)||gt()-s.drop>3)return;if(fuse&&fuse.s===s&&fuse.hit===null){fuse.wait=true;return}detonate(s)};
 function detonate(s){const f=fuse&&fuse.s===s?fuse:null,ql=f?f.hit||0:0,pw=bd&&bd.s===s?power():1,g=bd&&bd.s===s?bd.hits/bd.R.length:0;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=CLEAR[Math.min(CLEAR.length-1,streak)];
@@ -296,7 +309,7 @@ cv.addEventListener('pointermove',e=>{const tc=fingers.get(e.pointerId);if(!tc||
   const down=y-tc.y,side=x-tc.x;if(!tc.used&&down>S*.7&&down>Math.abs(side)*1.4&&tc.vy>.55){tc.moved=true;hard();tc.b=cur2;tc.used=true;tc.y=y;tc.x=x;return}
   if(tc.used&&tc.vy<.15){tc.used=false;tc.y=y}
   if(Math.abs(side)>q){tc.moved=true;const d=Math.sign(side);tc.x+=d*q;if(!move(d))tc.x=x;tc.y=y}
-  else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!fuse&&!clash(cur2.c,cur2.r+1))cur2.r++}});
+  else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!fuse&&!(coach&&coach.i<3)&&!clash(cur2.c,cur2.r+1))cur2.r++}});
 const lift=e=>{const p=fingers.get(e.pointerId);if(!p)return;fingers.delete(e.pointerId);if(e.type==='pointerup'&&!over&&playing&&!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<14&&now()-p.t0<350)turn()};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventListener('blur',()=>fingers.clear());
@@ -304,9 +317,17 @@ addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>m
 // ---- the room follows the board
 LAB.k=(l,kick)=>(CALM?.4:1)*Math.min(1.7,kick*(.95+.09*Math.min(5,streak)+.35*fire)+.6*pulse[l]);
 LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(fuse)return fuse.hit===null?'FLICK DOWN AS THE RING CLOSES':'';if(landed<3)return 'SLIDE · TAP TO TURN · FLICK TO DROP';if(calm(t)&&bd&&bd.k<bd.R.length){const R=bd.R[bd.k],n=bd.R.length>1?`ROUND ${bd.k+1} OF ${bd.R.length} · `:'';return R.res>0?n+'DONE · KEEP STACKING':n+`BUILD ${Math.max(1,R.need-(built()-bd.base))} MORE SQUARES`}if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
-LAB.end=()=>{commit();const l=results,x=l[l.length-1];if(!x){endCard('SET OVER','');return}
+// share a score: the link opens the same song with this score to beat
+const plain=n=>Math.round(n).toLocaleString('en-US');
+async function share(text,query,btn){const url=new URL('../',location.href.split('?')[0]).href+query,was=btn.textContent;try{if(navigator.share)await navigator.share({title:'Hit the Beat',text,url});else{await navigator.clipboard.writeText(text+' '+url);btn.textContent='Link copied'}}catch(e){if(e&&e.name==='AbortError')return;btn.textContent='Could not share'}if(btn.textContent!==was)setTimeout(()=>btn.textContent=was,2500)}
+const shareSong=(x,btn)=>share(`I scored ${plain(x.score)} ${starRow(x.stars)} on ${x.s.title}. Can you beat it?`,`?s=${x.s.id}&beat=${x.score}`,btn);
+const pillEl=document.createElement('button');pillEl.id='sharepill';$('game').appendChild(pillEl);let pillT=0;
+// songs run into each other, so the last score can be shared for a few seconds while the next one starts. Sharing pauses the music
+function sharePill(x){if(!(x.score>0))return;clearTimeout(pillT);pillEl.textContent=`Share ${plain(x.score)}`;pillEl.style.display='block';pillEl.onclick=()=>{userPaused=true;w.pause();shareSong(x,pillEl)};pillT=setTimeout(()=>pillEl.style.display='none',10000)}
+const endShare=document.createElement('button');endShare.id='endshare';endShare.textContent='Share my score';$('again').after(endShare);
+LAB.end=()=>{commit();pillEl.style.display='none';if(coach)coachEl.style.display='none';endShare.style.display=results.some(y=>y.score>0)?'':'none';endShare.onclick=()=>{const l=results,x=l[l.length-1];if(l.length===1)shareSong(x,endShare);else share(`I scored ${plain(l.reduce((a,y)=>a+y.score,0))} over ${l.length} songs. Can you beat it?`,'',endShare)};const l=results,x=l[l.length-1];if(!x){endCard('SET OVER','');return}
   const row=y=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:5px 0"><span style="text-align:left">${y.s.title}</span><b style="color:#ffe08a;white-space:nowrap">${starRow(y.stars)}</b></div>`;
-  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares${dropAll?` · Drops on time: ${dropHits} of ${dropAll}`:''}<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
+  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}${RIVAL.n&&RIVAL.id===x.s.id?`<br><b style="color:#fff3e2">${x.score>RIVAL.n?'You beat your friend’s':'Your friend is ahead with'} ${plain(RIVAL.n)}</b>`:''}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares${dropAll?` · Drops on time: ${dropHits} of ${dropAll}`:''}<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&curSong&&!over)saveLine()});
 const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Calm lights: <b>${CALM?'on':'off'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
 // the song list: pick one and the music carries on from there
@@ -388,7 +409,8 @@ function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.heigh
 let dying=[],bigMsg=null;
 show=(text,color,ms=700)=>{bigMsg=text?{text,color,len:Math.max(.9,ms/1000+.15),age:0}:null}; // drawn on the board, behind the blocks, so it never hides anything
 LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
-  if(SONG!==curSong){const x=commit();songBegin();lastE8=lastB=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
+  coachFrame(t,calm(t));if(RIVAL.n&&!RIVAL.won&&curSong===SONG&&SONG.id===RIVAL.id&&score>RIVAL.n){RIVAL.won=true;show('YOU BEAT THEM','#ffe9a8',2000);cannons(t,1);shower(50)}
+  if(SONG!==curSong){const x=commit();if(x)sharePill(x);songBegin();lastE8=lastB=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
   if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t),cols=COL();
   if(playing&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
     if(q&&!wasQuiet){flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0}wasQuiet=!!q;
@@ -445,7 +467,8 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
     const F2=fuse,left2=F2.s.drop-t,f=F2.hit!==null?Math.min(1,(t-F2.at)/Math.max(.09,F2.s.drop-F2.at)):0;F2.no=Math.max(0,F2.no-dF*3);const y0=BY+S*3.1,[,yT]=cellXY(0,Math.min(M-1,top())),mx=BX+S*4+Math.sin(F2.no*25)*6*F2.no,my=y0+(yT-y0)*f*f,pop=Math.exp(-(((bt%1)+1)%1)*5),z=S*(1.12+.14*pop);
     b.k.forEach((o,i)=>tile(mx+((i&1)-.5)*z,my+((i>>1)-.5)*z,z,o,cols,1.3,1,pop,0,0,0));cx.globalCompositeOperation='lighter';cx.globalAlpha=.4+.4*pop;cx.drawImage(glowOf('rgba(255,235,180,1)'),mx-S*3,my-S*3,S*6,S*6);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
     if(F2.hit===null){const rr=S*(1.75+1.7*Math.min(1,Math.max(0,left2)/(2*BAR)));tx.lineWidth=3;tx.strokeStyle='rgba(255,255,255,.45)';tx.beginPath();tx.arc(mx,my,S*1.75,0,7);tx.stroke();tx.lineWidth=5+3*pop;tx.strokeStyle=left2<=.1?'#fff':'#ffe08a';tx.beginPath();tx.arc(mx,my,rr,0,7);tx.stroke()}
-  }else if(!over){for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
+  }else if(!over){if(coach&&coach.i===3){const [x]=cellXY(coach.c,0),p=.5+.5*Math.sin(t*7);cx.fillStyle=`rgba(255,240,200,${.1+.12*p})`;cx.fillRect(x-S*.5,BY,S*2,S*M);cx.strokeStyle=`rgba(255,240,200,${.5+.4*p})`;cx.lineWidth=2;cx.strokeRect(x-S*.5,BY,S*2,S*M)}
+    for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
     b.x+=(b.c-b.x)*Math.min(1,dF*32);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(.00002,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5);cx.save();cx.translate(mx,my);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
   cx.restore();
   // the sweep
@@ -472,6 +495,10 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
 // how it runs on this phone, in the settings panel
 const speed=document.createElement('p');$('panel').appendChild(speed);setInterval(()=>{if($('panel').style.display!=='none')speed.textContent=PACE.n?`Speed: ${Math.round(1000/PACE.avg)} pictures a second · ${PACE.slow} hiccups in the last minute · detail level ${5-slowStep} of 5`:'Speed: play for a moment to measure it'},1000);
 if(NOSONG)showPicker();
-startCard(SONG.title,['Slide to move, tap to turn, flick down to drop.','Build 2×2 squares or bigger patches of <b>one colour</b>. The light sweeps across in time and clears them. The more it clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then <b>flick down right on the drop</b> to set it off.','Drop a block on the kick for <b>ON BEAT</b> points. A ✦ takes every block of its colour that it touches.']);
-$('labstart').querySelector('div').append(document.createElement('br'),calmBtn());
-window.__lab={get minis(){return minis},set minis(v){minis=v},get off(){return off},get bd(){return bd},get fuse(){return fuse},get chain(){return chain},get hits2(){return [dropHits,dropAll]},get grow(){return growG},set streak(v){streak=v},get level(){return levelOf(streak)},get party(){return partyK},get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},set score(v){score=v},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
+// how to play: new players are shown in the song itself, everyone else gets one tip
+const TIPS=['Bigger patches of one colour pay more. The more the light clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then flick the glowing block down as the ring closes.','You can move blocks whenever you like. Landing one on the kick is a small bonus.','A ✦ takes every block of its colour that it touches.'];
+startCard(SONG.title,[...(RIVAL.n?[`<b style="font-size:19px;color:#ffe08a">Your friend scored ${plain(RIVAL.n)}. Beat it!</b>`]:[]),coach?'Press Play. The first few blocks show you how it works.':TIPS[Math.floor(Math.random()*TIPS.length)]]);
+const learnBtn=()=>{const b=document.createElement('button');b.textContent='How to play';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const z=new URLSearchParams(location.search);z.set('s',SONG.id);z.set('learn','1');location.search=z.toString()};return b};
+if(!coach)$('labstart').querySelector('div').append(document.createElement('br'),learnBtn());{const z=learnBtn();z.classList.add('extra');$('putaway').classList.add('extra');$('putaway').before(z);if(coach){$('panel').classList.add('first');$('close').addEventListener('click',()=>$('panel').classList.remove('first'))}}
+{const z=$('labstart').querySelector('div');if(coach)z.append(document.createElement('br'));z.append(calmBtn())}
+window.__lab={get coach(){return coach},get rival(){return RIVAL},get minis(){return minis},set minis(v){minis=v},get off(){return off},get bd(){return bd},get fuse(){return fuse},get chain(){return chain},get hits2(){return [dropHits,dropAll]},get grow(){return growG},set streak(v){streak=v},get level(){return levelOf(streak)},get party(){return partyK},get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},set score(v){score=v},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
