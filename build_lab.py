@@ -61,9 +61,11 @@ CSS = """
 #labstart h1{font:800 28px/1.15 system-ui;margin:0 0 14px;color:#fff3e2}#labstart p{margin:0 auto 12px;max-width:330px;font-size:16px;line-height:1.45;color:#eadfce}#labstart button{font-size:19px;padding:14px 34px;margin-top:8px}
 #plist>div:first-child{display:none!important}
 #panel.first .extra{display:none}
-#coach{display:none;position:absolute;left:0;right:0;top:50%;z-index:3;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 10px #000,0 0 3px #000}
+#cuet{display:inline-block;background:#050302b8;border-radius:9px;padding:3px 10px}
+#hold{display:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,148px) + 3px);padding:8px 26px;border-radius:24px;background:#ffe08a;color:#1a0d02;font:800 17px/1.1 system-ui;white-space:nowrap;box-shadow:0 0 24px #ffc860aa;animation:hp 1s ease-in-out infinite;touch-action:none}#hold small{display:block;font:600 12px/1.2 system-ui}@keyframes hp{50%{box-shadow:0 0 6px #ffc86066}}
+#coach{display:none;position:absolute;inset:0 0 var(--barh,148px) 0;padding-top:max(300px,46vh);z-index:3;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 10px #000,0 0 3px #000}
 #coach b{display:block;font:800 clamp(28px,8.6vw,44px)/1.1 system-ui}#coach span{display:block;font:600 17px/1.4 system-ui;margin-top:6px;padding:0 24px}
-#coach button{pointer-events:auto;margin-top:14px;font-size:14px;background:#0a0705cc;border:1px solid #ffffff44}#coach.s5 button{display:none}
+#coach button{pointer-events:auto;position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 112px);font-size:14px;background:#0a0705cc;border:1px solid #ffffff44}#coach.s5 button{display:none}
 #coach i{display:none;width:46px;height:46px;margin:0 auto 14px;border-radius:50%;background:#ffffff55;border:3px solid #fff}#coach.s0 i,#coach.s1 i,#coach.s2 i{display:block}
 #coach.s0 i{animation:cs 1.5s ease-in-out infinite}#coach.s1 i{animation:ct 1s ease-out infinite}#coach.s2 i{animation:cd 1.1s ease-in infinite}
 @keyframes cs{0%,100%{transform:translateX(-70px)}50%{transform:translateX(70px)}}@keyframes ct{0%,100%{transform:scale(1)}30%{transform:scale(.6)}}@keyframes cd{0%{transform:translateY(-50px);opacity:0}25%{opacity:1}80%,100%{transform:translateY(8px);opacity:0}}
