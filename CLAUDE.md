@@ -3,20 +3,20 @@
 A first-person rhythm game for the phone, synced to house and tech house tracks streamed from SoundCloud.
 You ride a track through rooms inspired by real clubs and tap on real kicks and hi-hats. Portrait, two thumbs, made for headphones.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v19 is the latest version, so the next is v20.**
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v20 is the latest version, so the next is v21.**
 
 ## Workflow
 
 ```
-python build.py 20                          # src/ + data/ -> v20/index.html
-python test/bot.py 20 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
+python build.py 21                          # src/ + data/ -> v21/index.html
+python test/bot.py 21 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
 
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v20/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
+- To look at it by hand: `python -m http.server`, then open `/v21/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
 
 ## Files
 
@@ -45,7 +45,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 
 ## How it works
 
-- **Time:** `gt()` is song time after the latency offsets (`lat` for the phone, `off` per song). Always use it for gameplay. The player's position is polled and smoothed; errors above 0.25 s snap.
+- **Time:** `gt()` is song time after the latency offsets (`lat` for the phone, `off` per song). Always use it for gameplay. The player's position is polled and smoothed; errors above 0.25 s snap. The clock waits (`stalled`) until the reported position really advances, because the player can say it is playing with no sound, mostly when the next song loads on an iPhone.
 - **Auto-sync:** the median of every 12 hits moves `off` if the player is consistently early or late.
 - **Distance:** `D(t)` turns song time into distance along the track and `F(s)` gives the position and axes there. A note sits at `D(n.t)+HITZ`.
 - **Sections** (`secs`): `a` = quiet part starts, `drop` = it ends. `break` = real breakdown, `lift` = shallower dip, `intro` = opening.
