@@ -1,47 +1,88 @@
-// ================= polished metal track: mirrors the lights of the room you are in =================
+// ================= polished metal track and glossy floor: they mirror the lights of the room you are in =================
 // No second render: for each pixel the reflected ray is intersected with the room's light fixtures, which are described
 // again here as simple lines and bars. If a room's lights move in 07_club_worlds.js, move them here too.
-const metalU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uRoom:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uW:{value:0},uScroll:{value:0},uStep:{value:0.6},
+const metalU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uRoom:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uW:{value:0},uScroll:{value:0},uStep:{value:0.6},uS0:{value:0},uPulse:{value:0},
   uFr:{value:new THREE.Vector2(30,0)},uHi:{value:new THREE.Color()},uB:{value:new THREE.Color()},uLamp:{value:1},uRail:{value:1},uLit:{value:1}}]);
-const tileM=new THREE.ShaderMaterial({uniforms:metalU,fog:true,
+// R: brushing along the track, G: scuffs, B: cloudy wear
+const surfT=(()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data,r=seededR(11);
+  const lat=(n,m)=>{const a=[];for(let i=0;i<n*m;i++)a.push(r());return (u,v)=>{const X=u*n,Y=v*m,i=Math.floor(X),j=Math.floor(Y),f=X-i,g=Y-j,s=f*f*(3-2*f),t=g*g*(3-2*g),A=(p,q)=>a[(p%n)+(q%m)*n];return (A(i,j)*(1-s)+A(i+1,j)*s)*(1-t)+(A(i,j+1)*(1-s)+A(i+1,j+1)*s)*t}};
+  const b1=lat(256,10),b2=lat(128,24),b3=lat(48,6),c1=lat(5,5),c2=lat(13,13),c3=lat(40,40);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=i/N,v=j/N,k=(i+j*N)*4;d[k]=255*(b1(u,v)*.72+b2(u,v)*.28);d[k+1]=0;d[k+2]=255*Math.min(1,Math.max(0,(c1(u,v)*.5+c2(u,v)*.32+c3(u,v)*.18-.25)*2));d[k+3]=255}
+  x.putImageData(im,0,0);x.globalCompositeOperation='lighter';for(let i=0;i<90;i++){x.strokeStyle=`rgba(0,${60+r()*170|0},0,1)`;x.lineWidth=.5+r()*.9;const a=r()*N,b=r()*N,l=8+r()*60,an=Math.PI/2+(r()-.5)*(r()<.2?2.4:.5);x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+Math.cos(an)*l*.5+r()*4,b+Math.sin(an)*l*.5,a+Math.cos(an)*l,b+Math.sin(an)*l);x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.colorSpace=THREE.NoColorSpace;return t})();
+function seededR(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+metalU.uSurf={value:surfT};
+const NREF=8;metalU.uNt={value:Array.from({length:NREF},()=>new THREE.Vector4(0,0,50,0))}; // glowing notes near you, in room space
+const metalMat=def=>new THREE.ShaderMaterial({uniforms:metalU,fog:true,defines:def,
 vertexShader:`
-uniform mat4 uRoom;varying vec3 vP,vN,vT,vS,vL;
+uniform mat4 uRoom;uniform float uS0;varying vec3 vP,vN,vT,vS,vL;varying float vId;
 #include <fog_pars_vertex>
-void main(){mat4 M=uRoom*modelMatrix*instanceMatrix;vL=position;vec4 p=M*vec4(position,1.);vP=p.xyz;vN=mat3(M)*normal;vT=mat3(M)*vec3(0.,0.,1.);vS=mat3(M)*vec3(1.,0.,0.);
- vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+void main(){
+#ifdef USE_INSTANCING
+ mat4 I=instanceMatrix;vId=mod(uS0+float(gl_InstanceID),64.);
+#else
+ mat4 I=mat4(1.);vId=0.;
+#endif
+ mat4 M=uRoom*modelMatrix*I;vL=position;vec4 p=M*vec4(position,1.);vP=p.xyz;vN=mat3(M)*normal;vT=normalize(mat3(M)*vec3(0.,0.,1.));vS=normalize(mat3(M)*vec3(1.,0.,0.));
+ vec4 mvPosition=modelViewMatrix*I*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
 fragmentShader:`
-uniform vec3 uCam,uHi,uB;uniform int uW;uniform float uScroll,uStep,uLamp,uRail,uLit;uniform vec2 uFr;varying vec3 vP,vN,vT,vS,vL;
+uniform vec3 uCam,uHi,uB;uniform int uW;uniform float uScroll,uStep,uLamp,uRail,uLit,uPulse;uniform vec2 uFr;uniform vec4 uNt[${NREF}];uniform sampler2D uSurf;varying vec3 vP,vN,vT,vS,vL;varying float vId;
 #include <fog_pars_fragment>
-vec3 R;
+vec3 R;float bl;float sq(float x){return x*x;}
 float ln(float d,float hw,float b){float w=hw+b;return sqrt(hw/w)*exp(-d*d/(w*w));}
 float span(float d,float hw,float b){return 1.-smoothstep(hw-b,hw+b,abs(d));}
 float per(float z,float c,float p){return mod(z-c+p*.5,p)-p*.5;}
 // where the reflected ray meets height h: x across, z along (scrolled), blur
-vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.12+k*.012);}
+vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.08+k*(.007+bl));}
 void main(){
- vec3 N=normalize(vN),V=normalize(vP-uCam);
- // each plate is very slightly domed, so highlights break and slide from plate to plate
- N=normalize(N+vT*vL.z*.022+vS*vL.x*.006);
+ vec3 N=normalize(vN),V=normalize(vP-uCam);float ax=abs(vL.x);
+#ifdef FLOOR
+ vec4 tx=texture2D(uSurf,vec2(vP.x*.045,(vP.z-uScroll)*.05));vec4 t2=texture2D(uSurf,vec2(vP.x*.3,(vP.z-uScroll)*.1));
+ N=normalize(N+vec3(tx.b-.5,0.,t2.r-.5)*.05);bl=.012+.03*(1.-tx.b);float gl=.25+.75*tx.b*tx.b;
+#else
+ vec4 tx=texture2D(uSurf,vec2(vL.x*.5+.5,(vId*1.2+vL.z)*.2083333));float ph=fract(sin(vId*91.7)*437.5);
+ // each plate is slightly domed and sits at its own tiny angle, so highlights break and slide from plate to plate
+ float ch=smoothstep(1.74,1.79,ax),nf=clamp(1.15-fwidth(vL.z)*9.,0.,1.);
+ N=normalize(N+vT*((vL.z*.03+(ph-.5)*.012)*(.25+.75*nf))+vS*(vL.x*.006+((tx.r-.5)*.022+tx.g*.03)*nf)+vS*sign(vL.x)*ch*.42);
+ bl=.004+.012*(1.-tx.b)+.006*tx.r;float gl=(.6+.5*tx.b)*(.86+.28*ph)*(.9+.2*tx.r)*(1.-.35*tx.g);
+#endif
  R=reflect(V,N);float up=max(R.y,0.);vec3 c=vec3(0.);
- if(uW==0){for(int i=0;i<2;i++){vec3 h=hit(i==0?9.6:8.5);c+=uB*ln(per(h.y,uFr.y,uFr.x),i==0?.35:.15,h.z)*span(h.x,i==0?13.:11.5,h.z);}}
+ if(uW==0){for(int i=0;i<2;i++){vec3 h=hit(i==0?10.:8.8);c+=uB*ln(per(h.y,uFr.y,uFr.x),i==0?.4:.12,h.z)*span(h.x,i==0?13.:11.6,h.z);}
+   vec3 h=hit(9.);c+=uHi*.8*ln(abs(h.x)-15.5,.3,h.z*1.4)*(.5+.5*cos(h.y*.785));}
  else if(uW==1){for(int i=0;i<5;i++){float f=1.-float(i)*.16;vec3 h=hit(15.-float(i)*uStep);float x=abs(h.x)-11.8,d=per(h.y,-7.5,15.),hw=10.*f,hd=7.5*f;
-   c+=uHi*(ln(abs(d)-hd,.1,h.z)*span(x,hw,h.z)+ln(abs(x)-hw,.1,h.z)*span(d,hd,h.z))*.75;}
+   c+=uHi*(ln(abs(d)-hd,.1,h.z)*span(x,hw,h.z)+ln(abs(x)-hw,.1,h.z)*span(d,hd,h.z))*.8;}
    vec3 h=hit(14.6);c+=uHi*ln(abs(h.x)-1.4,.12,h.z);}
- else if(uW==2){vec3 h=hit(9.05);float s=span(abs(h.x)-6.,3.5,h.z);for(int i=0;i<4;i++)c+=vec3(1.,.36,.12)*ln(per(h.y,-2.+(float(i)-1.5)*.6,12.),.12,h.z)*s;
-   c+=vec3(.5,.05,.015)*(.35+.65*exp(-up*3.));}
- else if(uW==3){vec3 q=vec3(2.,8.5,-44.)-vP;float along=max(dot(q,R),0.),d=length(q-R*along);c+=uB*(1.6*exp(-d*d/16.)+.35*exp(-d*d/160.));
-   vec3 e=R-normalize(q);float a=atan(e.y,e.x),r=length(e.xy);c+=uB*.5*pow(.5+.5*cos(a*14.),6.)*smoothstep(.04,.2,r)*exp(-r*1.6);
-   vec3 h=hit(9.);float cell=floor(h.x/7.),j=fract(sin(cell*12.99)*43758.5);float dx=h.x-(cell+.3+.4*j)*7.,dz=per(h.y,-8.*j,8.),w=.5+h.z;c+=uHi*1.1*exp(-(dx*dx+dz*dz)/(w*w))*step(abs(h.x),21.);}
- else{for(int i=0;i<7;i++){float k=float(i);vec3 h=hit(27.-k*.75);c+=uB*ln(per(h.y,-6.-k*.4,20.),.18,h.z)*span(abs(h.x)-15.,5.5,h.z)*.6;
-   if(i<5){h=hit(24.-k*.7);c+=uB*ln(per(h.y,-14.-k*.4,20.),.18,h.z)*span(h.x,3.5,h.z)*.6;}}}
- c*=uLamp*mix(uW==1?.3:.55,1.,smoothstep(.04,.32,up));   // calmer far away, where the notes come from
- float fres=mix(.4,1.,pow(1.-clamp(dot(-V,N),0.,1.),3.));
- c+=uHi*(.35*exp(-up*7.)+.03)*uLit;                      // glow along the horizon
- c+=uB*exp(-(2.-abs(vL.x))*2.6)*.5*uRail;                // light spilling in from the rails
- c*=fres;c*=smoothstep(.0,.05,vN.y);
- c=.8*(1.-exp(-c*1.15));                                 // stays below the notes and the hit line
+ else if(uW==2){vec3 h=hit(9.05);float s=span(abs(h.x)-6.,3.5,h.z);for(int i=0;i<4;i++)c+=vec3(1.,.36,.12)*ln(per(h.y,-2.+(float(i)-1.5)*.6,12.),.12,h.z)*s*1.2;
+   c+=vec3(.5,.05,.015)*(.2+.6*exp(-up*3.));}
+ else if(uW==3){vec3 q=vec3(2.,8.5,-44.)-vP;float along=max(dot(q,R),0.),d=length(q-R*along);c+=uB*(1.5*exp(-d*d/14.)+.2*exp(-d*d/120.));
+   vec3 e=R-normalize(q);float a=atan(e.y,e.x),r=length(e.xy);c+=uB*.45*pow(.5+.5*cos(a*14.),8.)*smoothstep(.04,.2,r)*exp(-r*1.8);
+   vec3 h=hit(9.);float cell=floor(h.x/7.),j=fract(sin(cell*12.99)*43758.5);float dx=h.x-(cell+.3+.4*j)*7.,dz=per(h.y,-8.*j,8.),w=.45+h.z;c+=uHi*1.3*exp(-(dx*dx+dz*dz)/(w*w))*step(abs(h.x),21.);}
+ else{for(int i=0;i<7;i++){float k=float(i);vec3 h=hit(27.-k*.75);c+=uB*ln(per(h.y,-6.-k*.4,20.),.16,h.z)*span(abs(h.x)-15.,5.5,h.z)*.7;
+   if(i<5){h=hit(24.-k*.7);c+=uB*ln(per(h.y,-14.-k*.4,20.),.16,h.z)*span(h.x,3.5,h.z)*.7;}}}
+ c*=uLamp*mix(uW==1?.3:.55,1.,smoothstep(.04,.32,up));    // calmer far away, where the notes come from
+ // incoming notes mirror in the metal under them and throw a pool of light
+ for(int i=0;i<${NREF};i++){vec4 n=uNt[i];if(n.w<=0.)continue;vec3 q=n.xyz-vP;float al=max(dot(q,R),0.),d2=dot(q-R*al,q-R*al);float fl=dot(q.xz,q.xz);c+=uHi*n.w*(1.5*exp(-d2/(.12+bl*al*3.))+.3*exp(-fl*.55));}
+ float fres=mix(.42,1.,pow(clamp(1.-dot(-V,N),0.,1.),3.));
+ c+=uHi*(.3*exp(-up*7.)+.02)*uLit;                       // glow along the horizon
+ float zz=vP.z+9.+uPulse*46.;c+=mix(uHi,uB,.4)*.55*exp(-zz*zz*.05)*(1.-uPulse)*(1.-uPulse)*uLit; // the kick runs away down the track
+#ifdef FLOOR
+ c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.55;
+ c=.8*(1.-exp(-c*1.1));gl_FragColor=vec4(c,1.);
+#else
+ float rl=exp(-(2.-ax)*3.2);c+=uB*rl*.55*uRail;                // light spilling in from the rails
+ c*=fres*gl;
+ c+=mix(vec3(dot(uB,vec3(.33))),uB,.45)*(.012+.02*smoothstep(.35,.75,tx.r)*tx.b*nf)*uLit+mix(uHi,uB,.5)*tx.g*(.05+.12*rl)*uRail;  // brushed base and scuffs
+ // plate edges: a fine lit lip toward you, shade into the gap
+ float hz=.59,fw=max(fwidth(vL.z),1e-4),e0=hz-vL.z,e1=vL.z+hz,lw=max(.014,fw*.8);
+ c*=mix(1.,smoothstep(0.,.07,min(e0,e1)),clamp(.05/fw,0.,1.));
+ c+=mix(uHi,uB,.55)*(.12+.5*uRail*rl+.25*uLamp)*exp(-sq((e0-.022)/lw))*.014/lw;
+ c+=mix(uHi,uB,.6)*.35*uRail*exp(-sq((ax-1.765)/max(.012,fwidth(ax)*.8)))*min(1.,.012/fwidth(ax));
+ c=mix(uB*.04*uRail,c,smoothstep(.0,.3,vN.y));
+ c=.88*(1.-exp(-c*1.2));                                // stays below the notes and the hit line
  gl_FragColor=vec4(c,1.);
+#endif
 #include <fog_fragment>
 }`});
+const tileM=metalMat({}),floorR_M=metalMat({FLOOR:1});

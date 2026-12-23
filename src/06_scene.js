@@ -6,7 +6,12 @@ $('game').prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x2a0800,0.011);scene.background=new THREE.Color(0x0a0200);
 const cam=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,0.05,1200);
 const comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.4,0.72);comp.addPass(bloom);comp.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.4,0.72);{const m=bloom.materialHighPassFilter;m.fragmentShader=m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = texture2D( tDiffuse, vUv );texel=vec4(clamp(texel.rgb,0.,40.),1.);')} // one bad pixel must not spread
+comp.addPass(bloom);comp.addPass(gradePass(new OutputPass()));
+comp.renderTarget2.samples=4; // smooth edges, inside the normal render
+// if the phone can't keep up, give up resolution first, then edge smoothing
+let slowN=0,slowT=0,slowStep=0;function pace(ms){if(document.hidden||!playing||ms>200)return;slowT+=ms;if(++slowN<120)return;const avg=slowT/slowN;slowN=slowT=0;if(avg<21||slowStep>2)return;slowStep++;
+  if(slowStep===2){comp.renderTarget2.samples=0;comp.renderTarget2.dispose()}else{const r=DPR*(slowStep===1?0.82:0.66);renderer.setPixelRatio(r);comp.setPixelRatio(r)}}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
 // palettes: [world][0 groove | 1 breakdown]
 const PALS=[[{fog:0x2a1408,bg:0x0c0603,hi:0xffb46a,b:0xfff0dc,a:'#ffb46a',bb:'#fff0dc',c:'#2a1408'},{fog:0x140604,bg:0x050201,hi:0xff5a2a,b:0xffc090,a:'#ff5a2a',bb:'#ffc090',c:'#1a0604'}],
@@ -43,11 +48,13 @@ const chrome=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughnes
 const dark=new THREE.MeshStandardMaterial({color:0x707070,metalness:1,roughness:0.3,envMapIntensity:0.6});
 const add=o=>(scene.add(o),o);
 const inst=(g,m,n)=>{const o=add(new THREE.InstancedMesh(g,m,n));o.frustumCulled=false;return o};
-const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.25,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.12,'rgba(255,255,255,.75)');g.addColorStop(0.3,'rgba(255,255,255,.22)');g.addColorStop(0.6,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const WID=2.0,TS=1.2,NT=150;
-const tiles=inst(new THREE.BoxGeometry(WID*2,0.12,TS*0.94),tileM,NT);
-const rails=inst(new THREE.BoxGeometry(0.2,0.2,TS*1.02),chrome,NT*2);
-const railGlowM=new THREE.MeshBasicMaterial({color:0xffd28a});const railGlow=inst(new THREE.BoxGeometry(0.05,0.05,TS*1.02),railGlowM,NT*2);
+const tiles=inst(new THREE.BoxGeometry(WID*2,0.12,TS*0.985),tileM,NT);
+const floorR=add(new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),floorR_M));floorR.frustumCulled=false;
+const railG=(()=>{const s=new THREE.Shape();[[-.19,-.12],[-.19,.06],[-.1,.17],[-.05,.17],[-.05,.13],[.05,.13],[.05,.17],[.1,.17],[.19,.06],[.19,-.12]].forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const L=TS*1.08;return new THREE.ExtrudeGeometry(s,{depth:L,bevelEnabled:false}).translate(0,0,-L/2)})();
+const rails=inst(railG,gloss(1,1.1),NT*2);
+const railGlowM=new THREE.MeshBasicMaterial({color:0xffd28a});const railGlow=inst(new THREE.BoxGeometry(0.085,0.05,TS*1.08).translate(0,0.02,0),railGlowM,NT*2);
 // fork ghost branches
 const NG=70;const ghostM=[0x5aa0ff,0xff5a5a].map(c=>new THREE.MeshStandardMaterial({color:c,metalness:1,roughness:0.2,envMapIntensity:0.9,transparent:true,opacity:1}));
 const ghosts=ghostM.map(m=>inst(new THREE.BoxGeometry(WID*2,0.12,TS*0.94),m,NG));
@@ -62,38 +69,35 @@ const shards=shGeo.map((g,k)=>inst(g,k===1?dark:chrome,NSH/3));
 const shD=[];for(let k=0;k<NSH;k++){shD.push({s:Math.random()*240,x:(Math.random()<.5?-1:1)*(13+Math.random()*36),y:-8+Math.random()*30,sc:1.5+Math.random()*6,r:[Math.random()*6,Math.random()*6,Math.random()*6],w:(Math.random()-0.5)*1.5})}
 // --- world 1: the UNVRS hall — warm light frames, dark floor, the crowd
 const HW=13,HH=10;
-const frameGeo=mergeGeometries([new THREE.BoxGeometry(2*HW,0.28,0.28).translate(0,HH,0),new THREE.BoxGeometry(0.28,HH,0.28).translate(-HW,HH/2,0),new THREE.BoxGeometry(0.28,HH,0.28).translate(HW,HH/2,0),new THREE.BoxGeometry(2*HW-3,0.12,0.12).translate(0,HH-1.1,0)]);
-const frameM=new THREE.MeshBasicMaterial({color:0xfff0dc});const frames=inst(frameGeo,frameM,24);frames.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(24*3),3);
-const floorM=new THREE.MeshStandardMaterial({color:0x1a120c,metalness:0.6,roughness:0.35,envMapIntensity:0.5});const floors=inst(new THREE.BoxGeometry(2*HW,0.1,6.2),floorM,40);
-const NC=420;const crowdM=new THREE.MeshStandardMaterial({color:0x0c0806,roughness:0.9,metalness:0});const crowd=inst(new THREE.CapsuleGeometry(0.32,1.1,3,8),crowdM,NC);const heads=inst(new THREE.SphereGeometry(0.26,8,6),crowdM,NC);
-const crD=[];for(let k=0;k<NC;k++)crD.push({s:Math.random()*160,x:(Math.random()<.5?-1:1)*(WID+1.6+Math.random()*(HW-WID-2.4)),ph:Math.random()*6,h:0.85+Math.random()*0.3});
+const frameM=hot(new THREE.MeshBasicMaterial({color:0xffffff})),NFR=24;const frames=inst(new THREE.BoxGeometry(1,1,1),frameM,NFR*6);frames.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NFR*18),3);
 // --- world 2: sea of light below, a huge halo ahead
 const GN=64,GS=3.2;const seaG=new THREE.BufferGeometry();const seaP=new Float32Array(GN*GN*3);seaG.setAttribute('position',new THREE.BufferAttribute(seaP,3));
 const seaM=new THREE.PointsMaterial({map:dotTex,size:0.9,color:0x9af0ff,transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending});const sea=add(new THREE.Points(seaG,seaM));sea.frustumCulled=false;
 const haloM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.6,fog:false});const halo=add(new THREE.Group());[60,44,30].forEach((r,k)=>halo.add(new THREE.Mesh(new THREE.TorusGeometry(r,0.6-k*0.15,8,120),haloM)));
 // shared: lasers, far glow, stars, sparks, shockwaves
-const laserM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});const NL=40;
-const lasers=inst(new THREE.CylinderGeometry(0.18,0.18,700,5),laserM,NL);
-const farGlowM=new THREE.SpriteMaterial({map:dotTex,color:0xffffff,transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const farGlow=add(new THREE.Sprite(farGlowM));
+const laserM=soft(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));const NL=14;
+const lasers=inst(new THREE.CylinderGeometry(5,0.4,700,10,1,true),laserM,NL);
+const farGlowM=new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const farGlow=add(new THREE.Sprite(farGlowM));
 const starG=new THREE.BufferGeometry();{const a=new Float32Array(900*3);for(let i=0;i<900;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(120+Math.random()*200);a.set([v.x,v.y,v.z],i*3)}starG.setAttribute('position',new THREE.BufferAttribute(a,3))}
 const starM=new THREE.PointsMaterial({map:dotTex,size:1.6,color:0xdfe8ff,transparent:true,opacity:0.2,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const stars=add(new THREE.Points(starG,starM));stars.frustumCulled=false;
 const NSP=700;const spG=new THREE.BufferGeometry();const spP=new Float32Array(NSP*3).fill(9999),spV=new Float32Array(NSP*3),spL=new Float32Array(NSP);spG.setAttribute('position',new THREE.BufferAttribute(spP,3));
-const spM=new THREE.PointsMaterial({map:dotTex,size:0.35,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const sparks=add(new THREE.Points(spG,spM));sparks.frustumCulled=false;let spI=0;
+const spM=new THREE.PointsMaterial({map:dotTex,size:0.3,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});spM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <fog_vertex>','gl_PointSize=min(gl_PointSize,'+(26*DPR).toFixed(1)+');\n#include <fog_vertex>')};const sparks=add(new THREE.Points(spG,spM));sparks.frustumCulled=false;let spI=0;
 function spark(pos,n,sp,dir){for(let k=0;k<n;k++){const i=spI++%NSP;spP[i*3]=pos.x;spP[i*3+1]=pos.y;spP[i*3+2]=pos.z;const v=new THREE.Vector3().randomDirection().multiplyScalar(sp*(0.4+Math.random()));if(dir)v.addScaledVector(dir,sp*0.8);spV[i*3]=v.x;spV[i*3+1]=v.y;spV[i*3+2]=v.z;spL[i]=1}}
 const NW=8;const waves=[];for(let k=0;k<NW;k++){const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});const r=add(new THREE.Mesh(new THREE.TorusGeometry(1,0.018,4,48),m));r.visible=false;r.matrixAutoUpdate=false;waves.push({r,m,life:0,s:0,str:1})}let wI=0;
 function wave(s,str){const w=waves[wI++%NW];w.s=s;w.life=1;w.str=str;w.r.visible=true}
 // notes
 const KP=26,HP=26,TP=4;
-const kickG=new THREE.TorusGeometry(0.85,0.13,8,8),coreG=new THREE.CircleGeometry(0.55,8),hatG=new THREE.OctahedronGeometry(0.34,0);
+const bevelRing=(r0,r1,d)=>{const w=(r1-r0)*.28;let g=new THREE.LatheGeometry([[r0,0],[r0+w*.5,d],[r1-w,d],[r1,0],[r1-w,-d],[r0+w*.5,-d],[r0,0]].map(p=>new THREE.Vector2(...p)),8).rotateX(Math.PI/2).toNonIndexed();g.computeVertexNormals();return g};
+const rimM=gloss(1.25,0);const kickG=bevelRing(0.66,1.0,0.15),coreG=new THREE.CircleGeometry(0.68,8),hatG=new THREE.OctahedronGeometry(0.34,0);
 const kickPool=[],hatPool=[],turnPool=[];
-for(let k=0;k<KP;k++){const g=new THREE.Group();g.add(new THREE.Mesh(kickG,chrome));const cm=new THREE.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:0.85,side:THREE.DoubleSide});g.add(new THREE.Mesh(coreG,cm));g.userData.cm=cm;g.visible=false;add(g);kickPool.push(g)}
+for(let k=0;k<KP;k++){const g=new THREE.Group();g.add(new THREE.Mesh(kickG,rimM));const cm=lens(new THREE.MeshBasicMaterial({color:0xff7a2a,side:THREE.DoubleSide}));g.add(new THREE.Mesh(coreG,cm));g.userData.cm=cm;g.visible=false;add(g);kickPool.push(g)}
 for(let k=0;k<HP;k++){const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true});const g=new THREE.Mesh(hatG,m);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xffffff,transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar(1.6);g.add(sp);g.userData.m=m;g.visible=false;add(g);hatPool.push(g)}
 const chevShape=new THREE.Shape();chevShape.moveTo(-0.5,1.0);chevShape.lineTo(0.55,0);chevShape.lineTo(-0.5,-1.0);chevShape.lineTo(-0.1,-1.0);chevShape.lineTo(0.95,0);chevShape.lineTo(-0.1,1.0);chevShape.closePath();
 const chevG=new THREE.ShapeGeometry(chevShape);
 for(let k=0;k<TP;k++){const g=new THREE.Group();const mats=[];for(let j=0;j<3;j++){const m=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true});const c=new THREE.Mesh(chevG,m);c.position.x=j*0.75;g.add(c);mats.push(m)}
   const g2=g.clone();g2.children.forEach(c=>c.material=c.material);const both=new THREE.Group();both.add(g);both.userData={a:g,mats};both.visible=false;add(both);turnPool.push(both)}
 const forkSign=add(new THREE.Group());{const mk=(col,dir)=>{const g=new THREE.Group();for(let j=0;j<3;j++){const c=new THREE.Mesh(chevG,new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));c.position.x=j*0.75*dir;c.scale.x=dir;g.add(c)}g.position.x=dir*1.6;return g};forkSign.add(mk(0x7ab8ff,-1));forkSign.add(mk(0xff7a7a,1));forkSign.visible=false}
-const dropN=add(new THREE.Group());{dropN.add(new THREE.Mesh(new THREE.TorusGeometry(1.7,0.2,8,8),chrome));dropN.add(new THREE.Mesh(new THREE.CircleGeometry(1.4,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,side:THREE.DoubleSide})))}dropN.visible=false;
+const dropN=add(new THREE.Group());{dropN.add(new THREE.Mesh(bevelRing(1.35,1.85,0.22),rimM));dropN.add(new THREE.Mesh(new THREE.CircleGeometry(1.38,8),lens(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,side:THREE.DoubleSide}))))}dropN.visible=false;
 // the craft you fly in breakdowns, and the orbs of light
 const craft=add(new THREE.Group());{const sh=new THREE.Shape();sh.moveTo(0,1.2);sh.lineTo(0.62,-0.55);sh.lineTo(0.18,-0.35);sh.lineTo(0,-0.6);sh.lineTo(-0.18,-0.35);sh.lineTo(-0.62,-0.55);sh.closePath();
   const geo=new THREE.ExtrudeGeometry(sh,{depth:0.22,bevelEnabled:false});const body=new THREE.Mesh(geo,chrome);body.rotation.x=-Math.PI/2;craft.add(body);
@@ -103,20 +107,20 @@ const OP=18;const orbPool=[];for(let k=0;k<OP;k++){const s=new THREE.Sprite(new 
 // lanes
 const LANEX=l=>l===2?0:(l-0.5)*2.1;
 // V2: perfect hits paint the track
-const NPA=160;const paintM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false});const paint=inst(new THREE.BoxGeometry(1.5,0.02,0.9),paintM,NPA);paint.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NPA*3),3);
+const NPA=160;const paintM=pad(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false}));const paint=inst(new THREE.BoxGeometry(1.5,0.02,0.9),paintM,NPA);paint.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NPA*3),3);
 // V1: a skyline of light whose heights are the song's energy ahead
 const NSK=150;const skG=new THREE.BoxGeometry(2.4,1,2.4).translate(0,0.5,0);{const p=skG.attributes.position,c=[];for(let i=0;i<p.count;i++){const y=p.getY(i);const v=0.08+0.92*Math.pow(y,2.2);c.push(v,v,v)}skG.setAttribute('color',new THREE.Float32BufferAttribute(c,3))}
 const skM=new THREE.MeshBasicMaterial({vertexColors:true,color:0xffffff});const sky=inst(skG,skM,NSK);sky.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NSK*3),3);
 // G3/V3: speed streaks and the warp, in camera space
-scene.add(cam);const NST=140;const stP=new Float32Array(NST*6),stD=[];for(let i=0;i<NST;i++){const a=Math.random()*Math.PI*2,r=2.2+Math.random()*6;stD.push({x:Math.cos(a)*r,y:Math.sin(a)*r*1.4,z:-Math.random()*60,v:0.6+Math.random()*0.8})}
-const stG=new THREE.BufferGeometry();stG.setAttribute('position',new THREE.BufferAttribute(stP,3));const stM=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+scene.add(cam);const NST=46;const stP=new Float32Array(NST*6),stD=[];for(let i=0;i<NST;i++){const a=Math.random()*Math.PI*2,r=5.2+Math.random()*6;stD.push({x:Math.cos(a)*r,y:Math.sin(a)*r*1.4,z:-Math.random()*60,v:0.6+Math.random()*0.8})}
+const stG=new THREE.BufferGeometry();stG.setAttribute('position',new THREE.BufferAttribute(stP,3));{const c=new Float32Array(NST*6);for(let i=0;i<NST;i++)c.fill(1,i*6,i*6+3);stG.setAttribute('color',new THREE.BufferAttribute(c,3))} // bright head, fading tail
+const stM=new THREE.LineBasicMaterial({vertexColors:true,color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
 const streaks=new THREE.LineSegments(stG,stM);streaks.frustumCulled=false;cam.add(streaks);
-// V5: arms for the crowd
-const arms=inst(new THREE.BoxGeometry(0.13,0.85,0.13).translate(0,0.42,0),crowdM,NC*2);
 // beads for slides and holds
 const NBD=60;const beadM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false});const beads=inst(new THREE.SphereGeometry(0.3,10,8),beadM,NBD);beads.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NBD*3),3);
-const linkM=new THREE.MeshBasicMaterial({color:0xffffff});const links=inst(new THREE.BoxGeometry(2.1,0.08,0.08),linkM,8);links.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(8*3),3);
+const linkM=new THREE.MeshBasicMaterial({color:0xffffff});const links=inst(new THREE.BoxGeometry(0.42,0.1,0.1),linkM,8);links.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(8*3),3);
 // lane targets on the hit line
-const laneTgtM=[0,1].map(()=>new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,side:THREE.DoubleSide}));const laneTgt=[0,1].map(l=>{const m=new THREE.Mesh(new THREE.RingGeometry(0.62,0.7,8),laneTgtM[l]);add(m);return m});const laneFlash=[0,0];
+const tgtG=new THREE.RingGeometry(0.6,0.84,8);tgtG.setAttribute('aR',new THREE.Float32BufferAttribute(Array.from({length:18},(_,i)=>i<9?0:1),1));
+const laneTgtM=[0,1].map(()=>target(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,side:THREE.DoubleSide,depthWrite:false})));const laneTgt=[0,1].map(l=>{const m=new THREE.Mesh(tgtG,laneTgtM[l]);add(m);return m});const laneFlash=[0,0];
 addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#bar,#panel,#end,#pick'))return;laneFlash[laneOf(e.clientX)]=1},true);
 
