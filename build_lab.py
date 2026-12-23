@@ -1,6 +1,6 @@
 """Build the prototypes in lab/ from the game's rooms, clock and renderer.
 
-  python build_lab.py   -> lab/puzzle/index.html and lab/room/index.html
+  python build_lab.py   -> lab/puzzle/, lab/room/ and lab/blocks/
 """
 import json
 from build import ROOT, read, songs
@@ -70,3 +70,4 @@ def build(name, title):
 if __name__ == "__main__":
     build("puzzle", "Light puzzle")
     build("room", "Play the room")
+    build("blocks", "Falling blocks")

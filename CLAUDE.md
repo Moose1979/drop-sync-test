@@ -40,7 +40,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 | `08_frame_loop.js` | `frame()`: everything that happens each frame, plus drops and cues |
 | `data/songs.json`, `data/waves/` | Tempo, bar line, sections, starting world; 1800-point waveforms |
 | `sandbox/worlds.html` | Still mock-ups of rooms, including the parked Space Miami one. Run `npm install`, serve the repo, open `/sandbox/worlds.html?w=space` |
-| `lab/`, `build_lab.py` | Prototypes of other ways to play (light puzzle, play the room), built from `src/` with the notes removed. See `lab/README.md` |
+| `lab/`, `build_lab.py` | Prototypes of other ways to play (falling blocks, light puzzle, play the room), built from `src/` with the notes removed. See `lab/README.md` |
 | `tools/` | Add a song: follow the steps at the top of `tools/add_song.py` |
 
 ## How it works
@@ -78,6 +78,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - One tap position only (repetitive for one thumb).
 - Holding through a whole long breakdown (over 2 minutes on The Rapture), so the hold is capped at 8 bars.
 - Side view, city driving, vinyl or dancer avatars, puzzle concepts, chrome tunnel and sea worlds, festival main stage.
+- Play the room (lab): boring, nothing to aim for. A DJ or mixing game. Sudoku or anything as slow: too little to do in a 3 to 8 minute song.
 
 ## Open items
 
