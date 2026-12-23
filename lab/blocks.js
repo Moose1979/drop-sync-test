@@ -7,19 +7,33 @@ const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:
 // calm lights: the same show without the flashing. On by default if the phone asks for reduced motion
 let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
 // stars: points for every second of the song, so long and short songs ask the same of you
-const STARS=[20,55,100],starsFor=(sc,s)=>STARS.filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('lab-blocks-best-'+s.id,0)||0;
+const STARS=[20,55,100],starsFor=(sc,s)=>STARS.filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('htb-best2-'+s.id,0)||0;
 let curSong=null,prevBest=0,ghost=null,line=[],results=[],starN=0,twists=[],tw=null,spotC=2;
-// twists: 16 bars each, after a drop and then every 24 bars, never in a quiet part
-function planTwists(){twists=[];const starts=[T0,...SECS.map(x=>x.drop)].sort((a,b)=>a-b);let k=0;starts.forEach((a,i)=>{const nq=SECS.find(x=>x.a>a+.5),end=Math.min(nq?nq.a:1e9,SONG.dur-4*BAR);for(let t=a+(i?0:24*BAR)+BAR*(i?2:0);t+8*BAR<=end;t+=24*BAR)twists.push({a:t,b:Math.min(end,t+16*BAR),k:['bomb','spot','third'][k++%3]})})}
+// twists: 16 bars each, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song
+function planTwists(){twists=[];const starts=[T0,...SECS.map(x=>x.drop)].sort((a,b)=>a-b);let k=0;starts.forEach((a,i)=>{const nq=SECS.find(x=>x.a>a+.5),end=Math.min(nq?nq.a:1e9,SONG.dur-8*BAR);for(let t=a+(i?4:24)*BAR;t+6*BAR<=end;t+=24*BAR)twists.push({a:t,b:Math.min(end,t+16*BAR),k:['bomb','spot','third'][k++%3]})})}
 const TWN={bomb:['BOMBS','BOMBS BLOW TWO BEATS AFTER THEY LAND'],spot:['SPOTLIGHT','CLEAR SQUARES IN THE LIGHT FOR ×3'],third:['THIRD COLOUR','A THIRD COLOUR JOINS IN']};
-function songBegin(){curSong=SONG;score=0;starN=0;prevBest=best=bestOf(SONG);ghost=store2.get('htb-blocks-line-'+SONG.id,null);line=[];endTwist();planTwists()}
-function saveLine(){if(score>0&&score>=best&&score>prevBest)store2.set('htb-blocks-line-'+curSong.id,line)}
+function songBegin(){curSong=SONG;score=0;streak=0;chain=0;bd=null;endFuse();starN=0;prevBest=best=bestOf(SONG);ghost=store2.get('htb-line2-'+SONG.id,null);line=[];endTwist();planTwists()}
+function saveLine(){if(score>0&&score>=best&&score>prevBest)store2.set('htb-line2-'+curSong.id,line)}
 function commit(){if(!curSong||line.length<4)return null;keep();saveLine();const x={s:curSong,score,stars:starsFor(score,curSong),isBest:score>prevBest};results.push(x);return x}
 function endTwist(){if(tw&&tw.k==='third'&&grid){ // the third colour melts into its neighbours
     grid.forEach((o,k)=>{if(o&&o.c===2){let v=0;for(const [x,y] of[[1,0],[-1,0],[0,1],[0,-1]]){const n=at(k%N+x,((k/N)|0)+y);if(n&&n.c<2)v+=n.c?1:-1}o.c=v>0?1:v<0?0:rnd();o.hot=1}});for(const b of[cur2,...queue])b.k.forEach(o=>{if(o.c===2)o.c=rnd()});scan()}
   if(grid)grid.forEach(o=>{if(o)o.bomb=false});tw=null}
 function explode(){const ks=new Set();grid.forEach((o,k)=>{if(o&&o.bomb&&(o.fuse=(o.fuse||0)+1)>=3){const c=k%N,r=(k/N)|0;for(let y=-1;y<2;y++)for(let x=-1;x<2;x++)if(at(c+x,r+y))ks.add((r+y)*N+c+x);const [px,py]=cellXY(c,r);rings2.push({x:px,y:py,life:1},{x:px,y:py,life:.8});numPop={x:px,y:py,n:0,txt:'BOOM',life:1};beamsL.push({x:(c-3.5)/3.5,c:o.c&1,k:1.4,life:1})}});
   if(!ks.size)return;score+=Math.round(6*ks.size*CLEAR[Math.min(CLEAR.length-1,streak)]);wipe(ks);shake=Math.max(shake,.45);pulse[1]=1;hits.push({t:gt(),c:1,k:1.6});if(!grid.some(o=>o&&o.lit)){grid.lit=0;grid.bonus=0}settle();keep()}
+// ---- breakdowns come in rounds of 8 bars: build enough squares before a round ends and the drop gets stronger
+let bd=null,fuse=null,chain=0,beatPop=null,blastT=-99,blastK=0,dropHits=0,dropAll=0,growG=0;
+function planRounds(s,t){const bars=(s.drop-s.a)/BAR,n=Math.max(1,Math.round(bars/8)),len=(bars>=6?2:1)*BAR,R=[];let a=s.a;for(let j=n-1;j>=0;j--){const b=j?s.drop-8*BAR*j:s.drop-len;R.push({b,need:Math.max(2,Math.round((b-a)/BAR*NEED)),res:0});a=b}
+  let k=0;while(k<n&&t>=R[k].b)R[k++].res=-1;return {s,R,k,len,base:k||t>s.a+BAR?store+sq.length:0,hits:0}}
+const NEED=1,built=()=>store+sq.length,power=()=>1+.25*Math.min(4,bd?bd.hits:0);
+function rounds(t,q){if(!bd||bd.s!==q)bd=planRounds(q,t);
+  while(bd.k<bd.R.length){const R=bd.R[bd.k];if(!R.res&&built()-bd.base>=R.need){R.res=1;bd.hits++;score+=50+10*R.need;keep();show('DROP ×'+power(),'#ffe9a8',1300);pulse=[1,1,1];laserBoost=Math.max(laserBoost,.5);hits.push({t,c:1,k:1.6});const y=BY+S*M*.6;rings2.push({x:VW/2,y,life:1},{x:VW/2,y,life:.75})}
+    if(t<R.b)break;if(!R.res)R.res=-1;bd.k++;bd.base=built()}
+  if(!fuse&&t>=q.drop-bd.len&&t<q.drop){fuse={s:q,keep:cur2,t0:t,hit:null,wait:false,at:0,no:0};cur2={k:[0,1,1,0].map(c=>({c,hot:0})),c:3,r:0,y:0,x:3,wait:0};show('FLICK ON THE DROP','#ffffff',(q.drop-t)*1000-250)}}
+// ---- the drop is yours: flick the glowing block down as it lands
+const DROP_OK=.26,DROP_TOP=.11,DROP_WAIT=.42; // seconds either side; a flick takes about .05 s to be seen as one
+function endFuse(){if(!fuse)return;const b=fuse.keep;fuse=null;b.r=b.y=-2;b.c=Math.min(6,b.c);b.wait=0;cur2=b;fallAcc=0}
+function fireFuse(){if(fuse.hit!==null)return;const t=gt(),e=t-fuse.s.drop-.05;if(e<-.4){fuse.no=1;return} // far too early: nothing is lost
+  fuse.e=e;fuse.at=t;fuse.hit=Math.abs(e)<=DROP_TOP?2:Math.abs(e)<=DROP_OK?1:0;if(fuse.wait)detonate(fuse.s)}
 let jets2=[],hits=[],lastPh=null,grid,cur2,queue,mark,sq,lastE8,lastB,fallAcc,streak,score,best=0,bestSweep,bestDrop,bestStreak,landed,cleared,swept,sweepN,store,sinkY,drops,bits=[],rings2=[],pulse=[0,0,0],fire=0,fireN=0,fireK=1,shake=0,wasQuiet=false,sinceSpark,numPop=null,slam=0,boom=0,beatHit=0,fallN,beamsL=[];
 const at=(c,r)=>r>=0&&r<M&&c>=0&&c<N?grid[r*N+c]:null;
 const calm=t=>{const s=quietPart(t);return s&&s.kind!=='intro'?s:null};
@@ -30,10 +44,10 @@ function newBlock(){let k;do k=[rnd(),rnd(),rnd(),rnd()];while(Math.random()<.35
 // cells of a block: 0 top left, 1 top right, 2 bottom left, 3 bottom right
 const clash=(c,r)=>{for(let i=0;i<4;i++){const x=c+(i&1),y=r+(i>>1);if(x<0||x>=N||y>=M||at(x,y))return true}return false};
 function next(){cur2=queue.shift();queue.push(newBlock());fallAcc=0}
-LAB.reset=()=>{jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
+LAB.reset=()=>{fuse=bd=null;chain=0;beatPop=null;blastT=-99;dropHits=dropAll=0;growG=0;jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
   songBegin()};
 LAB.reset();
-const keep=()=>{if(score>best){best=score;try{localStorage.setItem('lab-blocks-best-'+SONG.id,best)}catch(e){}}};
+const keep=()=>{if(score>best){best=score;try{localStorage.setItem('htb-best2-'+SONG.id,best)}catch(e){}}};
 // every single-colour 2x2 is marked; a spark inside one also marks all its colour that touches it
 function scan(){sq=[];const m=new Set();for(let r=0;r<M-1;r++)for(let c=0;c<N-1;c++){const a=at(c,r);if(!a)continue;const b=at(c+1,r),d=at(c,r+1),e=at(c+1,r+1);if(b&&d&&e&&a.c===b.c&&a.c===d.c&&a.c===e.c){sq.push([c,r]);for(const k of[r*N+c,r*N+c+1,(r+1)*N+c,(r+1)*N+c+1])m.add(k)}}
   for(const k of[...m])if(grid[k].spark){const st=[k],col=grid[k].c,seen=new Set();while(st.length){const q=st.pop();if(seen.has(q))continue;seen.add(q);m.add(q);const c=q%N,r=(q/N)|0;for(const [x,y] of[[c+1,r],[c-1,r],[c,r+1],[c,r-1]]){const n=at(x,y);if(n&&n.c===col)st.push(y*N+x)}}}
@@ -53,17 +67,22 @@ function lock(hard){const b=cur2;let over2=false;b.k.forEach((o,i)=>{const x=b.c
   settle();if(b.up)for(const [x,o] of b.up){let y=-1;while(y+1<M&&!at(x,y+1))y++;if(y>=0){grid[y*N+x]=o}else over2=true}
   if(b.up)settle();landed++;pulse[2]=Math.max(pulse[2],hard?1:.6);slam=Math.max(slam,hard?1:.4);const [x,y]=cellXY(b.c+.5,b.r+1.5);rings2.push({x,y,life:1});hits.push({t:gt(),c:b.k[0].c,k:hard?1:.45});
   if(calm(gt())){let g=0;while((top()<5||over2)&&g++<3){sink();over2=false}}else if(over2||top()<1)overflow();next()}
-function move(d){const b=cur2;if(!clash(b.c+d,b.r)){b.c+=d;b.wait=Math.max(0,b.wait-1);return true}return false}
-function turn(){const k=cur2.k;cur2.k=[k[2],k[0],k[3],k[1]];cur2.spin=1;cur2.wait=Math.max(0,cur2.wait-1)}
+function move(d){if(fuse)return false;const b=cur2;if(!clash(b.c+d,b.r)){b.c+=d;b.wait=Math.max(0,b.wait-1);return true}return false}
+function turn(){if(fuse)return;const k=cur2.k;cur2.k=[k[2],k[0],k[3],k[1]];cur2.spin=1;cur2.wait=Math.max(0,cur2.wait-1)}
 function fallTo(){let r=cur2.r;while(!clash(cur2.c,r+1))r++;return r}
-// dropped right on the kick: a harder slam and a few points
-function onBeat(){const b=beatAt(gt());if(calm(gt())||Math.abs(b-Math.round(b))*SPB>.075)return;score+=10+5*streak;pulse[2]=1.3;shake=Math.max(shake,.25);beatHit=1;const [x,y]=cellXY(cur2.c+.5,cur2.r+.5);for(let i=0;i<16;i++){const a=i/16*6.28;bits.push({x,y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,c:i&1,life:.7})}}
-function hard(){const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;i<r;i+=2){const [,y]=cellXY(0,i+1);bits.push({x,y,vx:0,vy:0,c:cur2.k[0].c,life:.5,trail:true})}cur2.r=r;onBeat();lock(true)}
+// dropped right on the kick: a harder slam, and a chain that pays more the longer it holds
+function onBeat(){const b=beatAt(gt());if(calm(gt()))return;if(Math.abs(b-Math.round(b))*SPB>.075){chain=0;return}chain++;score+=10+5*Math.min(5,chain-1);pulse[2]=1.3;shake=Math.max(shake,.25);beatHit=1;const [x,y]=cellXY(cur2.c+.5,cur2.r+.5);beatPop={x,y,life:1,txt:'ON BEAT'+(chain>1?' ×'+chain:'')};for(let i=0;i<16;i++){const a=i/16*6.28;bits.push({x,y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,c:i&1,life:.7})}}
+function hard(){if(fuse){fireFuse();return}const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;i<r;i+=2){const [,y]=cellXY(0,i+1);bits.push({x,y,vx:0,vy:0,c:cur2.k[0].c,life:.5,trail:true})}cur2.r=r;onBeat();lock(true)}
 // one step down per tick, on the eighth notes of the song
-function step(){const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
+function step(){if(fuse)return;const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
 const rate=t=>calm(t)?.25:.5+.35*Math.min(1,t/DUR)+(sinceDropF(t)<8*BAR?.2:0);
-LAB.drop=s=>{if(s.kind==='intro'&&!mark.size)return;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=CLEAR[Math.min(CLEAR.length-1,streak)];jets2=[];cannons(s.drop,2);hits.push({t:s.drop,c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=CALM?.35:1;const pts=Math.round(15*n*(1+Math.min(n,40)/40)*m);score+=pts;cleared+=n;drops.push(n);bestDrop=Math.max(bestDrop,n);wipe(mark);for(let i=0;i<110;i++)bits.push({x:VW*Math.random(),y:VH*(.55+.4*Math.random()),vx:(Math.random()-.5)*420,vy:-350-Math.random()*650,c:i&1,life:1.6,conf:Math.random()*6});store=0;pulse=[1,1,1];shake=Math.min(1,.3+n/30);if(n)streak++;settle();keep();
-  show(n?n+' SQUARES · +'+pts:'THE DROP','#ffffff',2200)};
+LAB.drop=s=>{if((s.kind==='intro'&&!mark.size)||gt()-s.drop>3)return;if(fuse&&fuse.s===s&&fuse.hit===null){fuse.wait=true;return}detonate(s)};
+function detonate(s){const f=fuse&&fuse.s===s?fuse:null,ql=f?f.hit||0:0,pw=bd&&bd.s===s?power():1,g=bd&&bd.s===s?bd.hits/bd.R.length:0;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=CLEAR[Math.min(CLEAR.length-1,streak)];
+  jets2=[];cannons(gt(),2);hits.push({t:gt(),c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=CALM?.35:1;blastT=gt();blastK=.45+.25*g+.15*ql;throwCubes(blastK);
+  const pts=Math.round(15*n*(1+Math.min(n,40)/40)*m*pw*[1,1.25,1.5][ql]);score+=pts;cleared+=n;drops.push(n);bestDrop=Math.max(bestDrop,n);if(f){dropAll++;if(ql)dropHits++}
+  wipe(ql===2?new Set(grid.map((o,k)=>o?k:-1).filter(k=>k>=0)):mark); // a perfect one takes the whole board with it
+  for(let i=0;i<110;i++)bits.push({x:VW*Math.random(),y:VH*(.55+.4*Math.random()),vx:(Math.random()-.5)*420,vy:-350-Math.random()*650,c:i&1,life:1.6,conf:Math.random()*6});store=0;pulse=[1,1,1];shake=Math.min(1,.3+n/30+.2*ql);if(n)streak++;settle();keep();
+  show((ql===2?'PERFECT DROP · ':ql?'GOOD DROP · ':f&&f.hit===0?(f.e<0?'TOO EARLY · ':'TOO LATE · '):'')+(n?(ql?'':n+' SQUARES · ')+'+'+pts:ql?'':'THE DROP'),ql===2?'#ffe9a8':'#ffffff',1500);endFuse()}
 // ================= the show: everything in the room that moves with the song =================
 // neon frames fly at you and pass on the beat, one shape per room
 const PI=Math.PI,hash=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
@@ -122,16 +141,26 @@ function danceCrowd(t,wi,q){const go=D(Math.max(0,t)),C1=ROOMS[wi].crowd;danceMa
   for(const o of dancers)o.instanceMatrix.needsUpdate=true}
 // CO2 cannons: white plumes blasted up from both sides of the track
 const CP=26,CJ=8,co2=lights(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{uTop:{value:99},tN:{value:CLOUD.value||CLOUD},uTint:{value:new THREE.Color(1,1,1)}},
-  vertexShader:'varying vec2 vU;varying vec3 vC;varying float vY;void main(){vU=uv;vC=instanceColor;vec4 q=instanceMatrix*vec4(position,1.);vY=q.y;gl_Position=projectionMatrix*modelViewMatrix*q;}',
+  vertexShader:'varying vec2 vU;varying vec3 vC;varying float vY,vX;void main(){vU=uv;vC=instanceColor;vec4 q=instanceMatrix*vec4(position,1.);vY=q.y;gl_Position=projectionMatrix*modelViewMatrix*q;vX=gl_Position.x/gl_Position.w;}',
   // r = how thick, g = which puff, b = how fresh
-  fragmentShader:'uniform sampler2D tN;uniform vec3 uTint;uniform float uTop;varying vec2 vU;varying vec3 vC;varying float vY;void main(){vec2 p=vU*2.-1.;float r=length(p);if(r>1.||vC.r<.004)discard;float n=texture2D(tN,vU*.42+vec2(vC.g*7.3,vC.g*3.1)).g,m=texture2D(tN,vU*.9-vec2(vC.g*2.3,vC.b*.3)).g;float a=smoothstep(1.,.15,r+(n-.5)*1.1)*(.55+.9*m)*vC.r;float l=.5+.5*dot(normalize(vec3(p,.8)),normalize(vec3(-.3,.8,.5)));gl_FragColor=vec4(mix(uTint,vec3(1.),.45+.4*vC.b)*(.55+.75*l)*(.8+.7*vC.b),clamp(a,0.,1.)*smoothstep(uTop+2.2,uTop-1.5,vY+(n-.5)*3.)*smoothstep(-.2,.8,vY));}'}),CP*CJ);co2.renderOrder=5;
+  fragmentShader:'uniform sampler2D tN;uniform vec3 uTint;uniform float uTop;varying vec2 vU;varying vec3 vC;varying float vY,vX;void main(){vec2 p=vU*2.-1.;float r=length(p);if(r>1.||vC.r<.004)discard;float n=texture2D(tN,vU*.42+vec2(vC.g*7.3,vC.g*3.1)).g,m=texture2D(tN,vU*.9-vec2(vC.g*2.3,vC.b*.3)).g;float a=smoothstep(1.,.15,r+(n-.5)*1.1)*(.55+.9*m)*vC.r;float l=.5+.5*dot(normalize(vec3(p,.8)),normalize(vec3(-.3,.8,.5)));gl_FragColor=vec4(mix(uTint,vec3(1.),.1+.45*vC.b)*(.55+.75*l)*(.8+.7*vC.b),clamp(a,0.,1.)*smoothstep(uTop+2.2,uTop-1.5,vY+(n-.5)*3.)*smoothstep(-.2,.8,vY)*smoothstep(.35,.95,abs(vX)));}'}),CP*CJ);co2.renderOrder=5;
 // size 1 = a burst, 2 = the drop: four a side, one after another down the room
 function cannons(t,size){if(jets2.length&&t-jets2[jets2.length-1].t0<.4)return;for(let k=0;k<(size>1?4:2);k++)for(const s of[-1,1])jets2.push({t0:t+k*.07,x:s*(5.2+k*.5),z:-13-k*9,s,size,id:hash(k*3+s+t)});if(jets2.length>CJ)jets2.splice(0,jets2.length-CJ)}
-function co2Show(t,cols,kick,wi){const low=wi===2?.42:1;co2.material.uniforms.uTop.value=wi===2?6:99;jets2=jets2.filter(j=>t-j.t0<2.6&&t-j.t0>-1);co2.visible=jets2.length>0;if(!co2.visible)return;co2.material.uniforms.uTint.value.copy(cols[0]).lerp(cols[1],.3).lerp(WHITE,.35-.2*kick);
+function co2Show(t,cols,kick,wi){const low=wi===2?.42:1;co2.material.uniforms.uTop.value=wi===2?6:99;jets2=jets2.filter(j=>t-j.t0<2.6&&t-j.t0>-1);co2.visible=jets2.length>0;if(!co2.visible)return;co2.material.uniforms.uTint.value.copy(cols[0]).lerp(cols[1],.3).lerp(WHITE,.1);
   for(let j=0;j<CJ;j++){const J=jets2[j];for(let i=0;i<CP;i++){const n=j*CP+i,a=J?t-J.t0-i*.022*J.size:-1;if(a<=0||a>1.9){co2.setMatrixAt(n,HIDE);continue}
-    const e=1-Math.exp(-3.1*a),h=hash(i+J.id*9),h2=hash(i*3.7+J.id),v=(11+4*J.size)*(.72+.4*h),y=.3+v*e*low*(.55+.75*h2)-1.1*a*a*low,x=J.x-J.s*e*(1.1+1.6*h2)+(h-.5)*2.6*e,z=J.z+(h2-.5)*2.6*e,sz=.55+6.2*e*(.7+.5*h)*(.75+.25*J.size)*(.35+.65*low);
+    const e=1-Math.exp(-3.1*a),h=hash(i+J.id*9),h2=hash(i*3.7+J.id),v=(11+4*J.size)*(.72+.4*h),y=.3+v*e*low*(.55+.75*h2)-1.1*a*a*low,x=J.x+J.s*e*(.2+1.2*h2)+(h-.5)*2.6*e,z=J.z+(h2-.5)*2.6*e,sz=.55+6.2*e*(.7+.5*h)*(.75+.25*J.size)*(.35+.65*low);
     _lq.setFromAxisAngle(_zx,h*6+a*(h2-.5)*1.5);co2.setMatrixAt(n,_lm.compose(_lp.set(x,y,z),_lq,_ls.set(sz,sz*1.15,1)));co2.setColorAt(n,_lc.setRGB(.62*Math.exp(-a*1.5)*(1-a/1.9)*Math.min(1,a*30),h,Math.exp(-a*3)))}}
   co2.instanceMatrix.needsUpdate=co2.instanceColor.needsUpdate=true}
+// the stack bursts out into the room: cubes that fly on the beat for two bars, then fall
+const NCU=90,cubeG=(()=>{const g=new THREE.BoxGeometry(1,1,1),a=[];for(const v of[.45,.7,1.5,.25,1,.35])for(let i=0;i<4;i++)a.push(v,v,v);g.setAttribute('color',new THREE.Float32BufferAttribute(a,3));return g})(),cubes=lights(cubeG,new THREE.MeshBasicMaterial({fog:false,vertexColors:true}),NCU),cuB=[...Array(NCU)].map((_,i)=>{const d=8+hash(i*7.1)*22;return {x:(hash(i)*2-1)*.42*d,y:1+(.05+.62*hash(i*5.7))*d*.62,z:-d,s:(.35+.4*hash(i*3.9))*(.7+d*.03),r:hash(i*9.3)*6,x0:(hash(i*1.7)-.5)*4,y0:.5+hash(i*4.3)*5}});let cuN=0;
+const throwCubes=k=>{cuN=Math.round(NCU*Math.min(1,k))};
+function cubeShow(t,cols,kick){const a=(t-blastT)/BAR;cubes.visible=a>=0&&a<2.6&&cuN>0;if(!cubes.visible)return;const b=a*4,go2=(1-Math.exp(-1.1*a))*1.02+.05*Math.sin(Math.min(1,(b%1)*1.6)*PI),dn=Math.max(0,a-1.3),out=Math.min(1,Math.max(0,(2.6-a)/.7));cubes.count=cuN;
+  for(let i=0;i<cuN;i++){const c=cuB[i];cubes.setMatrixAt(i,_lm.compose(_lp.set(c.x0+(c.x-c.x0)*go2,Math.max(.2,c.y0+(c.y-c.y0)*go2-dn*dn*9),-6+(c.z+6)*go2),_lq.setFromAxisAngle(_ld.set(Math.sin(i),Math.cos(i),.4).normalize(),c.r+a*(2+i%3)),_ls.setScalar(c.s*out*(1+.35*kick))));cubes.setColorAt(i,_lc.copy(cols[i&1]).multiplyScalar(.75+(CALM?.25:.9)*kick))}
+  cubes.instanceMatrix.needsUpdate=cubes.instanceColor.needsUpdate=true}
+const NPH=150,phones=lights(new THREE.PlaneGeometry(1,1),addM({map:glowTex}),NPH),phB=[...Array(NPH)].map((_,i)=>[(i&1?1:-1)*(4+hash(i*1.3)*8),2.1+hash(i*2.9)*1.1,-8-hash(i*4.7)*52,hash(i*6.1)]);let phK=0;
+function phoneShow(t,q,dF){phK+=((q?.12+.88*growG:0)-phK)*Math.min(1,dF*(q?1.2:6));phones.visible=phK>.02;if(!phones.visible)return;const n=phones.count=Math.ceil(NPH*phK),sw=beatAt(t)*PI/4;
+  for(let i=0;i<n;i++){const [x,y,z,h]=phB[i];phones.setMatrixAt(i,_lm.compose(_lp.set(x+Math.sin(sw+z*.06)*.45,y+Math.abs(Math.cos(sw+z*.06))*.2,z),_li,_ls.setScalar(.75+.5*h)));phones.setColorAt(i,_lc.setRGB(1,.93,.8).multiplyScalar((.7+.7*h)*Math.min(1,phK*NPH-i)))}
+  phones.instanceMatrix.needsUpdate=phones.instanceColor.needsUpdate=true}
 // laser sheets: flat fans of light that ripple through the smoke over your head
 const sheets=[-1,1].map(s=>{const g=new THREE.PlaneGeometry(90,90).rotateX(-PI/2).translate(0,0,45),m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{tN:{value:CLOUD.value||CLOUD},uC:{value:new THREE.Color()},uT:{value:0},uW:{value:.6},uK:{value:0}},
   vertexShader:'varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -251,17 +280,17 @@ cv.addEventListener('pointermove',e=>{const tc=fingers.get(e.pointerId);if(!tc||
   const down=y-tc.y,side=x-tc.x;if(!tc.used&&down>S*.7&&down>Math.abs(side)*1.4&&tc.vy>.55){tc.moved=true;hard();tc.b=cur2;tc.used=true;tc.y=y;tc.x=x;return}
   if(tc.used&&tc.vy<.15){tc.used=false;tc.y=y}
   if(Math.abs(side)>q){tc.moved=true;const d=Math.sign(side);tc.x+=d*q;if(!move(d))tc.x=x;tc.y=y}
-  else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!clash(cur2.c,cur2.r+1))cur2.r++}});
+  else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!fuse&&!clash(cur2.c,cur2.r+1))cur2.r++}});
 const lift=e=>{const p=fingers.get(e.pointerId);if(!p)return;fingers.delete(e.pointerId);if(e.type==='pointerup'&&!over&&playing&&!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<14&&now()-p.t0<350)turn()};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventListener('blur',()=>fingers.clear());
 addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowUp:turn,ArrowDown:hard}[e.key];if(f){e.preventDefault();f()}});
 // ---- the room follows the board
 LAB.k=(l,kick)=>(CALM?.4:1)*Math.min(1.7,kick*(.95+.09*Math.min(5,streak)+.35*fire)+.6*pulse[l]);
-LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(landed<3)return 'SLIDE · TAP TO TURN · FLICK TO DROP';if(calm(t))return store||sq.length?'STACK IT UP FOR THE DROP':'NO SWEEP NOW · STACK UP SQUARES';if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
+LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(fuse)return fuse.hit===null?'FLICK DOWN AS THE RING CLOSES':'';if(landed<3)return 'SLIDE · TAP TO TURN · FLICK TO DROP';if(calm(t)&&bd&&bd.k<bd.R.length){const R=bd.R[bd.k],n=bd.R.length>1?`ROUND ${bd.k+1} OF ${bd.R.length} · `:'';return R.res>0?n+'DONE · KEEP STACKING':n+`BUILD ${Math.max(1,R.need-(built()-bd.base))} MORE SQUARES`}if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
 LAB.end=()=>{commit();const l=results,x=l[l.length-1];if(!x){endCard('SET OVER','');return}
   const row=y=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:5px 0"><span style="text-align:left">${y.s.title}</span><b style="color:#ffe08a;white-space:nowrap">${starRow(y.stars)}</b></div>`;
-  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
+  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares${dropAll?` · Drops on time: ${dropHits} of ${dropAll}`:''}<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&curSong&&!over)saveLine()});
 const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Calm lights: <b>${CALM?'on':'off'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
 // the song list: pick one and the music carries on from there
@@ -273,7 +302,7 @@ $('again').onclick=()=>{if(SETMODE&&setPlayed>1)location.reload();else{results=[
 $('panel').querySelector('.row:last-of-type').prepend(calmBtn());
 // the two kinds of block must never look alike: if the room's own colour drifts to the accent, use its opposite
 const HARD=[0xff8436,0xff4ae0,0xff3a24,0xff3a2a,0x7a4cff].map(c=>new THREE.Color(c)),_h1={},_h2={},_h3={},THIRD=[0xffd21a,0x14f0a0,0xff3ad0,0x9a4cff,0x20c8ff].map(c=>new THREE.Color(c));
-const ICE=new THREE.Color(0x2ad4ff),AMBER=new THREE.Color(0xff9a24),BACK=[.44,.44,.6,.42,.46]; // BACK: how dark the glass behind the blocks is, per room
+const SUN=new THREE.Color(0xff7a18),ICE=new THREE.Color(0x2ad4ff),AMBER=new THREE.Color(0xff9a24),BACK=[.44,.44,.6,.42,.46]; // BACK: how dark the glass behind the blocks is, per room
 const COL=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=(w===2?ICE:ACCENT[w]).clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));
   // the third colour: whichever candidate is furthest from both
   a.getHSL(_h1);const gap=(x,y)=>{const e=Math.abs(x-y);return Math.min(e,1-e)};let bc=null,bg=-1;for(const c of THIRD){c.getHSL(_h3);const v=Math.min(gap(_h3.h,_h1.h),gap(_h3.h,_h2.h));if(v>bg){bg=v;bc=c}}return [a,b,bc.clone()]};
@@ -343,18 +372,22 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   if(playing&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
     if(q&&!wasQuiet){flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0}wasQuiet=!!q;
     const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);cannons(t,1);queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]])x.k[0].c=x.k[1].c=2;if(w.k==='bomb')queue[1].k[1].bomb=true}}
+    if(q)rounds(t,q);if(fuse&&(t<fuse.s.a||t>fuse.s.drop+DROP_WAIT)){if(fuse.wait)detonate(fuse.s);else endFuse()}
     if(tw&&tw.k==='spot')spotC=[1,4,0,5,2][Math.floor((t-tw.a)/(4*BAR))%5];
     const li=Math.floor(t/2);while(line.length<=li)line.push(score);const sn=starsFor(score,SONG);if(sn>starN){starN=sn;show(starRow(sn),'#ffe9a8',1500);cannons(t,1)}
     const b=Math.floor(bt);if(b!==lastB){lastB=b;explode();if(!q&&t>T0){const c=((b%N)+N)%N;if(c===0)endSweep();
       let any=false;for(let r=0;r<M;r++)if(mark.has(r*N+c))any=true;if(!any)flush();else{for(let r=0;r<M;r++)if(mark.has(r*N+c)){const o=grid[r*N+c];o.lit=true;o.hot=1}const ns=sq.filter(s=>s[0]===c).length;grid.lit=(grid.lit||0)+ns;if(tw&&tw.k==='spot'&&c>=spotC&&c<spotC+3)grid.bonus=(grid.bonus||0)+2*ns;pulse[0]=Math.max(pulse[0],.8)}}}}
   const ph=bt-Math.floor(bt),sx=((bt%N)+N)%N;for(let l=0;l<3;l++)pulse[l]*=Math.pow(.02,dF);fire=Math.max(0,fire-dF/(8*BAR));shake*=Math.pow(.01,dF);boom=Math.max(0,boom-dF*.9);slam*=Math.pow(.0005,dF);sinkY*=Math.pow(.005,dF);
-  const s0=q,rcols=wi===2?[cols[0],AMBER,cols[2]]:cols,ten=(s0?Math.max(0,1-(s0.drop-t)/(4*BAR)):0)*(CALM?.4:1),hush=!CALM&&s0&&s0.drop-t<SPB/2?1:0,on=playing&&t>T0,kk=on&&!q?kick:0,hat=(on&&!q&&hatsOn(t)?Math.exp(-((ph+.5)%1)*7):0)*(CALM?.35:1),zone=fire>0?1:0;beatHit=Math.max(0,beatHit-dF*3);
-  const heat=q?Math.min(1,(store+sq.length)/30):Math.min(1,streak/5);LAB.hold+=((q?heat:0)-LAB.hold)*Math.min(1,dF*2);
+  const s0=q,rcols=wi===2?[cols[0],AMBER,cols[2]]:cols,ten=(s0?Math.max(0,1-(s0.drop-t)/(4*BAR)):0)*(CALM?.4:1),hush=!CALM&&!fuse&&s0&&s0.drop-t<SPB/2?1:0,on=playing&&t>T0,kk=on&&!q?kick:0,hat=(on&&!q&&hatsOn(t)?Math.exp(-((ph+.5)%1)*7):0)*(CALM?.35:1),zone=fire>0?1:0;beatHit=Math.max(0,beatHit-dF*3);
+  const bl=Math.max(0,1-Math.max(0,t-blastT)/(2*BAR))*(t>=blastT?1:0),gR=q&&bd?bd.R[Math.min(bd.k,bd.R.length-1)]:null;growG+=((gR?Math.min(1,(bd.hits+(gR.res===0&&!fuse?.6*Math.min(1,(built()-bd.base)/gR.need):0))/bd.R.length):0)-growG)*Math.min(1,dF*2.5);
+  const heat=q?growG:Math.min(1,streak/5);LAB.hold+=((q?heat:0)-LAB.hold)*Math.min(1,dF*2);
   LAB.energy=Math.min(1.4,(q?.5:1)+.3*heat+.4*fire);LAB.bob=q?.3:.8+.35*heat+.3*fire;LAB.party=!q&&streak>=4;if(LAB.party)laserBoost=Math.max(laserBoost,.35);
   // ---- in the room
   lightsStart(wi);beamsL=beamsL.filter(b=>(b.life-=dF*1.1)>0);for(const b of beamsL)for(const a of[-.22,0,.22])beam(b.x*13,-1,-46,b.x*.35+a,1,.3,70,2.4,rcols[b.c],b.life*b.life*b.k*2.4);
   if(fire>0)for(let i=0;i<fireN;i++){const a=((i*.618)%1-.5)*2.5+Math.sin(t*.25+i)*.1;beam(Math.sin(a)*4,2,-62,Math.sin(a),Math.cos(a)*.9,.55,90,4.2,cols[i%2],(.25+.75*kick)*Math.min(1,fire*3)*fireK*3)}
-  if(q)glowAt(0,3,-46,14+30*heat,cols[1],.25*heat+.2*heat*kick);theShow(t,dF,wi,q,kk,hat,rcols,ten);lightsEnd();
+  if(q)glowAt(0,5,-46,12+46*heat,wi===0||wi===3?SUN:cols[1],.1+.26*heat+.12*heat*kick);if(ST.ball)ST.ball.scale.setScalar(1+.45*growG);if(fuse)comp.exposure*=1-.4*Math.min(1,(t-fuse.t0)/BAR)*(fuse.wait?0:1);
+  comp.mist*=1-.8*Math.min(1,bl*2);
+  if(bl>0){const k=bl*blastK*(CALM?.35:1);for(let i=0;i<3;i++)ringAt(0,.4+i*3,-28,8+(((bt%1)+1)%1)*70,rcols[(Math.floor(bt)+i)&1],k*(1-(((bt%1)+1)%1))*.8);glowAt(0,6,-44,40+34*kick,rcols[Math.floor(bt)&1],k*(.2+.5*kick));comp.exposure*=1+(CALM?.03:.1)*bl*blastK}cubeShow(t,cols,kick);phoneShow(t,q,dF);theShow(t,dF,wi,q,kk,hat,rcols,ten);lightsEnd();
   // ---- the board
   cx.clearRect(0,0,VW,innerHeight);
   // the edges of the screen breathe with the kick
@@ -362,7 +395,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   const jit=14*shake+5*ten*ten,jj=kk*(1+.5*zone)+beatHit*.5,bm=.05*Math.max(0,boom-.6);Object.assign(TR,{on:true,ox:(Math.random()-.5)*jit,oy:slam*S*.12+(Math.random()-.5)*jit,mx:BX+S*4,my:BY+S*M,sx:1+.012*jj+bm,sy:1+.026*jj+bm});
   tx.clearRect(0,0,VW,innerHeight);cx.save();useTR(cx);tx.save();useTR(tx);
   cx.globalAlpha=1-.75*hush;
-  cx.fillStyle=`rgba(4,3,7,${(BACK[wi]||.44)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(cols[1],Math.min(1,.4+.6*kk+.5*ten));cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
+  cx.fillStyle=`rgba(4,3,7,${(BACK[wi]||.44)*(1-.6*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(cols[1],Math.min(1,.4+.6*kk+.5*ten));cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
   cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=1;cx.beginPath();for(let c=1;c<N;c++){cx.moveTo(BX+c*S,BY);cx.lineTo(BX+c*S,BY+S*M)}cx.stroke();
   // a meter behind the stack, one bar per column, driven by the beat and the song's loudness
   if(on&&!q)for(let c=0;c<N;c++){const e=Math.min(1,eAt(t)),h=S*M*(.1+.5*e*kk*(.55+.45*Math.sin(c*1.9+Math.floor(bt)*2.3))+.22*hat*(c&1)),g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M-h);g.addColorStop(0,css(rcols[c&1],.3));g.addColorStop(1,css(rcols[c&1],.03));cx.fillStyle=g;cx.fillRect(BX+c*S+2,BY+S*M-h,S-4,h)}
@@ -386,7 +419,11 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   // the drop: a wall of light runs up the board
   if(boom>0&&!CALM){const f=(1-boom)*2.2;for(let r=0;r<M;r++)for(let c=0;c<N;c++){if(at(c,r))continue;const d=(M-1-r)*.05+Math.abs(c-3.5)*.04,k=f>d?Math.exp(-(f-d)*4):0;if(k>.04){const [x,y]=cellXY(c,r);tile(x,y,S,{c:(r+c)&1},cols,1,k)}}}
   // where it will land, each half on its own column
-  const b=cur2;if(!over){for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
+  const b=cur2;if(!over&&fuse){ // the block that sets off the drop, and a ring that closes on it as the drop comes
+    const F2=fuse,left2=F2.s.drop-t,f=F2.hit!==null?Math.min(1,(t-F2.at)/Math.max(.09,F2.s.drop-F2.at)):0;F2.no=Math.max(0,F2.no-dF*3);const y0=BY+S*1.5,[,yT]=cellXY(0,Math.min(M-1,top())),mx=BX+S*4+Math.sin(F2.no*25)*6*F2.no,my=y0+(yT-y0)*f*f,pop=Math.exp(-(((bt%1)+1)%1)*5),z=S*(1.12+.14*pop);
+    b.k.forEach((o,i)=>tile(mx+((i&1)-.5)*z,my+((i>>1)-.5)*z,z,o,cols,1.3,1,pop,0,0,0));cx.globalCompositeOperation='lighter';cx.globalAlpha=.4+.4*pop;cx.drawImage(glowOf('rgba(255,235,180,1)'),mx-S*3,my-S*3,S*6,S*6);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+    if(F2.hit===null){const rr=S*(1.75+3.2*Math.max(0,left2)/bd.len);tx.lineWidth=3;tx.strokeStyle='rgba(255,255,255,.45)';tx.beginPath();tx.arc(mx,my,S*1.75,0,7);tx.stroke();tx.lineWidth=5+3*pop;tx.strokeStyle=left2<=.1?'#fff':'#ffe08a';tx.beginPath();tx.arc(mx,my,rr,0,7);tx.stroke()}
+  }else if(!over){for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
     b.x+=(b.c-b.x)*Math.min(1,dF*32);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(.00002,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5);cx.save();cx.translate(mx,my);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
   cx.restore();
   // the sweep
@@ -395,12 +432,15 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   // ---- bits, rings, numbers
   tx.globalCompositeOperation='lighter';for(const p of bits){p.life-=dF*1.5;p.x+=p.vx*dF;p.y+=p.vy*dF;if(!p.trail)p.vy+=520*dF;const k=Math.max(0,p.life),z=p.trail?S*2.6:S*.75*Math.min(1,k);if(p.conf){tx.globalAlpha=Math.min(1,k);tx.fillStyle=css(cols[p.c]);tx.save();tx.translate(p.x,p.y);tx.rotate(p.conf+p.life*5);tx.fillRect(-6,-2.5*Math.cos(p.life*14+p.conf)-1,12,5*Math.abs(Math.cos(p.life*14+p.conf))+2);tx.restore();continue}if(!p.trail){if(p.a===undefined){p.a=Math.random()*6.28;p.w=(Math.random()-.5)*16;p.z=.12+Math.random()*.2}p.a+=p.w*dF;const z2=S*p.z*(.5+.5*Math.min(1,k*1.5)),f=Math.cos(p.a*1.7);tx.save();tx.translate(p.x,p.y);tx.rotate(p.a);tx.scale(1,.25+.75*Math.abs(f));tx.globalAlpha=Math.min(1,k*1.6);tx.fillStyle=css(f>.75?C.copy(cols[p.c]).lerp(WHITE,.8):cols[p.c]);tx.beginPath();tx.moveTo(z2,0);tx.lineTo(-z2*.6,z2*.75);tx.lineTo(-z2*.4,-z2*.8);tx.fill();tx.restore();if(p.z<.2)continue}tx.globalAlpha=Math.min(1,p.trail?k*.7:k*.35);tx.drawImage(glowOf(css(cols[p.c])),p.x-z/2,p.y-z/2,z,z)}bits=bits.filter(p=>p.life>0);
   for(const r of rings2){r.life-=dF*2.4;const k=Math.max(0,r.life);tx.globalAlpha=k*.6;tx.strokeStyle='#fff';tx.lineWidth=2;tx.beginPath();tx.ellipse(r.x,r.y,S*(1+1.6*(1-k)),S*.3*(1+(1-k)),0,0,7);tx.stroke()}rings2=rings2.filter(r=>r.life>0);tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
+  if(beatPop){beatPop.life-=dF*1.6;const k=beatPop.life;if(k<=0)beatPop=null;else{tx.globalAlpha=Math.min(1,k*2.5);tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*.46)}px system-ui`;tx.lineJoin='round';tx.lineWidth=5;tx.strokeStyle='rgba(4,3,7,.75)';tx.fillStyle='#ffe08a';const x=Math.max(BX+S*1.6,Math.min(BX+S*(N-1.6),beatPop.x)),y=beatPop.y-S*1.4-(1-k)*22;tx.strokeText(beatPop.txt,x,y);tx.fillText(beatPop.txt,x,y);tx.globalAlpha=1}}
   if(numPop){numPop.life-=dF*1.3;const k=numPop.life;if(k<=0)numPop=null;else{tx.globalAlpha=Math.min(1,k*2);tx.fillStyle='#fff';tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*(1+.35*Math.max(0,k-.7)*3))}px system-ui`;tx.lineJoin='round';tx.lineWidth=6;tx.strokeStyle='rgba(4,3,7,.7)';const say=(...a)=>{tx.strokeText(...a);tx.fillText(...a)};say(numPop.txt==='BOOM'?'BOOM':'+'+numPop.n+(numPop.txt?' '+numPop.txt:''),Math.max(BX+S,Math.min(BX+S*(N-1),numPop.x)),numPop.y-(1-k)*30);tx.globalAlpha=1}}
   tx.restore();cx.restore();TR.on=false;
   // ---- top line: next blocks, score, streak
   {const s=15;queue.slice(0,2).forEach((n,i)=>n.k.forEach((o,j)=>tile(20+i*44+(j&1)*s,16+(j>>1)*s,s,o,cols,.4,i?.55:1)));tx.fillStyle='#fff';tx.textBaseline='middle';tx.textAlign='right';tx.font='800 24px system-ui';tx.fillText(score,VW-12,20);
     {const x=Math.round(VW*.45);tx.textAlign='center';tx.font='700 15px system-ui';for(let i=0;i<3;i++){tx.fillStyle=i<starN?'#ffe08a':'rgba(255,255,255,.28)';tx.fillText('★',x+(i-1)*17,17)}const nx=STARS[starN],pv=starN?STARS[starN-1]:0;if(nx){const f=Math.min(1,Math.max(0,(score/SONG.dur-pv)/(nx-pv)));tx.fillStyle='rgba(255,255,255,.2)';tx.fillRect(x-25,27,50,3);tx.fillStyle='#ffe08a';tx.fillRect(x-25,27,50*f,3)}
-      if(ghost&&playing&&t>8){const g=ghost[Math.min(ghost.length-1,Math.floor(t/2))]||0,d=score-g;tx.font='800 12px system-ui';tx.fillStyle=d>=0?'#9dffb0':'#ffb0a0';tx.fillText((d>=0?'▲ ':'▼ ')+Math.abs(d),x,41)}tx.textAlign='right';tx.fillStyle='#fff'}if(q){const n=store+sq.length;if(n){tx.font=`900 ${Math.round(17+7*heat+2*kick)}px system-ui`;tx.fillStyle=css(cols[1]);tx.fillText('DROP '+n,VW-12,44)}}else if(streak){tx.font='800 14px system-ui';tx.fillStyle=css(cols[1]);tx.fillText('STREAK '+streak+' · ×'+CLEAR[Math.min(CLEAR.length-1,streak)],VW-12,40)}}
+      if(ghost&&playing&&t>8){const g=ghost[Math.min(ghost.length-1,Math.floor(t/2))]||0,d=score-g;tx.font='800 12px system-ui';tx.fillStyle=d>=0?'#9dffb0':'#ffb0a0';tx.fillText((d>=0?'▲ ':'▼ ')+Math.abs(d),x,41)}tx.textAlign='right';tx.fillStyle='#fff'}if(q&&bd){const pw=power();tx.font=`900 ${Math.round(16+3*heat+2*kick)}px system-ui`;tx.fillStyle='#ffe08a';tx.fillText('DROP ×'+pw,VW-12,44);
+      const n=bd.R.length,w=(S*N-(n-1)*4)/n;for(let i=0;i<n;i++){const R=bd.R[i],x=BX+i*(w+4),f=R.res>0?1:i===bd.k?Math.min(1,Math.max(0,(built()-bd.base)/R.need)):0;tx.fillStyle=R.res<0?'rgba(255,255,255,.1)':'rgba(255,255,255,.28)';tx.fillRect(x,BY-15,w,7);tx.fillStyle=R.res>0?'#ffe08a':css(cols[1]);tx.fillRect(x,BY-15,w*f,7)}}
+    else if(streak){tx.font='800 14px system-ui';tx.fillStyle=css(cols[1]);tx.fillText('STREAK '+streak+' · ×'+CLEAR[Math.min(CLEAR.length-1,streak)],VW-12,40)}}
   drawTiles(t,q?hb*.8:kk,ten,playing&&!q&&t>T0?(BX+sx*S-TR.mx)*TR.sx+TR.mx:-1e4,cols,hbP,amp);
 };
 // draw everything once, unseen, before play: the first time a phone meets an effect it stops to prepare it, and that must not happen on a drop
@@ -410,6 +450,6 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
 // how it runs on this phone, in the settings panel
 const speed=document.createElement('p');$('panel').appendChild(speed);setInterval(()=>{if($('panel').style.display!=='none')speed.textContent=PACE.n?`Speed: ${Math.round(1000/PACE.avg)} pictures a second · ${PACE.slow} hiccups in the last minute · detail level ${5-slowStep} of 5`:'Speed: play for a moment to measure it'},1000);
 if(NOSONG)showPicker();
-startCard(SONG.title,['Slide to move, tap to turn, flick down to drop.','Build 2×2 squares or bigger patches of <b>one colour</b>. The light sweeps across in time and clears them. The more it clears in one pass, the better.','In a breakdown the light stops. Stack up all you can: the drop sets everything off.','A ✦ takes every block of its colour that it touches. The music never stops.']);
+startCard(SONG.title,['Slide to move, tap to turn, flick down to drop.','Build 2×2 squares or bigger patches of <b>one colour</b>. The light sweeps across in time and clears them. The more it clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then <b>flick down right on the drop</b> to set it off.','Drop a block on the kick for <b>ON BEAT</b> points. A ✦ takes every block of its colour that it touches.']);
 $('labstart').querySelector('div').append(document.createElement('br'),calmBtn());
-window.__lab={get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
+window.__lab={get bd(){return bd},get fuse(){return fuse},get chain(){return chain},get hits2(){return [dropHits,dropAll]},get grow(){return growG},get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};

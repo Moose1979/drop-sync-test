@@ -4,12 +4,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v23 is the latest version, so the next is v24.** The root `index.html` forwards to the latest version: update it with each release.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v24 is the latest version, so the next is v25** (v23 was never published; its smoothness work is in v24). The root `index.html` forwards to the latest version: update it with each release.
 
 ## Workflow
 
 ```
-python build_lab.py 24                      # src/ + lab/ + data/ -> v24/index.html (also rebuilds lab/)
+python build_lab.py 25                      # src/ + lab/ + data/ -> v25/index.html (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -17,7 +17,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v23/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`.
+- To look at it by hand: `python -m http.server`, then open `/v24/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`.
 
 ## Files
 
@@ -47,13 +47,16 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 ## Falling blocks: how it works
 
 - The sweep crosses 8 columns in 8 beats and clears single-colour squares. In a breakdown it stops and the stack is stored for the drop.
-- **Twists** (`planTwists()`): 16 bars of bombs, spotlight (×3) or a third colour, after each drop and every 24 bars, never in a quiet part.
+- **Breakdown rounds** (`planRounds()`): 8 bars each, about one square a bar (`NEED`). Each round made adds ×0.25 to the drop, up to ×2, and brings up phone lights and the light on stage (`growG`). Missing one costs nothing.
+- **You set off the drop** (`fuse`): for the last two bars a glowing block waits; flick it down on the drop. Perfect (0.11 s) ×1.5 and clears the whole board, good (0.26 s) ×1.25, anything else fires the normal drop. Then two big bars (`blastT`): cubes fly into the room and the glass clears.
+- **ON BEAT** (`onBeat()`): a block flicked down within 0.075 s of the kick pays 10, rising to 35 with a chain.
+- **Twists** (`planTwists()`): 16 bars of bombs, spotlight (×3) or a third colour, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song.
 - **Stars:** points per second of song (`STARS`), so song length doesn't matter. The thresholds were set from bot scores, not from people.
-- **Race your best:** the score is stored every 2 seconds of the best run (`htb-blocks-line-<song>`) and compared live.
+- **Race your best:** the score is stored every 2 seconds of the best run (`htb-line2-<song>`) and compared live. Scores before v24 used other rules and are kept apart (`htb-best2-<song>`).
 - **Calm lights** (`CALM`): same show without flashing. Any new flashing effect must respect it.
 - **Readable first:** the glass behind the blocks is darker in busy rooms (`BACK`). In the red room the blocks are red and ice blue (never red and green) while the room stays red and amber (`rcols`). Messages (`show()`) are drawn behind the blocks and never cover the top line.
 - **Smoothness:** v22 stuttered on a real iPhone. Everything is drawn once, unseen, at the end of `blocks.js`, because a phone stops to prepare an effect the first time it meets it. Add new effects before that point, or they will freeze the game mid-song. The falling-block build has no multisampling or motion blur, and its own detail steps (`LIGHTER` in `build_lab.py`), kept for three days on the phone. The settings panel shows the speed, hiccups and detail level.
-- **Songs run on:** the stack and streak carry over; score, stars and twists start again.
+- **Songs run on:** the stack carries over; streak, score, stars and twists start again, so every song's best is earned the same way.
 - **Touch:** each finger is followed on its own (`fingers`). Never let one finger's state block another: phones sometimes don't report a lift, and that once left players only able to rotate.
 
 ## The engine: how it works
@@ -99,4 +102,5 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Check on a real iPhone: frame rate in the club rooms, and whether the next song starts by itself in set mode (a "Drop it" button appears if it doesn't).
 - The Rapture's sync is the least certain.
 - Club rooms are straight while the track curves.
-- Ideas not started: stars per song, best-score ghost, daily set, Space Miami room (on hold; it needs a visible ceiling, not sky).
+- Agreed next (v25): a streak that keeps growing in levels, each lighting up more of the room. Later: bombs you must clear in time, colour changes in The Rapture. Not wanted now: short challenges every 8 bars (too much to read).
+- Ideas not started: daily set, Space Miami room (on hold; it needs a visible ceiling, not sky).
