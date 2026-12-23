@@ -40,7 +40,18 @@ PATCHES = [
 # falling blocks opens on its own song list
 PICKER = ("if(!SONG){SONG=SONGS[0];showPicker()}", "const NOSONG=!SONG;if(!SONG)SONG=SONGS[0];")
 # the room sits behind dark glass and a wall of blocks: a tenth less detail each way, a fifth fewer pixels to draw
-LIGHTER = ("const DPR=Math.min(2,devicePixelRatio||1)*0.8;", "const DPR=Math.min(2,devicePixelRatio||1)*0.72;")
+LIGHTER = [("const DPR=Math.min(2,devicePixelRatio||1)*0.8;", "const DPR=Math.min(2,devicePixelRatio||1)*0.72;"),
+    # smoothing over time already cleans the edges, and nothing here needs motion blur
+    ("main=rt({depthBuffer:true,samples:4})", "main=rt({depthBuffer:true})"), ("Q={ao:1,blur:1,taa:1}", "Q={ao:1,blur:0,taa:1}"),
+    # if the phone can't keep up: occlusion, then resolution in three steps. The level is kept for three days, so the next song starts smooth
+    ("const avg=slowT/slowN;slowN=slowT=0;if(avg<21||slowStep>3)return;lowerQuality()}",
+     "const avg=slowT/slowN;slowN=slowT=0;PACE.avg=PACE.n?PACE.avg*.7+avg*.3:avg;PACE.n++;if(avg<19||slowStep>3)return;lowerQuality();try{localStorage.setItem('htb-detail',JSON.stringify([slowStep,Date.now()]))}catch(e){}}"),
+    ("comp.dt=ms;if(document.hidden||!playing||ms>200)return;", "comp.dt=ms;if(!document.hidden&&playing&&ms>34&&ms<3000){const q=now();PACE.at=PACE.at.filter(x=>x>q-6e4);PACE.at.push(q);PACE.slow=PACE.at.length}if(document.hidden||!playing||ms>200)return;"),
+    ("let slowN=0,slowT=0,slowStep=0;", "const PACE={n:0,avg:0,slow:0,at:[]};let slowN=0,slowT=0,slowStep=0;"),
+    ("slowStep++;if(slowStep===2){comp.main.samples=0;comp.main.dispose()}else if(slowStep===3){comp.Q.ao=comp.Q.blur=0}else renderer.setPixelRatio(DPR*(slowStep===1?0.84:0.66));",
+     "slowStep++;comp.Q.ao=0;renderer.setPixelRatio(DPR*[1,1,.84,.68,.54][slowStep]);"),
+    ("addEventListener('resize',()=>{cam.aspect", "try{const [s,at]=JSON.parse(localStorage.getItem('htb-detail')||'[0,0]');if(Date.now()-at<2592e5)for(let i=0;i<Math.min(4,s);i++)lowerQuality()}catch(e){}\naddEventListener('resize',()=>{cam.aspect"),
+]
 CSS = """
 #hud,#hype,#judge,#hint,#count,#hl,#ln,#lp,#lnv{display:none!important}
 #msg{top:calc(env(safe-area-inset-top) + 10px);font-size:clamp(20px,6.4vw,34px);z-index:3}
@@ -60,7 +71,7 @@ def swap(js, a, b):
 
 def build(name, title, to=None):
     js = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").glob("*.js")))
-    for a, b in ([PICKER, LIGHTER] + PATCHES[1:] if name == "blocks" else PATCHES):
+    for a, b in ([PICKER] + LIGHTER + PATCHES[1:] if name == "blocks" else PATCHES):
         js = swap(js, a, b)
     js = js.replace("__SONGS__", json.dumps(songs(), separators=(",", ":")), 1)
     js += read("lab/shared.js") + "{" + read(f"lab/{name}.js") + "}\n"  # own block: names may repeat the engine's
