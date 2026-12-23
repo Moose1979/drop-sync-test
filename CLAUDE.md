@@ -3,20 +3,20 @@
 A first-person rhythm game for the phone, synced to house and tech house tracks streamed from SoundCloud.
 You ride a track through rooms inspired by real clubs and tap on real kicks and hi-hats. Portrait, two thumbs, made for headphones.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v18 is the latest version, so the next is v19.**
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v19 is the latest version, so the next is v20.**
 
 ## Workflow
 
 ```
-python build.py 19                          # src/ + data/ -> v19/index.html
-python test/bot.py 19 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
+python build.py 20                          # src/ + data/ -> v20/index.html
+python test/bot.py 20 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
 
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v19/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
+- To look at it by hand: `python -m http.server`, then open `/v20/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
 
 ## Files
 
@@ -35,6 +35,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 | `05d_pipeline.js` | Render pipeline: HDR scene, ambient occlusion, haze, temporal anti-aliasing, bloom, motion blur, filmic tone curve |
 | `05e_pbr.js` | `pbr(kind,…)`: physically based steel, concrete, ribbed metal, cloth. The dancing crowd |
 | `06_scene.js` | Renderer, automatic quality steps, track, notes, crowd, palettes `PALS` |
+| `06b_effects.js` | Shaders for the rooms: windows, sun shafts, molten ceiling, ceiling rings, smoke, mirror-ball beams, bulbs, wave wall, confetti |
 | `07_club_worlds.js` | Rooms: the hall, Hi, DC10, Stereo, Pacha |
 | `08_frame_loop.js` | `frame()`: everything that happens each frame, plus drops and cues |
 | `data/songs.json`, `data/waves/` | Tempo, bar line, sections, starting world; 1800-point waveforms |
@@ -52,6 +53,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **Breakdowns:** slow half-time taps, then hold for the last 8 bars and release on the drop. Time held gives the drop a x1 to x3 charge.
 - **Worlds** change on each drop: 0 UNVRS hall, 1 Hi, 2 DC10, 3 Stereo, 4 Pacha. Club rooms are "treadmills" that travel with the player while a repeating part scrolls.
 - **Light:** each room is captured once at load as an HDR probe (`PROBES`, end of `08`). It lights every `pbr()` surface and pulses with the kick. If you move a room's lights, also move them in `05b_metal_track.js`, which describes them again for the reflections.
+- **Room moods:** `RM` (declared in `05b`, set each frame in `08`) holds slow values that rise through a breakdown and vanish on the drop: `uSun` (hall), `uGold` (Stereo), `uFire` (8 bars after a drop), `uCharge` (hold). The hall and Stereo also have a second light probe for breakdowns (`PROBESB`).
 - **Quality steps:** if frames average over 21 ms, `lowerQuality()` drops resolution, then multisampling, then occlusion and motion blur, then resolution again.
 - **Crowd:** dances in the vertex shader. `aside()` keeps people off the track at bends, beyond walls and where a fork opens. Keep it that way: a crowd that ignores the curve hides notes.
 - `06` and `08` still hold unused code from earlier versions (plane, orbs, chrome tunnel, sea, skyline). It is switched off and safe to remove, carefully.
@@ -63,6 +65,8 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - The whole room should thump with the kick. First person, no avatar.
 - Atmospheric and visual, with a finish closer to Thumper than to a simulation.
 - Worlds are reminders of real clubs, without logos, club names or copied artwork in the scene.
+- Rooms are inspired by the clubs and can be abstract. Beautiful and visually engaging matters more than accurate.
+- Hall: pale disc over the stage with rings of light crossing the ceiling, tall windows; gold sun in breakdowns, molten ceiling on drops. Pacha: blue and violet, never red.
 - Hi: ceiling of outline-only square frames, nested, moving up and down. DC10: warehouse mixed with red and orange haze and neon doodles, no ring. Stereo: dark room, the mirror ball is the main feature.
 
 ## Tried and rejected: don't bring back

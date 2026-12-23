@@ -21,16 +21,18 @@ const lens=m=>patch(m,'varying vec2 vPd;','vPd=uv;','varying vec2 vPd;',`float l
 // tap target: fine lit inner edge on a thin dark ring (aR runs 0 inside to 1 outside)
 const target=m=>patch(m,'attribute float aR;varying float vR;','vR=aR;','varying float vR;float sq(float x){return x*x;}','float tl=exp(-sq((vR-.2)/.13));diffuseColor.a=min(1.,diffuseColor.a*(1.5*tl+.35*(1.-vR)));outgoingLight*=.8+1.9*tl;');
 // the mirror ball: rows of small square mirrors, each catching the room differently
-const mirrorM=new THREE.ShaderMaterial({uniforms:FX,vertexShader:`varying vec3 vO,vV;varying mat3 vM;void main(){vO=normalize(position);vM=normalMatrix;vec4 p=modelViewMatrix*vec4(position,1.);vV=p.xyz;gl_Position=projectionMatrix*p;}`,
-fragmentShader:`uniform vec3 uHi,uB;uniform float uKick,uT,uLit;varying vec3 vO,vV;varying mat3 vM;float sq(float x){return x*x;}
+const mirrorM=new THREE.ShaderMaterial({uniforms:{...FX,...RM},vertexShader:`varying vec3 vO,vV;varying mat3 vM;void main(){vO=normalize(position);vM=normalMatrix;vec4 p=modelViewMatrix*vec4(position,1.);vV=p.xyz;gl_Position=projectionMatrix*p;}`,
+fragmentShader:`uniform vec3 uHi,uB;uniform float uKick,uT,uLit,uGold,uCharge;varying vec3 vO,vV;varying mat3 vM;float sq(float x){return x*x;}
 float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){float la=asin(clamp(vO.y,-1.,1.))/3.14159+.5,R=20.,row=floor(la*R),lc=((row+.5)/R-.5)*3.14159,C=max(3.,floor(2.*R*cos(lc)));
+void main(){float la=asin(clamp(vO.y,-1.,1.))/3.14159+.5,R=30.,row=floor(la*R),lc=((row+.5)/R-.5)*3.14159,C=max(3.,floor(2.*R*cos(lc)));
  float lo=atan(vO.z,vO.x)/6.28318+.5,col=floor(lo*C),oc=((col+.5)/C-.5)*6.28318;vec2 id=vec2(row,col),fr=abs(fract(vec2(la*R,lo*C))-.5);
  vec3 n=vec3(cos(lc)*cos(oc),sin(lc),cos(lc)*sin(oc));n+=(vec3(h2(id),h2(id+7.),h2(id+13.))-.5)*.16;n=normalize(vM*normalize(n));
  vec3 v=normalize(vV),r=reflect(v,n);float w=max(fwidth(la*R),.02);
  float key=sq(max(dot(n,normalize(vec3(-.55,.6,.6))),0.)),spec=pow(max(dot(r,normalize(vec3(-.5,.62,.6))),0.),22.),back=pow(max(dot(r,normalize(vec3(.75,-.1,.35))),0.),9.);
  float band=.5+.5*sin(r.y*17.+r.x*9.+h2(id)*2.);
  vec3 c=vec3(.02,.022,.03)+uB*(key*.42*(.35+.9*band)+spec*3.2)*(.7+.6*uKick)+uHi*back*(.9+.8*uKick)+uB*.07*band*h2(id+3.);
+ float pa=smoothstep(.35,.75,sin(r.x*4.6+1.)*sin(r.y*5.3+.6)*.5+.5);c+=uB*pa*(.55+.5*uKick)*(.4+.9*h2(id+31.))+uHi*smoothstep(.55,.9,sin(r.x*7.+2.)*sin(r.y*8.+r.x*3.)*.5+.5)*(.4+.6*h2(id+5.));
+ {float tp=smoothstep(-.15,.75,vO.y);vec3 g=vec3(1.,.66,.22)*(tp*tp*(1.6+1.6*uCharge)*(.6+.7*h2(id+3.))+.05)+vec3(1.,.9,.65)*pow(tp,5.)*2.+vec3(.9,.25,.08)*.35*step(.72,h2(id+17.))*(1.-tp)*band+vec3(.1,.12,.5)*.12*band;c=mix(c,g,uGold);}
  c+=vec3(1.)*3.5*step(.965,fract(h2(id+21.)+uT*.13))*key;
  float seam=(1.-smoothstep(.5-max(.07,w*.6),.5,max(fr.x,fr.y)));gl_FragColor=vec4(c*mix(.12,1.,seam)*mix(.25,1.,uLit),1.);}`});
 // smooth glow with no visible rim

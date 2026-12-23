@@ -16,6 +16,10 @@ const NREF=8;metalU.uNt={value:Array.from({length:NREF},()=>new THREE.Vector4(0,
 // where the track runs in room space, every 7 m ahead of you (x across, y up); the crowd and the floor make way for it
 const NBEND=22;metalU.uBend={value:Array.from({length:NBEND},()=>new THREE.Vector2())};metalU.uFork={value:999};metalU.uWall={value:16};
 const BEND=`uniform vec2 uBend[${NBEND}];vec2 bendAt(float d){float k=clamp(d/7.,0.,${NBEND-1}.-.01);int i=int(k);return mix(uBend[i],uBend[i+1],k-float(i));}\n`;
+const RM={uSun:{value:0},uFire:{value:0},uGold:{value:0},uCharge:{value:0},uBallA:{value:0},uHat:{value:0},uAge:{value:99},uPl:{value:99}};Object.assign(metalU,RM);
+// spots of light thrown by the mirror ball, worked out for any surface from its direction to the ball
+const FLECK=`uniform float uBallA;float fleck(vec3 p){vec3 d=p-vec3(0.,9.6,-42.);float L=length(d);d/=L;float ca=cos(uBallA),sa=sin(uBallA);d.xz=mat2(ca,-sa,sa,ca)*d.xz;float la=asin(clamp(d.y,-1.,1.))*15.,row=floor(la),C=max(4.,floor(94.*cos((row+.5)/15.))),lo=(atan(d.z,d.x)*.1591549+.5)*C;
+ vec2 id=vec2(row,floor(lo));float r=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);vec2 q=abs(vec2(fract(lo),fract(la))-.5-(vec2(r,fract(r*7.7))-.5)*.5);float s=.09+.08*fract(r*13.);return step(.6,r)*(1.-smoothstep(s*.4,s,max(q.x,q.y)))*(.4+.8*fract(r*31.))*exp(-L*.012);}\n`;
 const metalMat=def=>new THREE.ShaderMaterial({uniforms:metalU,fog:true,defines:def,
 vertexShader:`
 ${BEND}uniform mat4 uRoom;uniform float uS0;varying vec3 vP,vN,vT,vS,vL;varying float vId;
@@ -35,7 +39,7 @@ void main(){
 #include <fog_vertex>
 }`,
 fragmentShader:`
-uniform vec3 uCam,uHi,uB;uniform int uW;uniform float uHit,uScroll,uStep,uLamp,uRail,uLit,uPulse;uniform vec2 uFr;uniform vec4 uNt[${NREF}];uniform sampler2D uSurf;varying vec3 vP,vN,vT,vS,vL;varying float vId;
+uniform vec3 uCam,uHi,uB;uniform int uW;uniform float uSun,uFire,uGold;uniform float uHit,uScroll,uStep,uLamp,uRail,uLit,uPulse;uniform vec2 uFr;uniform vec4 uNt[${NREF}];uniform sampler2D uSurf;varying vec3 vP,vN,vT,vS,vL;varying float vId;
 #include <fog_pars_fragment>
 vec3 R;float bl;float sq(float x){return x*x;}
 float ln(float d,float hw,float b){float w=hw+b;return sqrt(hw/w)*exp(-d*d/(w*w));}
@@ -43,7 +47,7 @@ float span(float d,float hw,float b){return 1.-smoothstep(hw-b,hw+b,abs(d));}
 float per(float z,float c,float p){return mod(z-c+p*.5,p)-p*.5;}
 // where the reflected ray meets height h: x across, z along (scrolled), blur
 vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.08+k*(.007+bl)+min(k*.0016/max(R.y,.03),6.));}
-void main(){float id=floor(vId+.5); // interpolation leaves tiny errors that the hash below would blow up into speckle
+${FLECK}void main(){float id=floor(vId+.5); // interpolation leaves tiny errors that the hash below would blow up into speckle
  vec3 N=normalize(vN),V=normalize(vP-uCam);float ax=abs(vL.x);
 #ifdef FLOOR
  vec4 tx=texture2D(uSurf,vec2(vP.x*.045,(vP.z-uScroll)*.05));vec4 t2=texture2D(uSurf,vec2(vP.x*.3,(vP.z-uScroll)*.1));
@@ -60,27 +64,30 @@ void main(){float id=floor(vId+.5); // interpolation leaves tiny errors that the
  R.x+=((tx.r-.5)*.022+tx.g*.03)*nf; // grain smears lights sideways only, so their edges never break up
 #endif
 float up=max(R.y,0.);vec3 c=vec3(0.);
- if(uW==0){for(int i=0;i<2;i++){vec3 h=hit(i==0?10.:8.8);c+=uB*ln(per(h.y,uFr.y,uFr.x),i==0?.4:.12,h.z)*span(h.x,i==0?13.:11.6,h.z);}
-   vec3 h=hit(9.);c+=uHi*.8*ln(abs(h.x)-15.5,.3,h.z*1.4)*(.5+.5*cos(h.y*.785));}
+ if(uW==0){vec3 h=hit(12.6);c+=uB*ln(per(h.y,uFr.y,uFr.x),.3,h.z)*span(h.x,10.6,h.z);
+   h=hit(17.2);float dd=length(vec2(h.x,h.y+uScroll+58.))/13.5,db=h.z*.09+.05;c+=mix(uHi,vec3(1.,.9,.75),.6)*.85*(1.-smoothstep(1.-db,1.+db,dd))*(1.-uFire)*(1.-.85*uSun);
+   c+=vec3(1.,.42,.1)*span(h.x,9.5,h.z)*span(h.y+uScroll+40.,23.,h.z)*uFire*(.62+.3*sin(h.y*.33+sin(h.x*.5+h.y*.13)*2.4)+.12*sin(h.x*1.1-h.y*.5));
+   if(R.z<-.01){float k=(-112.-vP.z)/R.z,w=.3+k*(.004+bl);vec3 q=vP+R*k;c+=mix(vec3(.8,.72,.6)*.5,vec3(1.,.62,.22)*1.7,uSun)*(1.-.5*uFire)*span(mod(q.x+3.3,6.6)-3.3,2.4,w)*span(q.y-9.5,6.5,w)*step(abs(q.x),16.5);}}
  else if(uW==1){for(int i=0;i<5;i++){float f=1.-float(i)*.16;vec3 h=hit(15.-float(i)*uStep);float x=abs(h.x)-11.8,d=per(h.y,-7.5,15.),hw=10.*f,hd=7.5*f;
    c+=uHi*(ln(abs(d)-hd,.1,h.z)*span(x,hw,h.z)+ln(abs(x)-hw,.1,h.z)*span(d,hd,h.z))*.8;}
    vec3 h=hit(14.6);c+=uHi*ln(abs(h.x)-1.4,.12,h.z);}
- else if(uW==2){vec3 h=hit(9.05);float s=span(abs(h.x)-6.,3.5,h.z);for(int i=0;i<4;i++)c+=vec3(1.,.36,.12)*ln(per(h.y,-2.+(float(i)-1.5)*.6,12.),.12,h.z)*s*1.2;
+ else if(uW==2){vec3 h=hit(9.05);float sd=mod(floor((h.y+8.)/12.),2.)<.5?1.:-1.,s=.7*span(h.x-6.*sd,3.5,h.z);for(int i=0;i<4;i++)c+=vec3(1.,.36,.12)*ln(per(h.y,-2.+(float(i)-1.5)*.6,12.),.12,h.z)*s*1.2;
    c+=vec3(.5,.05,.015)*(.2+.6*exp(-up*3.));}
- else if(uW==3){vec3 q=vec3(2.,8.5,-44.)-vP;float along=max(dot(q,R),0.),d=length(q-R*along);c+=uB*(1.5*exp(-d*d/14.)+.2*exp(-d*d/120.));
-   vec3 e=R-normalize(q);float a=atan(e.y,e.x),r=length(e.xy);c+=uB*.45*pow(.5+.5*cos(a*14.),8.)*smoothstep(.04,.2,r)*exp(-r*1.8);
-   vec3 h=hit(9.);float cell=floor(h.x/7.),j=fract(sin(cell*12.99)*43758.5);float dx=h.x-(cell+.3+.4*j)*7.,dz=per(h.y,-8.*j,8.),w=.45+h.z;c+=uHi*1.3*exp(-(dx*dx+dz*dz)/(w*w))*step(abs(h.x),21.);}
- else{for(int i=0;i<7;i++){float k=float(i);vec3 h=hit(27.-k*.75);c+=uB*ln(per(h.y,-6.-k*.4,20.),.16,h.z)*span(abs(h.x)-15.,5.5,h.z)*.7;
-   if(i<5){h=hit(24.-k*.7);c+=uB*ln(per(h.y,-14.-k*.4,20.),.16,h.z)*span(h.x,3.5,h.z)*.7;}}}
+ else if(uW==3){vec3 q=vec3(0.,9.6,-42.)-vP;vec3 bc=mix(uB,vec3(1.,.62,.2)*1.5,uGold);float along=max(dot(q,R),0.),d=length(q-R*along);c+=bc*(1.4*exp(-d*d/20.)+.2*exp(-d*d/140.));
+   vec3 e=R-normalize(q);float a=atan(e.y,e.x),r=length(e.xy);c+=uB*(1.-uGold)*.5*pow(.5+.5*cos(a*14.),8.)*smoothstep(.04,.2,r)*exp(-r*1.8);
+   vec3 h=hit(9.);float cell=floor(h.x/7.),j=fract(sin(cell*12.99)*43758.5);float dx=h.x-(cell+.3+.4*j)*7.,dz=per(h.y,-8.*j,8.),w=.45+h.z;c+=uHi*(1.-.94*uGold)*1.3*exp(-(dx*dx+dz*dz)/(w*w))*step(abs(h.x),21.);}
+ else{for(int i=0;i<7;i++){float k=float(i);vec3 h=hit(27.-k*.75);c+=vec3(.62,.42,1.)*ln(per(h.y,-6.-k*.4,20.),.16,h.z)*span(abs(h.x)-15.,5.5,h.z)*.5;
+   if(i<5){h=hit(24.-k*.7);c+=vec3(.62,.42,1.)*ln(per(h.y,-14.-k*.4,20.),.16,h.z)*span(h.x,3.5,h.z)*.5;}}}
  c*=uLamp*mix(uW==1?.3:.55,1.,smoothstep(.04,.32,up));    // calmer far away, where the notes come from
  // incoming notes mirror in the metal under them and throw a pool of light
  for(int i=0;i<${NREF};i++){vec4 n=uNt[i];if(n.w<=0.)continue;vec3 q=n.xyz-vP;float al=max(dot(q,R),0.),d2=dot(q-R*al,q-R*al);float fl=dot(q.xz,q.xz);c+=uHi*n.w*(1.5*exp(-d2/(.12+bl*al*3.))+.3*exp(-fl*.55));}
  float fres=mix(.42,1.,pow(clamp(1.-dot(-V,N),0.,1.),3.));
  c+=uHi*(.3*exp(-up*7.)+.02)*uLit;                       // glow along the horizon
  float zz=vP.z+9.+uPulse*46.;c+=mix(uHi,uB,.4)*.55*exp(-zz*zz*.05)*(1.-uPulse)*(1.-uPulse)*uLit; // the kick runs away down the track
-{float hz2=vP.z+150.-uHit*170.;c+=mix(uHi,uB,.6)*1.6*exp(-hz2*hz2*.006)*step(uHit,1.4)*uLit;} // the drop: a wall of light runs in toward you
+{float hz2=vP.z+150.-uHit*170.;c+=mix(uHi,uB,.6)*.8*exp(-hz2*hz2*.035)*step(uHit,1.4)*uLit;} // the drop: a wall of light runs in toward you
 #ifdef FLOOR
- c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.5;
+ c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.42;{float q=length(vP.xz-uCam.xz)-6.-(1.-uPulse)*40.;c+=uHi*.3*exp(-q*q*.12)*uPulse*uLit;}
+ if(uW==3)c+=mix(uB,vec3(1.,.6,.2),uGold)*fleck(vP)*.5*uLit;
  c=.8*(1.-exp(-c*1.1));gl_FragColor=vec4(c,1.);
 #else
  float rl=exp(-(2.-ax)*3.2);c+=uB*rl*.55*uRail;                // light spilling in from the rails

@@ -26,17 +26,18 @@ vNormalMapUv=bu;
 vRoughnessMapUv=bu;
 #endif
 }`)};
-function pbr(kind,o={}){const {scale=.4,bump=1,env=1,emit='',slide=false,portal=false,...rest}=o,M=pbrMaps[kind];const m=new THREE.MeshStandardMaterial({normalMap:M.n,roughnessMap:M.r,roughness:1,metalness:0,...rest});m.normalScale.set(bump,bump);m.userData.env=env;
- m.onBeforeCompile=sh=>{boxUV(sh,scale,slide);if(portal){for(const k of['uRoom','uFr','uScroll'])sh.uniforms[k]=metalU[k];Object.assign(sh.uniforms,FX);
+function pbr(kind,o={}){const {scale=.4,bump=1,env=1,emit='',slide=false,portal=false,flecks=false,...rest}=o,M=pbrMaps[kind];const m=new THREE.MeshStandardMaterial({normalMap:M.n,roughnessMap:M.r,roughness:1,metalness:0,...rest});m.normalScale.set(bump,bump);m.userData.env=env;
+ m.onBeforeCompile=sh=>{boxUV(sh,scale,slide);if(portal||flecks){for(const k of['uRoom','uFr','uScroll'])sh.uniforms[k]=metalU[k];Object.assign(sh.uniforms,FX,RM);
   sh.vertexShader='uniform mat4 uRoom;varying vec3 vRm;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{'+INST+'vRm=(uRoom*modelMatrix*IM*vec4(position,1.)).xyz;}');
+  if(flecks)sh.fragmentShader='uniform float uKick,uLit,uGold;uniform vec3 uB;varying vec3 vRm;\n'+FLECK+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(uB,vec3(1.,.62,.22),uGold)*fleck(vRm)*(.7+.5*uKick)*uLit;');
   // each light portal throws a warm pool onto the nearest columns, beams and ceiling
-  sh.fragmentShader='uniform vec2 uFr;uniform float uScroll,uKick,uLit;uniform vec3 uHi,uB;varying vec3 vRm;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fz=mod(vRm.z-uScroll-uFr.y+uFr.x*.5,uFr.x)-uFr.x*.5;totalEmissiveRadiance+=diffuseColor.rgb*mix(uHi,uB,.35)*(.5+1.7*uKick)*uLit/(1.+fz*fz*.45)*(1.-.5*roughnessFactor);}')}if(emit){Object.assign(sh.uniforms,FX);sh.vertexShader='varying vec3 vO;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');sh.fragmentShader='varying vec3 vO;uniform vec3 uHi,uB;uniform float uKick,uLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+='+emit+';')}};m.customProgramCacheKey=()=>'pbr'+scale+emit+slide+portal;PBRS.push(m);return m}
+  else sh.fragmentShader='uniform vec2 uFr;uniform float uScroll,uKick,uLit;uniform vec3 uHi,uB;varying vec3 vRm;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fz=mod(vRm.z-uScroll-uFr.y+uFr.x*.5,uFr.x)-uFr.x*.5;totalEmissiveRadiance+=diffuseColor.rgb*mix(uHi,uB,.35)*(.5+1.7*uKick)*uLit/(1.+fz*fz*.45)*(1.-.5*roughnessFactor);}')}if(emit){Object.assign(sh.uniforms,FX);sh.vertexShader='varying vec3 vO;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');sh.fragmentShader='varying vec3 vO;uniform vec3 uHi,uB;uniform float uKick,uLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+='+emit+';')}};m.customProgramCacheKey=()=>'pbr'+scale+emit+slide+portal+flecks;PBRS.push(m);return m}
 // people keep clear of the track: shifted with its curve, gone past a wall or where a fork opens
 const ASIDE=BEND+`uniform float uFork,uWall,uScroll;vec3 aside(vec3 p,vec3 at){float d=-(at.z+uScroll);vec2 b=bendAt(d),c=bendAt(d+3.);float sl=abs(c.x-b.x)/3.,x=at.x+b.x+sign(at.x)*(sqrt(1.+sl*sl)-1.)*3.4+sign(at.x)*sl*.5;
  if(abs(x)>uWall||d>uFork)return at-vec3(0.,60.,0.);return vec3(p.x+x-at.x,p.y+min(0.,b.y),p.z);}\n`;
 // people: cloth, lit by the room probe, edged by the stage light behind them, sunk in floor haze, moving with the kick
-function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5});
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);boxUV(sh,1.6);for(const k of['uBend','uFork','uWall','uScroll'])sh.uniforms[k]=metalU[k];
+function crowdMat(col,o={}){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5});
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX,RM);sh.uniforms.uRoom=metalU.uRoom;boxUV(sh,1.6);for(const k of['uBend','uFork','uWall','uScroll'])sh.uniforms[k]=metalU[k];
   sh.vertexShader=ASIDE+'uniform float uBeat,uBob;varying float vH,vRnd;\n'+sh.vertexShader.replace('#include <project_vertex>',`float h0=fract(sin(instanceMatrix[3].x*12.9898)*43758.5),h1=fract(h0*37.7);vRnd=h0;
  // dancing, in the body's own space: feet stay down, everything above follows the kick with its own timing and style
  {vec3 q=transformed;float ph=(uBeat+(h0-.5)*.22)*3.14159,dn=pow(abs(cos(ph)),1.6)*uBob,sw=sin(ph+(h1-.5))*uBob,up=smoothstep(-.35,.45,q.y),ax=abs(q.x),sd=sign(q.x);
@@ -49,11 +50,12 @@ function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5}
   q.x+=sw*(.05+.07*h1)*up;q.z+=dn*.04*up;q.y-=dn*(.07+.07*h1)*up;                                          // knees give on the beat
   q.y+=max(0.,uBob-.95)*.9*step(.6,h1)*(1.-pow(abs(cos(ph)),1.6));                                         // at the drop some of them jump
   transformed=q;}
- vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vH=mvPosition.y;mvPosition.xyz=aside(mvPosition.xyz,instanceMatrix[3].xyz);mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
-  sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.2+1.1*vRnd*vRnd);diffuseColor.rgb*=(.25+.75*smoothstep(-.45,.7,vH))*(.22+.78*smoothstep(7.,22.,length(vViewPosition)));')
+ vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vH=mvPosition.y;${o.free?'':'mvPosition.xyz=aside(mvPosition.xyz,instanceMatrix[3].xyz);'}${o.flecks?'vRm=(uRoom*modelMatrix*mvPosition).xyz;':''}mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);if(o.flecks)sh.vertexShader='uniform mat4 uRoom;varying vec3 vRm;\n'+sh.vertexShader;
+  sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit,uBeat;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.12+.6*vRnd*vRnd);diffuseColor.rgb*=(.25+.75*smoothstep(-.45,.7,vH))*(.22+.78*smoothstep(7.,22.,length(vViewPosition)));')
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
- float cf=clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=mix(uHi,uB,.4)*(pow(cf,2.6)*(.45+1.*uKick)*smoothstep(-.6,.5,normal.y+abs(normal.x)*.4)+max(normal.y,0.)*(.03+.1*uKick))*uLit*smoothstep(.35,1.2,vH);`)};
- m.customProgramCacheKey=()=>'crowd';return m}
+ float wv=fract(uBeat),wd=length(vViewPosition)-6.-wv*62.,wave=exp(-wd*wd*.018)*(1.-wv)*(1.-wv)*1.9; // each kick sends a wave of light out through the crowd
+ float cf=clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=mix(uHi,uB,.4)*(pow(cf,2.2)*(.55+.9*uKick+wave*1.6)*smoothstep(-.6,.5,normal.y+abs(normal.x)*.4)+max(normal.y,0.)*(.03+.1*uKick+wave*.22))*uLit*smoothstep(.35,1.2,vH);${o.flecks?'totalEmissiveRadiance+=(diffuseColor.rgb*3.+.05)*mix(uB,vec3(1.,.62,.22),uGold)*fleck(vRm)*uLit;':''}${o.stage?`totalEmissiveRadiance+=(diffuseColor.rgb*2.+.05)*vec3(${o.stage})*smoothstep(34.,80.,length(vViewPosition))*smoothstep(.5,1.4,vH)*(.7+.6*uKick)*uLit;`:''}`);if(o.flecks)sh.fragmentShader='uniform float uGold;varying vec3 vRm;\n'+FLECK+sh.fragmentShader};
+ m.customProgramCacheKey=()=>'crowd'+JSON.stringify(o);return m}
 // one person: turned silhouette with sloped shoulders, optional raised arms
 const personG=(()=>{const mk=(arms,lo)=>{const A=lo?3:5,B=lo?1:2;const pr=[[0.15,-0.2],[0.17,0.3],[0.14,0.56],[0.135,0.68],[0.205,0.98],[0.2,1.1],[0.15,1.2],[0.08,1.26],[0.066,1.36]].map(p=>new THREE.Vector2(...p));
   if(!lo){pr[0].set(.09,.3);pr[1].set(.168,.4)}

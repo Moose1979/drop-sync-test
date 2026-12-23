@@ -11,11 +11,11 @@ let slowN=0,slowT=0,slowStep=0;function pace(ms){comp.dt=ms;if(document.hidden||
 function lowerQuality(){slowStep++;if(slowStep===2){comp.main.samples=0;comp.main.dispose()}else if(slowStep===3){comp.Q.ao=comp.Q.blur=0}else renderer.setPixelRatio(DPR*(slowStep===1?0.84:0.66));comp.setSize(innerWidth,innerHeight)}
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
 // palettes: [world][0 groove | 1 breakdown]
-const PALS=[[{fog:0x2a1408,bg:0x0c0603,hi:0xffb46a,b:0xfff0dc,a:'#ffb46a',bb:'#fff0dc',c:'#2a1408'},{fog:0x140604,bg:0x050201,hi:0xff5a2a,b:0xffc090,a:'#ff5a2a',bb:'#ffc090',c:'#1a0604'}],
+const PALS=[[{fog:0x3a1006,bg:0x0c0302,hi:0xff8436,b:0xffe0b8,a:'#ff8436',bb:'#ffe0b8',c:'#3a1006'},{fog:0x2e1b06,bg:0x070401,hi:0xffb648,b:0xfff0c4,a:'#ffb648',bb:'#fff0c4',c:'#241504'}],
             [{fog:0x1e0620,bg:0x060208,hi:0xff5ae8,b:0xffb0f8,a:'#ff4ae0',bb:'#ffb0f8',c:'#2a0a2a'},{fog:0x0a0414,bg:0x020106,hi:0x7a3aff,b:0xc0a0ff,a:'#7a3aff',bb:'#c0a0ff',c:'#100820'}],
-            [{fog:0x3c0a08,bg:0x0c0201,hi:0xff4a2a,b:0xffa070,a:'#ff3a1a',bb:'#ffa070',c:'#3a0802'},{fog:0x300604,bg:0x080101,hi:0xc02a1a,b:0xff7a50,a:'#c02a1a',bb:'#ff7a50',c:'#200402'}],
-            [{fog:0x050608,bg:0x010101,hi:0xff4a3a,b:0xdfe8ff,a:'#ff3a2a',bb:'#dfe8ff',c:'#101018'},{fog:0x04060c,bg:0x000002,hi:0x5a7aff,b:0xb0c8ff,a:'#5a7aff',bb:'#b0c8ff',c:'#080c18'}],
-            [{fog:0x5a1606,bg:0x0c0301,hi:0xff7a3a,b:0xffd0a0,a:'#ff6a2a',bb:'#ffd0a0',c:'#3a1004'},{fog:0x2a0a04,bg:0x060201,hi:0xff4a2a,b:0xffa070,a:'#ff4a2a',bb:'#ffa070',c:'#200802'}]];
+            [{fog:0x541206,bg:0x0c0201,hi:0xff5426,b:0xffb070,a:'#ff3a1a',bb:'#ffa070',c:'#3a0802'},{fog:0x300604,bg:0x080101,hi:0xc02a1a,b:0xff7a50,a:'#c02a1a',bb:'#ff7a50',c:'#200402'}],
+            [{fog:0x050608,bg:0x010101,hi:0xff4a3a,b:0xdfe8ff,a:'#ff3a2a',bb:'#dfe8ff',c:'#101018'},{fog:0x070c4a,bg:0x010210,hi:0xffb43c,b:0x9ab0ff,a:'#ffb43c',bb:'#9ab0ff',c:'#080c2a'}],
+            [{fog:0x0b1236,bg:0x02030a,hi:0xff9c3c,b:0xcbb8ff,a:'#ff9c3c',bb:'#cbb8ff',c:'#0b1030'},{fog:0x080a28,bg:0x010208,hi:0x8a5aff,b:0xffc890,a:'#8a5aff',bb:'#ffc890',c:'#080a20'}]];
 const NWORLD=5;
 const cur={fog:new THREE.Color(0x2a0800),bg:new THREE.Color(0x0a0200),hi:new THREE.Color(0xff7a2a),b:new THREE.Color(0xffd28a)};
 const worldAt=t=>(SONG.world+dropsBefore(t))%NWORLD;
@@ -59,7 +59,7 @@ const NSH=60;const shGeo=[new THREE.OctahedronGeometry(1,0),new THREE.Tetrahedro
 const shards=shGeo.map((g,k)=>inst(g,k===1?dark:chrome,NSH/3));
 const shD=[];for(let k=0;k<NSH;k++){shD.push({s:Math.random()*240,x:(Math.random()<.5?-1:1)*(13+Math.random()*36),y:-8+Math.random()*30,sc:1.5+Math.random()*6,r:[Math.random()*6,Math.random()*6,Math.random()*6],w:(Math.random()-0.5)*1.5})}
 // --- world 1: the UNVRS hall — warm light frames, dark floor, the crowd
-const HW=13,HH=10;
+const HW=10.6,HH=13;
 const frameM=hot(new THREE.MeshBasicMaterial({color:0xffffff})),NFR=24;const frames=inst(new THREE.BoxGeometry(1,1,1),frameM,NFR*6);frames.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NFR*18),3);
 // --- world 2: sea of light below, a huge halo ahead
 const GN=64,GS=3.2;const seaG=new THREE.BufferGeometry();const seaP=new Float32Array(GN*GN*3);seaG.setAttribute('position',new THREE.BufferAttribute(seaP,3));
