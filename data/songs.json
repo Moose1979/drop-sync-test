@@ -147,5 +147,540 @@
   ],
   "world": 0,
   "note": "Long and deep — beat sync is rougher; it auto-syncs as you play"
+ },
+ {
+  "id": "house",
+  "title": "House Non Stop",
+  "artist": "Eden Burns",
+  "url": "https://soundcloud.com/djedenburns/house-non-stop",
+  "dur": 381.336,
+  "bpm": 125.98,
+  "T0": 0.172,
+  "secs": [
+   {
+    "a": 0.17,
+    "drop": 61.134,
+    "kind": "intro"
+   },
+   {
+    "a": 141.15,
+    "drop": 198.299,
+    "kind": "break"
+   }
+  ],
+  "world": 1,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "badwolf",
+  "title": "Bad Wolf",
+  "artist": "Michael Bibi, UNIIQU3",
+  "url": "https://soundcloud.com/bibi-87/michael-bibi-ft-uniiqu3-bad",
+  "dur": 185.954,
+  "bpm": 130.97,
+  "T0": 0.023,
+  "secs": [
+   {
+    "a": 0.02,
+    "drop": 29.343,
+    "kind": "intro"
+   },
+   {
+    "a": 73.32,
+    "drop": 124.632,
+    "kind": "break"
+   }
+  ],
+  "world": 2,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "ritmo",
+  "title": "Ritmo",
+  "artist": "Jairo Delli",
+  "url": "https://soundcloud.com/jairo-delli/ritmo",
+  "dur": 150.697,
+  "bpm": 128.97,
+  "T0": 0.01,
+  "secs": [
+   {
+    "a": 46.53,
+    "drop": 67.002,
+    "kind": "lift"
+   }
+  ],
+  "world": 4,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "burning",
+  "title": "Burning (Vibe Mix)",
+  "artist": "MK",
+  "url": "https://soundcloud.com/shawtrecords/mk-burning-vibe-mix",
+  "dur": 310.076,
+  "bpm": 121.53,
+  "T0": 0.114,
+  "secs": [
+   {
+    "a": 142.3,
+    "drop": 165.999,
+    "kind": "break"
+   },
+   {
+    "a": 254.87,
+    "drop": 262.765,
+    "kind": "break"
+   }
+  ],
+  "world": 3,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "cantstop",
+  "title": "Can't Stop",
+  "artist": "Yulia Niko, PLEZ",
+  "url": "https://soundcloud.com/nervous-records/yulia-niko-x-plez-cant-stop",
+  "dur": 332.33,
+  "bpm": 126.99,
+  "T0": 1.88,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 30.229,
+    "kind": "intro"
+   },
+   {
+    "a": 166.3,
+    "drop": 181.422,
+    "kind": "break"
+   },
+   {
+    "a": 211.66,
+    "drop": 241.899,
+    "kind": "break"
+   }
+  ],
+  "world": 0,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "internet",
+  "title": "El Internet",
+  "artist": "Matias Aguayo",
+  "url": "https://soundcloud.com/rekids/matias-aguayo-el-internet-1",
+  "dur": 398.811,
+  "bpm": 135.98,
+  "T0": 0.036,
+  "secs": [
+   {
+    "a": 0.04,
+    "drop": 28.275,
+    "kind": "intro"
+   },
+   {
+    "a": 289.49,
+    "drop": 296.55,
+    "kind": "lift"
+   }
+  ],
+  "world": 2,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "musik",
+  "title": "Musik",
+  "artist": "Lorenzo De Blanck",
+  "url": "https://soundcloud.com/lorenzodeblanck/musik-2",
+  "dur": 169.846,
+  "bpm": 129.98,
+  "T0": 0.037,
+  "secs": [
+   {
+    "a": 29.58,
+    "drop": 36.966,
+    "kind": "lift"
+   },
+   {
+    "a": 59.12,
+    "drop": 66.509,
+    "kind": "break"
+   },
+   {
+    "a": 96.05,
+    "drop": 125.595,
+    "kind": "break"
+   }
+  ],
+  "world": 1,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "osuperman",
+  "title": "O Superman",
+  "artist": "M.A.N.D.Y., Booka Shade",
+  "url": "https://soundcloud.com/m-a-n-d-y/mixmag-presents-ibiza-07-m-a-n-d-y-14-m-a-n-d-y-vs-booka-shade-feat-laurie-anderson-oh-superman",
+  "dur": 326.707,
+  "bpm": 129.47,
+  "T0": 0.164,
+  "secs": [
+   {
+    "a": 92.85,
+    "drop": 128.07,
+    "kind": "break"
+   },
+   {
+    "a": 281.93,
+    "drop": 289.343,
+    "kind": "lift"
+   }
+  ],
+  "world": 3,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "funky",
+  "title": "Funky Feeling",
+  "artist": "Simes",
+  "url": "https://soundcloud.com/simesmusic/funky-feeling",
+  "dur": 197.219,
+  "bpm": 128.97,
+  "T0": 1.857,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 29.77,
+    "kind": "intro"
+   },
+   {
+    "a": 74.43,
+    "drop": 104.206,
+    "kind": "lift"
+   },
+   {
+    "a": 156.31,
+    "drop": 163.755,
+    "kind": "break"
+   }
+  ],
+  "world": 4,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "keepup",
+  "title": "Keep Up",
+  "artist": "Carloh",
+  "url": "https://soundcloud.com/carlohousemusic/keep-up",
+  "dur": 183.471,
+  "bpm": 129.99,
+  "T0": 0.314,
+  "secs": [
+   {
+    "a": 0.31,
+    "drop": 59.395,
+    "kind": "intro"
+   },
+   {
+    "a": 118.48,
+    "drop": 148.018,
+    "kind": "lift"
+   }
+  ],
+  "world": 0,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "baiao",
+  "title": "Baião Destemperado",
+  "artist": "Riascode, Maz, Antdot",
+  "url": "https://soundcloud.com/dawnpatrolart/riascode-maz-br-antdot-baiao-destemperado-feat-dawn-patrol-barbatuques-extended-mix",
+  "dur": 348.056,
+  "bpm": 119.99,
+  "T0": 1.975,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 15.976,
+    "kind": "intro"
+   },
+   {
+    "a": 63.98,
+    "drop": 79.982,
+    "kind": "break"
+   },
+   {
+    "a": 127.99,
+    "drop": 147.987,
+    "kind": "break"
+   },
+   {
+    "a": 179.99,
+    "drop": 211.993,
+    "kind": "lift"
+   }
+  ],
+  "world": 1,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "rivers",
+  "title": "I Follow Rivers (The Magician Remix)",
+  "artist": "Lykke Li",
+  "url": "https://soundcloud.com/themagician/lykke-li-i-follow-rivers-the-magician-remix",
+  "dur": 280.296,
+  "bpm": 121.87,
+  "T0": 1.837,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 33.346,
+    "kind": "intro"
+   },
+   {
+    "a": 129.84,
+    "drop": 200.738,
+    "kind": "break"
+   }
+  ],
+  "world": 3,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "baile",
+  "title": "Baile De Fantome",
+  "artist": "Franky Rizardo",
+  "url": "https://soundcloud.com/frankyrizardo/baile-de-fantome",
+  "dur": 240.039,
+  "bpm": 127.98,
+  "T0": 1.858,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 7.484,
+    "kind": "intro"
+   },
+   {
+    "a": 37.49,
+    "drop": 74.995,
+    "kind": "break"
+   },
+   {
+    "a": 127.5,
+    "drop": 187.512,
+    "kind": "break"
+   }
+  ],
+  "world": 0,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "sabor",
+  "title": "Sabor a Disco",
+  "artist": "Fernanda Arrau, Balam",
+  "url": "https://soundcloud.com/pets_recordings/fernanda-arrau-balam-sabor-a",
+  "dur": 370.338,
+  "bpm": 125.0,
+  "T0": 0.255,
+  "secs": [
+   {
+    "a": 61.7,
+    "drop": 77.055,
+    "kind": "break"
+   },
+   {
+    "a": 199.94,
+    "drop": 215.295,
+    "kind": "break"
+   }
+  ],
+  "world": 3,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "mystery",
+  "title": "Mystery of Raw",
+  "artist": "Michael Bibi, KETTAMA, Wu-Tang Clan",
+  "url": "https://soundcloud.com/circolocorecords/michael-bibi-kettama-mystery",
+  "dur": 228.923,
+  "bpm": 129.98,
+  "T0": 0.007,
+  "secs": [
+   {
+    "a": 7.39,
+    "drop": 22.164,
+    "kind": "lift"
+   },
+   {
+    "a": 36.94,
+    "drop": 44.322,
+    "kind": "break"
+   },
+   {
+    "a": 66.48,
+    "drop": 81.25,
+    "kind": "break"
+   },
+   {
+    "a": 140.34,
+    "drop": 177.265,
+    "kind": "lift"
+   }
+  ],
+  "world": 2,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "becca",
+  "title": "Becca's Booty",
+  "artist": "Ronnie Spiteri",
+  "url": "https://soundcloud.com/hot-creations/ronnie-spiteri-beccas-booty-2",
+  "dur": 364.857,
+  "bpm": 127.97,
+  "T0": 0.073,
+  "secs": [
+   {
+    "a": 0.07,
+    "drop": 30.08,
+    "kind": "intro"
+   },
+   {
+    "a": 105.1,
+    "drop": 120.101,
+    "kind": "lift"
+   },
+   {
+    "a": 225.13,
+    "drop": 240.129,
+    "kind": "lift"
+   }
+  ],
+  "world": 4,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "wait",
+  "title": "Wait A Minute",
+  "artist": "Biscits",
+  "url": "https://soundcloud.com/solotoko/biscits-wait-a-minute",
+  "dur": 394.658,
+  "bpm": 126.0,
+  "T0": 0.27,
+  "secs": [
+   {
+    "a": 0.27,
+    "drop": 15.508,
+    "kind": "intro"
+   },
+   {
+    "a": 45.98,
+    "drop": 76.46,
+    "kind": "lift"
+   },
+   {
+    "a": 99.32,
+    "drop": 106.937,
+    "kind": "lift"
+   },
+   {
+    "a": 137.41,
+    "drop": 171.699,
+    "kind": "break"
+   },
+   {
+    "a": 198.37,
+    "drop": 270.746,
+    "kind": "break"
+   },
+   {
+    "a": 293.6,
+    "drop": 299.318,
+    "kind": "break"
+   },
+   {
+    "a": 343.13,
+    "drop": 358.365,
+    "kind": "lift"
+   }
+  ],
+  "world": 1,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "kingston",
+  "title": "Kingston Groove (CASSIMM Remix)",
+  "artist": "Nico De Andrea, Baron",
+  "url": "https://soundcloud.com/djnicodeandrea/kingston-groove-cassimm",
+  "dur": 336.353,
+  "bpm": 127.99,
+  "T0": 0.22,
+  "secs": [
+   {
+    "a": 0.22,
+    "drop": 60.225,
+    "kind": "intro"
+   },
+   {
+    "a": 105.23,
+    "drop": 150.232,
+    "kind": "break"
+   },
+   {
+    "a": 195.24,
+    "drop": 225.238,
+    "kind": "lift"
+   }
+  ],
+  "world": 0,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "theysay",
+  "title": "What They Say",
+  "artist": "Maya Jane Coles",
+  "url": "https://soundcloud.com/mayajanecoles/maya-jane-coles-what-they-say",
+  "dur": 400.373,
+  "bpm": 124.88,
+  "T0": 0.043,
+  "secs": [
+   {
+    "a": 0.04,
+    "drop": 15.418,
+    "kind": "intro"
+   },
+   {
+    "a": 92.29,
+    "drop": 107.666,
+    "kind": "lift"
+   },
+   {
+    "a": 246.04,
+    "drop": 276.789,
+    "kind": "break"
+   }
+  ],
+  "world": 3,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
+ },
+ {
+  "id": "missing",
+  "title": "Missing (Todd Terry Club Mix)",
+  "artist": "Everything But The Girl",
+  "url": "https://soundcloud.com/ebtgofficial/missing-todd-terry-club-mix-3",
+  "dur": 296.56,
+  "bpm": 123.44,
+  "T0": 0.07,
+  "secs": [
+   {
+    "a": 0.07,
+    "drop": 23.401,
+    "kind": "intro"
+   },
+   {
+    "a": 163.39,
+    "drop": 194.496,
+    "kind": "break"
+   }
+  ],
+  "world": 0,
+  "set": "Michael Bibi b2b Franky Rizardo · Robot Heart 2026"
  }
 ]

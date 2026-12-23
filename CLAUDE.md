@@ -39,7 +39,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 | `06b_effects.js` | Shaders for the rooms: windows, sun shafts, molten ceiling, ceiling rings, smoke, mirror-ball beams, bulbs, wave wall, confetti |
 | `07_club_worlds.js` | Rooms: the hall, Hi, DC10, Stereo, Pacha |
 | `08_frame_loop.js` | `frame()`: everything that happens each frame, plus drops and cues |
-| `data/songs.json`, `data/waves/` | Tempo, bar line, sections, starting world; 1800-point waveforms |
+| `data/songs.json`, `data/waves/` | Tempo, bar line, sections, starting world, and `set` (the heading a group of songs gets in the list); 1800-point waveforms |
 | `sandbox/worlds.html` | Still mock-ups of rooms, including the parked Space Miami one. Run `npm install`, serve the repo, open `/sandbox/worlds.html?w=space` |
 | `lab/`, `build_lab.py` | Prototypes of other ways to play (falling blocks, light puzzle, play the room), built from `src/` with the notes removed. See `lab/README.md` |
 | `tools/` | Add a song: follow the steps at the top of `tools/add_song.py` |
@@ -101,7 +101,8 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 
 - **Does not work offline.** SoundCloud streams, so it needs a connection. Playing on a plane needs a native app that plays local music files; that would also allow haptics, which iPhone browsers don't support.
 - Check on a real iPhone: frame rate in the club rooms, and whether the next song starts by itself in set mode (a "Drop it" button appears if it doesn't).
-- The Rapture's sync is the least certain.
+- The Rapture's sync is the least certain. The 20 songs of the Robot Heart set were mapped from SoundCloud waveforms (tempo, first bar line, sections placed on bar lines by eye) and have not been checked by ear. Ritmo has the faintest beat; El Internet (136 BPM) is at the limit of what an 1800-point waveform shows.
+- "Bullseye (PAX 'Vaults' Remix)" from that set was not found on SoundCloud.
 - Club rooms are straight while the track curves.
 - Agreed for later: bombs you must clear in time, colour changes in The Rapture. Not wanted now: short challenges every 8 bars (too much to read).
 - Ideas not started: daily set, Space Miami room (on hold; it needs a visible ceiling, not sky).
