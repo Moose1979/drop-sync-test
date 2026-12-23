@@ -1,34 +1,35 @@
 // lights that travel with you
 const L1=add(new THREE.PointLight(0xff7a2a,14,40,2)),L2=add(new THREE.PointLight(0xffffff,6,30,2));add(new THREE.HemisphereLight(0xffffff,0x000000,0.06));
 function hitFx(n,g){const f=F(D(gt())+HITZ);const p=f.p.clone().addScaledVector(f.up,n.type==='hat'?2.0:1.2).addScaledVector(f.sd,n.lane===2?0:n.type==='slide'?LANEX(n.to):LANEX(n.lane||0));spark(p,g==='PERFECT'?40:20,7,f.t.clone().negate());wave(D(n.t)+HITZ,n.type==='drop'?4:g==='PERFECT'?2:1.2);if(n.type==='drop')burst=1}
-let chargeGlow=0,lastPh=-1,lastBeat=-1,lastHat=-1,lastNow=now(),fov=74,craftLat=0,craftVis=0,dim=0,lastWorld=-1,lastEv=null;
+let chargeGlow=0,lastPh=-1,lastBeat=-1,lastHat=-1,lastNow=now(),fov=74,craftLat=0,craftVis=0,dim=0,evDim=0,popT=-99,lastWorld=-1,lastEv=null;
 const smooth01=sstep;const C=new THREE.Color(),C2=new THREE.Color();
 function frame(){
   const n0=now();const dF=Math.min(0.05,(n0-lastNow)/1000);lastNow=n0;
-  const t=gt();const camS=D(t);const br=inBreak(t),ns=nextSec(t);
+  const t=gt();if(lastT!==-1&&Math.abs(t-lastT)>0.5&&!over)clockJump(lastT,t);if(calibrating())graceT=t+2;const camS=D(t);const br=inBreak(t),ns=nextSec(t);
   const climb=(ns&&t>=ns.a&&ns.drop-t<4*BAR&&ns.kind==='break')?1-(ns.drop-t)/(4*BAR):0;
   const bp=(((t-T0)/SPB)%1+1)%1;const kick=t<T0?0:(br&&!climb?0.15:1)*Math.exp(-bp*7);
   const sinceDrop=sinceDropF(t);const dropZone=sinceDrop<8*BAR;const ev=evAt(t);const wi=worldAt(t);
   // drop: charge from the breakdown sets the fever multiplier
-  for(const s of SECS)if(lastT<s.drop&&t>=s.drop&&lastT>0){flash=Math.max(flash,0.45);burst=1;fovPunch=8;{const cn=notes.find(n=>n.type==='charge'&&n.sec===s);const fr=cn?Math.min(1,cn.heldT/Math.max(0.1,cn.end-cn.t)):0;charge=s.kind==='break'?1+Math.round(2*fr*10)/10:1}const oc=hype>=0.95;if(oc)charge+=0.5;
+  for(const s of SECS)if(lastT<s.drop&&t>=s.drop&&lastT>0){flash=Math.max(flash,0.12);popT=t;chargeGlow=0;for(let i=0;i<NSP;i++)if(spL[i]>0){spL[i]=0;spP[i*3+1]=9999}burst=1;fovPunch=8;{const cn=notes.find(n=>n.type==='charge'&&n.sec===s);const fr=cn?Math.min(1,cn.heldT/Math.max(0.1,cn.end-cn.t)):0;charge=s.kind==='break'?1+Math.round(2*fr*10)/10:1}const oc=hype>=0.95;if(oc)charge+=0.5;
     show(s.drop===LASTDROP?'FINALE ×'+Math.round(3*charge*10)/10:(oc?'OVERCHARGED · ':'')+'FEVER ×'+Math.round(2*charge*10)/10,'#ffffff',1600)}
   if(ev!==lastEv){if(ev)show(ev.type==='surge'?'SPEED SURGE':'BLACKOUT · PLAY BY EAR','#fff3e2',1400);lastEv=ev}
-  if(wi!==lastWorld){if(lastWorld>=0)flash=Math.max(flash,0.35);lastWorld=wi}
+  const newRoom=wi!==lastWorld;lastWorld=wi;
   {const ph=Math.floor((t-T0)/(8*BAR));if(ph!==lastPh){const st=PHSTAT[lastPh];if(st&&st.tot>=8&&st.miss===0&&st.perf>=0.8*st.tot){litBoost=1;show('PHRASE LIT','#fff3e2',900)}lastPh=ph}}
   litBoost=Math.max(0,litBoost-dF/(8*BAR));
   {const nx=SECS.find(s=>s.drop>t-BAR);const wc=nx&&worldAt(nx.drop+0.01)!==worldAt(nx.drop-0.01);let wv=0;if(nx&&wc){const d=nx.drop-t;wv=d>0?(d<BAR?1-d/BAR:0):Math.max(0,1+d/BAR)}warp+=(wv*wv-warp)*Math.min(1,dF*10)}
   const bi=Math.floor((t-T0)/SPB);if(bi!==lastBeat){lastBeat=bi;if(t>T0&&(!br||climb>0)){wave(camS+HITZ+2,dropZone?2.2:1);if((dropZone&&bi%32===0)||(inFinale(t)&&bi%16===8))rollStart=t}}
   const hi=Math.floor((t-T0)/SPB-0.5);if(hi!==lastHat){lastHat=hi;if(hatsOn(t)){const f=F(camS+HITZ);for(const x of[-1,1])spark(f.p.clone().addScaledVector(f.sd,x*(WID+0.2)).addScaledVector(f.up,0.3),8,4,f.up)}}
   lastT=t;
+  const lapse=n=>n.t<graceT||(n.end&&n.end<graceT)?skipNote(n):miss(n);
   if(playing&&!over)for(const n of notes){if(n.t>t)break;if(n.done)continue;if(n.branch&&!n.fork.chosen)continue;
-    if(n.type==='hold'){if(n.holding){if(t>n.end+W_OK){held.delete(n.pid);miss(n)}}else if(t-n.t>W_OK)miss(n);continue}
-    if(n.type==='charge'){if(n.holding&&t<n.end)n.heldT+=dF;if(t>n.end+W_OK){if(n.holding){held.delete(n.pid);n.holding=false;award(n,'OK')}else miss(n)}continue}
-    if(n.type==='slide'){if(n.active){if(t>=n.end){const x=ptrX.get(n.pid);held.delete(n.pid);if(x!=null&&laneOf(x)===n.to)award(n,n.startG);else miss(n)}}else if(t-n.t>W_OK)miss(n);continue}
-    if(t-n.t>W_OK){if(n.lane===2&&n.hits)award(n,'OK');else miss(n)}}
+    if(n.type==='hold'){if(n.holding){if(t>n.end+W_OK){held.delete(n.pid);miss(n)}}else if(t-n.t>W_OK)lapse(n);continue}
+    if(n.type==='charge'){if(n.holding&&t<n.end)n.heldT+=dF;if(t>n.end+W_OK){if(n.holding){held.delete(n.pid);n.holding=false;award(n,'OK')}else lapse(n)}continue}
+    if(n.type==='slide'){if(n.active){if(t>=n.end){const x=ptrX.get(n.pid);held.delete(n.pid);if(x!=null&&laneOf(x)===n.to)award(n,n.startG);else miss(n)}}else if(t-n.t>W_OK)lapse(n);continue}
+    if(t-n.t>W_OK){if(n.lane===2&&n.hits)award(n,'OK');else lapse(n)}}
   // palette and blackout
-  const P=PALS[wi][br&&!climb?1:0],k=Math.min(1,dF*3);const key=wi+'-'+(br&&!climb?1:0);if(key!==envKey){envKey=key;scene.environment=ENVS[wi][br&&!climb?1:0]}
+  const P=PALS[wi][br&&!climb?1:0],k=newRoom?1:Math.min(1,dF*3);const key=wi+'-'+(br&&!climb?1:0);if(key!==envKey){envKey=key;scene.environment=ENVS[wi][br&&!climb?1:0]}
   cur.fog.lerp(C.set(P.fog),k);cur.bg.lerp(C.set(P.bg),k);cur.hi.lerp(C.set(P.hi),k);cur.b.lerp(C.set(P.b),k);
-  dim+=((ev&&ev.type==='blackout'?1:0)-dim)*Math.min(1,dF*4);const energy=0.5+0.5*Math.min(1,hype/0.8);const lit=(1-dim*0.88)*energy*(1+litBoost*0.25);$('vig').style.opacity=Math.max(0,Math.min(1,(0.75-hype)/0.6))*0.85;
+  evDim+=((ev&&ev.type==='blackout'?1:0)-evDim)*Math.min(1,dF*4);const toDrop=ns?ns.drop-t:9;const dark=toDrop>0&&toDrop<SPB/2?Math.min(1,(SPB/2-toDrop)/0.06):0;dim=Math.max(evDim,dark);const energy=0.5+0.5*Math.min(1,hype/0.8);const lit=(1-dim*0.88)*energy*(1+litBoost*0.25);$('vig').style.opacity=Math.max(0,Math.min(1,(0.75-hype)/0.6))*0.85;
   scene.fog.color.copy(cur.fog).multiplyScalar((1+kick*0.6+flash*2)*lit);scene.background.copy(cur.bg).multiplyScalar((1+kick*0.5+flash*3)*lit);scene.fog.density=[0.011,0.011,0.026,0.016,0.013][wi]*(br&&!climb?0.7:1);
   // fly mode
   const flying=false;craftVis+=((flying?1:0)-craftVis)*Math.min(1,dF*3);
@@ -113,8 +114,10 @@ function frame(){
   stars.visible=false;
   for(let i=0;i<NSP;i++){if(spL[i]<=0)continue;spL[i]-=dF*1.6;spP[i*3]+=spV[i*3]*dF;spP[i*3+1]+=spV[i*3+1]*dF;spP[i*3+2]+=spV[i*3+2]*dF;spV[i*3+1]-=6*dF;if(spL[i]<=0)spP[i*3+1]=9999}
   spG.attributes.position.needsUpdate=true;spM.color.copy(cur.b);
-  for(const w of waves){if(w.life<=0){w.r.visible=false;continue}w.life-=dF*2.2;const f=F(w.s);_back.copy(f.t).negate();_m.makeBasis(f.sd,f.up,_back);_q.setFromRotationMatrix(_m);_v.copy(f.p).addScaledVector(f.up,2.4);const sc=1+(1-w.life)*7*w.str;_s.set(sc,sc,1);w.r.matrix.compose(_v,_q,_s);w.r.matrixWorldNeedsUpdate=true;
-    w.m.color.copy(cur.b);w.m.opacity=Math.max(0,w.life)*0.6*(dim>0.5?1.3:1)}
+  for(const w of waves){if(w.life<=0){w.r.visible=false;continue}w.life-=dF*2.2;const f=F(w.s);_m.makeBasis(f.sd,f.t,f.up);_q.setFromRotationMatrix(_m);_v.copy(f.p).addScaledVector(f.up,0.12);const sc=1+(1-w.life)*3.5*w.str;_s.set(sc,sc,1);w.r.matrix.compose(_v,_q,_s);w.r.matrixWorldNeedsUpdate=true;
+    w.m.color.copy(cur.b);w.m.opacity=Math.max(0,w.life)*0.4*(dim>0.5?1.3:1)}
+  // the track plunges at a drop: keep the tap targets visible through the crest
+  {const solid=!(toDrop>0&&toDrop<SPB);for(const m of[...laneTgtM,gateM,dropN.children[1].material])m.depthTest=solid}
   // the hit line
   {const f=F(camS+HITZ);gate.position.copy(f.p);_back.copy(f.t).negate();gate.quaternion.setFromRotationMatrix(_m.makeBasis(f.sd,f.up,_back));gateFlash*=0.85;gateM.color.copy(cur.b).lerp(C.set(0xffffff),0.5);gateM.opacity=0.45+0.3*kick+gateFlash*0.5;gate.scale.setScalar(1+gateFlash*0.15)}
   // craft and orbs
@@ -123,7 +126,7 @@ function frame(){
       if(o.got||j>=OP)continue;const g=orbPool[j++];g.visible=true;const f=F(D(o.t)+7);g.position.copy(f.p).addScaledVector(f.sd,o.lat).addScaledVector(f.up,1.1);g.material.color.copy(cur.b);g.material.opacity=o.gone?0.25:0.95;g.scale.setScalar(1.6+kick*0.5)}
     for(;j<OP;j++)orbPool[j].visible=false}
   // notes
-  {let ki=0,hj=0,tj=0,bj=0,lj=0;dropN.visible=false;forkSign.visible=false;const nf=1-dim*0.7;
+  {let ki=0,hj=0,tj=0,bj=0,lj=0;dropN.visible=false;forkSign.visible=false;const nf=1-evDim*0.7;
     const kickAt=(f,x,near,missed,col)=>{if(ki>=KP)return;const g=kickPool[ki++];g.visible=true;g.position.copy(f.p).addScaledVector(f.up,1.2).addScaledVector(f.sd,x);g.quaternion.copy(_q);g.scale.setScalar((missed?0.55:0.8+(1-near)*0.15));g.userData.cm.color.copy(missed?C.set(0x401008):col).multiplyScalar(missed?1:(0.7+near*0.8)*nf)};
     const bead=(f,x,y,col,sc)=>{if(bj>=NBD)return;place(beads,bj,f,[x,y],[sc,sc,sc]);beads.setColorAt(bj,col);bj++};
     for(const n of notes){const tEnd=n.end||n.t;if(tEnd<t-0.3)continue;if(n.t>t+3.2)break;if(n.res==='SKIP')continue;if(n.done&&n.res!=='MISS')continue;if(n.branch&&!n.fork.chosen)continue;const s=D(n.t)+HITZ;const f=F(s);_back.copy(f.t).negate();_q.setFromRotationMatrix(_m.makeBasis(f.sd,f.up,_back));
@@ -141,7 +144,7 @@ function frame(){
     for(;bj<NBD;bj++)beads.setMatrixAt(bj,HIDE);for(;lj<8;lj++)links.setMatrixAt(lj,HIDE);beads.instanceMatrix.needsUpdate=beads.instanceColor.needsUpdate=links.instanceMatrix.needsUpdate=links.instanceColor.needsUpdate=true}
   // screen flash and climb strobe
   flash*=Math.pow(0.08,dF);let strobe=0;if(climb>0){const div=climb>0.75?4:climb>0.5?2:1;strobe=((((t-T0)/(SPB/div))%1)<0.15)?0.05+0.1*climb:0}
-  $('strobe').style.opacity=Math.min(0.85,flash*0.8+strobe);
+  $('strobe').style.opacity=dark?0:Math.max(Math.min(0.4,flash*0.8)+strobe,t>=popT&&t-popT<0.09?0.7*(1-(t-popT)/0.09):0);
   bloom.strength=(0.55+0.25*kick*(dropZone?1.5:1)+0.3*flash+0.5*chargeGlow)*(1-dim*0.3);
   // cue line
   {let txt='',pct=0;const fork=TURNS.find(T=>T.fork&&!T.chosen&&T.t>t&&T.t-t<2*BAR);
@@ -156,5 +159,4 @@ const gateM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity
 {const bar=new THREE.Mesh(new THREE.BoxGeometry(WID*2+0.6,0.05,0.12),gateM);bar.position.y=0.1;gate.add(bar);for(const x of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.9,0.07),gateM);p.position.set(x*(WID+0.3),0.5,0);gate.add(p)}}
 function onSongLoaded(){dropS=SECS.map(b=>({s0:D(b.drop-8*BAR),s1:D(b.drop)}));lastT=-1;lastBeat=-1;lastHat=-1;lastPh=-1;flash=Math.max(flash,0.5);fovPunch=10}
 window.__sceneReady=true;
-try{if(localStorage.getItem('rider-lat')===null)$('panel').classList.add('on')}catch(e){}
 $('load').remove();hud();requestAnimationFrame(frame);

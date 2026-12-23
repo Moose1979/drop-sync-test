@@ -81,7 +81,7 @@ const starM=new THREE.PointsMaterial({map:dotTex,size:1.6,color:0xdfe8ff,transpa
 const NSP=700;const spG=new THREE.BufferGeometry();const spP=new Float32Array(NSP*3).fill(9999),spV=new Float32Array(NSP*3),spL=new Float32Array(NSP);spG.setAttribute('position',new THREE.BufferAttribute(spP,3));
 const spM=new THREE.PointsMaterial({map:dotTex,size:0.35,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const sparks=add(new THREE.Points(spG,spM));sparks.frustumCulled=false;let spI=0;
 function spark(pos,n,sp,dir){for(let k=0;k<n;k++){const i=spI++%NSP;spP[i*3]=pos.x;spP[i*3+1]=pos.y;spP[i*3+2]=pos.z;const v=new THREE.Vector3().randomDirection().multiplyScalar(sp*(0.4+Math.random()));if(dir)v.addScaledVector(dir,sp*0.8);spV[i*3]=v.x;spV[i*3+1]=v.y;spV[i*3+2]=v.z;spL[i]=1}}
-const NW=8;const waves=[];for(let k=0;k<NW;k++){const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});const r=add(new THREE.Mesh(new THREE.TorusGeometry(1,0.035,4,8),m));r.visible=false;r.matrixAutoUpdate=false;waves.push({r,m,life:0,s:0,str:1})}let wI=0;
+const NW=8;const waves=[];for(let k=0;k<NW;k++){const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});const r=add(new THREE.Mesh(new THREE.TorusGeometry(1,0.018,4,48),m));r.visible=false;r.matrixAutoUpdate=false;waves.push({r,m,life:0,s:0,str:1})}let wI=0;
 function wave(s,str){const w=waves[wI++%NW];w.s=s;w.life=1;w.str=str;w.r.visible=true}
 // notes
 const KP=26,HP=26,TP=4;

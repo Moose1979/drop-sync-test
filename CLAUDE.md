@@ -3,20 +3,20 @@
 A first-person rhythm game for the phone, synced to house and tech house tracks streamed from SoundCloud.
 You ride a track through rooms inspired by real clubs and tap on real kicks and hi-hats. Portrait, two thumbs, made for headphones.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v15 is the latest version, so the next is v16.**
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v17 is the latest version, so the next is v18.**
 
 ## Workflow
 
 ```
-python build.py 16                          # src/ + data/ -> v16/index.html
-python test/bot.py 16 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
+python build.py 18                          # src/ + data/ -> v18/index.html
+python test/bot.py 18 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
 
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v16/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
+- To look at it by hand: `python -m http.server`, then open `/v18/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
 
 ## Files
 

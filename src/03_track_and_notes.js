@@ -41,13 +41,15 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
    SECS.forEach(s=>{if(s.kind==='break')add(Math.max(Math.min(s.a+BAR,s.drop-2*BAR),s.drop-8*BAR),'charge',{end:s.drop,sec:s,lane:2,heldT:0});else add(s.drop,'drop',{sec:s,lane:2})});
    let lvl=DF.lv,curPh=-1,idx=0,ph_memo=new Map();
    for(let bar=2;;bar++){const tb=T0+bar*BAR;if(tb>DUR-4)break;
-    const br=inBreak(tb);
-    if(br){lvl=DF.lv;if(tb>=br.a+BAR&&tb<br.drop-8*BAR-1e-6){const bi=Math.round((tb-br.a)/BAR);const beats=DIFF==='chill'?[0]:DIFF==='peak'?[0,1,2,3]:[0,2];
+    // a section can end a rounding error after the bar line: that bar belongs to the drop
+    const EPS=SPB/8,br0=inBreak(tb),br=br0&&br0.drop-tb>EPS?br0:null;
+    if(br){lvl=DF.lv;if(tb>=br.a+BAR&&tb<br.drop-8*BAR-EPS){const bi=Math.round((tb-br.a)/BAR);const beats=DIFF==='chill'?[0]:DIFF==='peak'?[0,1,2,3]:[0,2];
       for(const b of beats){const kt=tb+b*SPB;add(kt,'kick',{lane:DIFF==='peak'?(b+bi)%2:bi%2,soft:true})}}continue}
-    const lf=inLift(tb);if(lf){const lb=Math.round((tb-T0)/BAR),left=Math.round((lf.drop-tb)/BAR);
-      const e8=DIFF==='chill'?2:4,e16=DIFF==='chill'?0:DIFF==='peak'?2:1;
+    const lf0=inLift(tb),lf=lf0&&lf0.drop-tb>EPS?lf0:null;if(lf){const lb=Math.round((tb-T0)/BAR),left=Math.round((lf.drop-tb)/BAR);
+      const e8=DIFF==='chill'?2:4,e16=DIFF==='chill'?-1:DIFF==='peak'?2:1;
       const step=left<=e16?SPB/4:left<=e8?SPB/2:SPB;let k=0;
       for(let x=tb;x<tb+BAR-1e-6;x+=step){if(nearDrop(x))continue;const onB=Math.abs((x-tb)/SPB-Math.round((x-tb)/SPB))<1e-3;
+        if(x>lf.drop){if(onB)add(x,'kick',{lane:Math.round((x-tb)/SPB)%2});continue} // drop inside this bar: the roll stops there
         add(x,onB?'kick':'hat',{lane:step<SPB?(k++)%2:lb%2,roll:step<SPB/2})}continue}
     const ph=Math.floor((tb-T0)/(8*BAR)),bip=Math.round(((tb-T0)-ph*8*BAR)/BAR);
     if(ph!==curPh){curPh=ph;idx=0;lvl++}
@@ -58,10 +60,10 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
     const T=turnAt(tb);const fs=forkSpan(tb);
     if(fs){for(const side of['L','R']){let j=0;for(let b=0;b<4;b++){const kt=tb+b*SPB;if(nearDrop(kt))continue;
         add(kt,'kick',{branch:side,fork:fs,lane:side==='L'?bip%2:(j++)%2});if(side==='R'&&hatsOn(kt+SPB/2))add(kt+SPB/2,'hat',{branch:side,fork:fs,lane:(j++)%2})}}continue}
-    if(bip===7&&!fin){add(tb,'kick',{lane:laneFor()});add(tb+2*SPB,'kick',{lane:laneFor()});continue}
+    if(bip===7&&!fin){if(!nearDrop(tb))add(tb,'kick',{lane:laneFor()});add(tb+2*SPB,'kick',{lane:laneFor()});continue}
     let m=hatsOn(tb+SPB)?MODES[ph%MODES.length]:'K';if(m==='KHF'&&bip%4>=2&&DIFF!=='peak')m='KH';if(T&&T.fork)m='K';if(fin&&hatsOn(tb+SPB))m=bip%4<2?'KHF':'KH';
     // a slide across the lanes once a phrase from level 2
-    if(bip===6&&L>=(DIFF==='chill'?3:2)&&!T&&(ph%2===1||fin)){const from=ph%4<2?0:1;add(tb,'slide',{end:tb+2*SPB,lane:from,to:1-from});
+    if(bip===6&&!nearDrop(tb)&&L>=(DIFF==='chill'?3:2)&&!T&&(ph%2===1||fin)){const from=ph%4<2?0:1;add(tb,'slide',{end:tb+2*SPB,lane:from,to:1-from});
       add(tb+3*SPB,'kick',{lane:1-from});if(m!=='K'&&m!=='H')add(tb+3.5*SPB,'hat',{lane:from});continue}
     for(let b=0;b<4;b++){const kt=tb+b*SPB;if(nearDrop(kt))continue;
       if(b===0&&T){add(kt,T.fork?'fork':'turn',{turn:T})}
