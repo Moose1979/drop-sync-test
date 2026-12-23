@@ -39,6 +39,8 @@ PATCHES = [
 ]
 # falling blocks opens on its own song list
 PICKER = ("if(!SONG){SONG=SONGS[0];showPicker()}", "const NOSONG=!SONG;if(!SONG)SONG=SONGS[0];")
+# the room sits behind dark glass and a wall of blocks: a tenth less detail each way, a fifth fewer pixels to draw
+LIGHTER = ("const DPR=Math.min(2,devicePixelRatio||1)*0.8;", "const DPR=Math.min(2,devicePixelRatio||1)*0.72;")
 CSS = """
 #hud,#hype,#judge,#hint,#count,#hl,#ln,#lp,#lnv{display:none!important}
 #msg{top:calc(env(safe-area-inset-top) + 10px);font-size:clamp(20px,6.4vw,34px);z-index:3}
@@ -58,7 +60,7 @@ def swap(js, a, b):
 
 def build(name, title, to=None):
     js = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").glob("*.js")))
-    for a, b in ([PICKER] + PATCHES[1:] if name == "blocks" else PATCHES):
+    for a, b in ([PICKER, LIGHTER] + PATCHES[1:] if name == "blocks" else PATCHES):
         js = swap(js, a, b)
     js = js.replace("__SONGS__", json.dumps(songs(), separators=(",", ":")), 1)
     js += read("lab/shared.js") + "{" + read(f"lab/{name}.js") + "}\n"  # own block: names may repeat the engine's

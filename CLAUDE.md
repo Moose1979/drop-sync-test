@@ -4,12 +4,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v21 is the latest version, so the next is v22.** The root `index.html` forwards to the latest version: update it with each release.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v22 is the latest version, so the next is v23.** The root `index.html` forwards to the latest version: update it with each release.
 
 ## Workflow
 
 ```
-python build_lab.py 22                      # src/ + lab/ + data/ -> v22/index.html (also rebuilds lab/)
+python build_lab.py 23                      # src/ + lab/ + data/ -> v23/index.html (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -17,7 +17,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v21/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`.
+- To look at it by hand: `python -m http.server`, then open `/v22/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`.
 
 ## Files
 
@@ -51,6 +51,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **Stars:** points per second of song (`STARS`), so song length doesn't matter. The thresholds were set from bot scores, not from people.
 - **Race your best:** the score is stored every 2 seconds of the best run (`htb-blocks-line-<song>`) and compared live.
 - **Calm lights** (`CALM`): same show without flashing. Any new flashing effect must respect it.
+- **Readable first:** the glass behind the blocks is darker in busy rooms (`BACK`). In the red room the blocks are red and ice blue (never red and green) while the room stays red and amber (`rcols`). Messages (`show()`) are drawn behind the blocks and never cover the top line.
 - **Songs run on:** the stack and streak carry over; score, stars and twists start again.
 - **Touch:** each finger is followed on its own (`fingers`). Never let one finger's state block another: phones sometimes don't report a lift, and that once left players only able to rotate.
 

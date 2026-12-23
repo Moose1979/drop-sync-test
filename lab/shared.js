@@ -39,7 +39,7 @@ const beam=(x,y,z,dx,dy,dz,len,w,col,k)=>put(LB,x,y,z,_lq.setFromUnitVectors(_U,
 const glowAt=(x,y,z,s,col,k)=>put(LG,x,y,z,_li,s,s,1,col,k);
 const ringAt=(x,y,z,s,col,k)=>put(LR,x,y,z,_li,s,1,s,col,k);
 const lightsStart=wi=>{labRoot.position.copy(ROOMS[wi].root.position);labRoot.quaternion.copy(ROOMS[wi].root.quaternion);for(const o of[LB,LG,LR])o.used=0};
-const lightsEnd=()=>{for(const o of[LB,LG,LR]){for(let i=o.used;i<NLB;i++)o.setMatrixAt(i,HIDE);o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
+const lightsEnd=()=>{for(const o of[LB,LG,LR]){o.count=o.used;o.visible=o.used>0;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
   gate.visible=false;for(const m of laneTgt)m.visible=false};
 // ---- start card and end card
 function startCard(title,lines){const d=document.createElement('div');d.id='labstart';d.innerHTML=`<div><h1>${title}</h1>${lines.map(l=>`<p>${l}</p>`).join('')}<button class="go">▶ Play</button></div>`;$('game').appendChild(d);
