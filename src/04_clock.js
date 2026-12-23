@@ -21,7 +21,7 @@ w.bind(SC.Widget.Events.PLAY,()=>{userPaused=false;if(!playing){baseNow=now();pl
 w.bind(SC.Widget.Events.PAUSE,()=>{basePos=pos();playing=false;$('play').textContent='▶ Play'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)w.pause()});
 let setIdx=0,setPlayed=1,lead=0,userPaused=false;
-const ORDER=(()=>{const o=SONGS.slice(SONGS.indexOf(SONG)).concat(SONGS.slice(0,SONGS.indexOf(SONG)));if(SHUF){const r=o.slice(1);for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return [o[0]].concat(r)}return o})();
+const ORDER=(()=>{const v=shown(),all=SONGS.filter(s=>(s===SONG||v.includes(s))&&(!GRP||s.set===SONG.set)),at=all.indexOf(SONG),o=all.slice(at).concat(all.slice(0,at));if(SHUF){const r=o.slice(1);for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return [o[0]].concat(r)}return o})();
 function nextSong(){setIdx=(setIdx+1)%ORDER.length;const nx=ORDER[setIdx];setPlayed++;
   const camNow=D(gt())+lead;setSnap=snapshot();playing=false;toStart();stall();tries=0;graceT=-1;lead=-30;loadSong(nx,camNow+30); // keep gliding while the next song loads
   show('NEXT · '+nx.title.toUpperCase(),'#fff3e2',2200);$('cuet').textContent=nx.title+' · '+nx.artist;
@@ -29,10 +29,10 @@ function nextSong(){setIdx=(setIdx+1)%ORDER.length;const nx=ORDER[setIdx];setPla
 const loadUrl=s=>w.load(s.url,{auto_play:true,visual:false,show_artwork:false,hide_related:true,show_comments:false,show_user:true,callback:()=>{}});
 // no sound for a while: offer a button. First tap restarts the player, the second loads the song again, the third moves on
 setInterval(()=>{if(over||!stalled||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
-  $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE&&setPlayed<SONGS.length?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
-$('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE||setPlayed>=SONGS.length){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else nextSong()};
+  $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE&&setPlayed<ORDER.length?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
+$('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE||setPlayed>=ORDER.length){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else nextSong()};
 w.bind(SC.Widget.Events.FINISH,()=>{if(over||(setPlayed>1&&(stalled||pos()<10)))return; // SoundCloud can say "finished" twice, which skipped a song
-  playing=false;$('play').textContent='▶ Play';if(SETMODE&&setPlayed<SONGS.length)nextSong();else endSet(true)});
+  playing=false;$('play').textContent='▶ Play';if(SETMODE&&setPlayed<ORDER.length)nextSong();else endSet(true)});
 w.bind(SC.Widget.Events.SEEK,e=>{basePos=e.currentPosition/1000;baseNow=now()});
 w.bind(SC.Widget.Events.PLAY_PROGRESS,e=>sync(e.currentPosition));
 setInterval(()=>{if(ready&&playing&&!stalled)w.getPosition(sync)},500);setInterval(()=>{if(ready&&playing&&stalled)w.getPosition(sync)},120);
