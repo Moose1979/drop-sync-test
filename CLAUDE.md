@@ -104,7 +104,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 
 - **Does not work offline.** SoundCloud streams, so it needs a connection. Playing on a plane needs a native app that plays local music files; that would also allow haptics, which iPhone browsers don't support.
 - Check on a real iPhone: frame rate in the club rooms, and whether the next song starts by itself in set mode (a "Drop it" button appears if it doesn't).
-- The Rapture's sync is the least certain. The 20 songs of the Robot Heart set were mapped from SoundCloud waveforms (tempo, first bar line, sections placed on bar lines by eye) and have not been checked by ear. Ritmo has the faintest beat; El Internet (136 BPM) is at the limit of what an 1800-point waveform shows.
+- The Rapture's sync is the least certain. The 20 songs of the Desert Sunrise set were mapped from SoundCloud waveforms (tempo, first bar line, sections placed on bar lines by eye) and have not been checked by ear. Ritmo has the faintest beat; El Internet (136 BPM) is at the limit of what an 1800-point waveform shows.
 - "Bullseye (PAX 'Vaults' Remix)" from that set was not found on SoundCloud.
 - Club rooms are straight while the track curves.
 - Agreed for later: bombs you must clear in time, colour changes in The Rapture. Not wanted now: short challenges every 8 bars (too much to read).
