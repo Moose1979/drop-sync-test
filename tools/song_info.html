@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Song info</title>
+<body style="font:16px system-ui;max-width:640px;margin:24px auto;padding:0 16px">
+<h1 style="font-size:22px">Get a track's waveform URL</h1>
+<input id="u" placeholder="https://soundcloud.com/artist/track" style="width:100%;padding:10px;font:inherit">
+<button id="b" style="margin:10px 0;padding:10px 16px;font:inherit">Look up</button><pre id="o" style="white-space:pre-wrap;word-break:break-all"></pre>
+<iframe id="sc" allow="autoplay" width="100%" height="120" frameborder="0"></iframe>
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script>
+b.onclick=()=>{const f=document.getElementById('sc');f.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(u.value.trim());o.textContent='Loading…';
+ const w=SC.Widget(f);w.bind(SC.Widget.Events.READY,()=>w.getCurrentSound(s=>{o.textContent=!s?'Track not found':
+  [`${s.title}`,`duration: ${s.duration/1000} s`,`waveform: ${s.waveform_url}`,`policy: ${s.policy}`+(s.policy==='SNIP'?'  <- only a 30 s preview plays, so it will not work in the game':'')].join('\n')}))};
+</script>

@@ -1,0 +1,151 @@
+[
+ {
+  "id": "control",
+  "title": "Control Yourself",
+  "artist": "Franky Rizardo",
+  "url": "https://soundcloud.com/frankyrizardo/control-yourself-radio-edit",
+  "dur": 215.85,
+  "bpm": 128.97,
+  "T0": 1.834,
+  "secs": [
+   {
+    "a": 19.91,
+    "drop": 48.356,
+    "kind": "break"
+   },
+   {
+    "a": 100.73,
+    "drop": 145.123,
+    "kind": "break"
+   }
+  ],
+  "world": 1
+ },
+ {
+  "id": "marido",
+  "title": "Marido Dansa",
+  "artist": "Franky Rizardo",
+  "url": "https://soundcloud.com/frankyrizardo/marido-dansa",
+  "dur": 154.153,
+  "bpm": 129.97,
+  "T0": 0.9,
+  "secs": [
+   {
+    "a": 4.28,
+    "drop": 11.979,
+    "kind": "break"
+   },
+   {
+    "a": 33.57,
+    "drop": 47.987,
+    "kind": "break"
+   }
+  ],
+  "world": 0
+ },
+ {
+  "id": "fire",
+  "title": "Firecracker",
+  "artist": "Mellizos",
+  "url": "https://soundcloud.com/mellizos/firecracker",
+  "dur": 167.876,
+  "bpm": 129.98,
+  "T0": 0.111,
+  "secs": [
+   {
+    "a": 15.48,
+    "drop": 38.886,
+    "kind": "lift"
+   },
+   {
+    "a": 91.4,
+    "drop": 107.666,
+    "kind": "break"
+   },
+   {
+    "a": 120.68,
+    "drop": 126.592,
+    "kind": "lift"
+   }
+  ],
+  "world": 2
+ },
+ {
+  "id": "ajna",
+  "title": "You Make Me Fall In Love",
+  "artist": "Ajna, abrahamblue",
+  "url": "https://soundcloud.com/ajna_music1/you-make-me-fall-in-love",
+  "dur": 210.411,
+  "bpm": 122.0,
+  "T0": 0.011,
+  "secs": [
+   {
+    "a": 0.0,
+    "drop": 57.06,
+    "kind": "intro"
+   },
+   {
+    "a": 89.07,
+    "drop": 101.322,
+    "kind": "lift"
+   },
+   {
+    "a": 119.82,
+    "drop": 174.601,
+    "kind": "break"
+   }
+  ],
+  "world": 3
+ },
+ {
+  "id": "rule1",
+  "title": "Rule Number 1",
+  "artist": "Patrick Topping & Wade",
+  "url": "https://soundcloud.com/patricktopping/patrick-topping-wade-rule-1",
+  "dur": 364.547,
+  "bpm": 131.97,
+  "T0": 0.007,
+  "secs": [
+   {
+    "a": 0.0,
+    "drop": 14.556,
+    "kind": "intro"
+   },
+   {
+    "a": 27.34,
+    "drop": 41.835,
+    "kind": "lift"
+   },
+   {
+    "a": 131.24,
+    "drop": 157.315,
+    "kind": "break"
+   },
+   {
+    "a": 218.53,
+    "drop": 244.153,
+    "kind": "lift"
+   }
+  ],
+  "world": 4,
+  "note": "6-minute track"
+ },
+ {
+  "id": "rapture",
+  "title": "The Rapture Pt.III",
+  "artist": "&ME, Black Coffee",
+  "url": "https://soundcloud.com/andmeandyou/me-black-coffee-the-rapture-ptiii",
+  "dur": 482.325,
+  "bpm": 119.99,
+  "T0": 0.778,
+  "secs": [
+   {
+    "a": 192.66,
+    "drop": 320.805,
+    "kind": "break"
+   }
+  ],
+  "world": 0,
+  "note": "Long and deep — beat sync is rougher; it auto-syncs as you play"
+ }
+]

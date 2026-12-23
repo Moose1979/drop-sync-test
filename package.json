@@ -1,0 +1,5 @@
+{
+ "name": "hit-the-beat",
+ "private": true,
+ "devDependencies": { "three": "0.160.0" }
+}
