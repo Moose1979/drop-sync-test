@@ -132,7 +132,7 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
     // a section can end a rounding error after the bar line: that bar belongs to the drop
     const EPS=SPB/8,br0=inBreak(tb),br=br0&&br0.drop-tb>EPS?br0:null;
     if(br){lvl=DF.lv;if(tb>=br.a+BAR&&tb<br.drop-8*BAR-EPS){const bi=Math.round((tb-br.a)/BAR);const beats=DIFF==='chill'?[0]:DIFF==='peak'?[0,1,2,3]:[0,2];
-      for(const b of beats){const kt=tb+b*SPB;add(kt,'kick',{lane:DIFF==='peak'?(b+bi)%2:bi%2,soft:true})}}continue}
+      for(const b of beats){const kt=tb+b*SPB;if(kt>br.drop-8*BAR-EPS)continue;add(kt,'kick',{lane:DIFF==='peak'?(b+bi)%2:bi%2,soft:true})}}continue}
     const lf0=inLift(tb),lf=lf0&&lf0.drop-tb>EPS?lf0:null;if(lf){const lb=Math.round((tb-T0)/BAR),left=Math.round((lf.drop-tb)/BAR);
       const e8=DIFF==='chill'?2:4,e16=DIFF==='chill'?-1:DIFF==='peak'?2:1;
       const step=left<=e16?SPB/4:left<=e8?SPB/2:SPB;let k=0;
