@@ -292,9 +292,12 @@ const surfT=(()=>{const N=512,c=document.createElement('canvas');c.width=c.heigh
 function seededR(s){return()=>(s=(s*16807)%2147483647)/2147483647}
 metalU.uSurf={value:surfT};
 const NREF=8;metalU.uNt={value:Array.from({length:NREF},()=>new THREE.Vector4(0,0,50,0))}; // glowing notes near you, in room space
+// where the track runs in room space, every 7 m ahead of you (x across, y up); the crowd and the floor make way for it
+const NBEND=22;metalU.uBend={value:Array.from({length:NBEND},()=>new THREE.Vector2())};metalU.uFork={value:999};metalU.uWall={value:16};
+const BEND=`uniform vec2 uBend[${NBEND}];vec2 bendAt(float d){float k=clamp(d/7.,0.,${NBEND-1}.-.01);int i=int(k);return mix(uBend[i],uBend[i+1],k-float(i));}\n`;
 const metalMat=def=>new THREE.ShaderMaterial({uniforms:metalU,fog:true,defines:def,
 vertexShader:`
-uniform mat4 uRoom;uniform float uS0;varying vec3 vP,vN,vT,vS,vL;varying float vId;
+${BEND}uniform mat4 uRoom;uniform float uS0;varying vec3 vP,vN,vT,vS,vL;varying float vId;
 #include <fog_pars_vertex>
 void main(){
 #ifdef USE_INSTANCING
@@ -302,8 +305,12 @@ void main(){
 #else
  mat4 I=mat4(1.);vId=0.;
 #endif
- mat4 M=uRoom*modelMatrix*I;vL=position;vec4 p=M*vec4(position,1.);vP=p.xyz;vN=mat3(M)*normal;vT=normalize(mat3(M)*vec3(0.,0.,1.));vS=normalize(mat3(M)*vec3(1.,0.,0.));
- vec4 mvPosition=modelViewMatrix*I*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+ mat4 M=uRoom*modelMatrix*I;vL=position;vec4 p=M*vec4(position,1.);vec3 pos=position;
+#ifdef FLOOR
+ float dip=min(0.,bendAt(-p.z).y);p.y+=dip;pos.y+=dip;
+#endif
+ vP=p.xyz;vN=mat3(M)*normal;vT=normalize(mat3(M)*vec3(0.,0.,1.));vS=normalize(mat3(M)*vec3(1.,0.,0.));
+ vec4 mvPosition=modelViewMatrix*I*vec4(pos,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
 fragmentShader:`
@@ -315,15 +322,15 @@ float span(float d,float hw,float b){return 1.-smoothstep(hw-b,hw+b,abs(d));}
 float per(float z,float c,float p){return mod(z-c+p*.5,p)-p*.5;}
 // where the reflected ray meets height h: x across, z along (scrolled), blur
 vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.08+k*(.007+bl)+min(k*.0016/max(R.y,.03),6.));}
-void main(){
+void main(){float id=floor(vId+.5); // interpolation leaves tiny errors that the hash below would blow up into speckle
  vec3 N=normalize(vN),V=normalize(vP-uCam);float ax=abs(vL.x);
 #ifdef FLOOR
  vec4 tx=texture2D(uSurf,vec2(vP.x*.045,(vP.z-uScroll)*.05));vec4 t2=texture2D(uSurf,vec2(vP.x*.3,(vP.z-uScroll)*.1));
  N=normalize(N+vec3(tx.b-.5,0.,t2.r-.5)*.05);bl=.012+.03*(1.-tx.b);float gl=.25+.75*tx.b*tx.b;
 #else
- vec4 tx=texture2D(uSurf,vec2(vL.x*.5+.5,(vId*1.2+vL.z)*.2083333));float ph=fract(sin(vId*91.7)*437.5);
+ vec4 tx=texture2D(uSurf,vec2(vL.x*.5+.5,(id*1.2+vL.z)*.2083333));float ph=fract(sin(id*91.7)*437.5);
  // each plate is slightly domed and sits at its own tiny angle, so highlights break and slide from plate to plate
- float ch=smoothstep(1.74,1.79,ax),nf=clamp(1.15-fwidth(vL.z)*9.,0.,1.);
+ float ch=smoothstep(1.74,1.79,ax),nf=1.-smoothstep(7.,24.,length(vP-uCam));
  N=normalize(N+vT*((vL.z*.03+(ph-.5)*.012)*(.25+.75*nf))+vS*vL.x*.006+vS*sign(vL.x)*ch*.42);
  bl=.015+.012*(1.-tx.b);float gl=(.6+.5*tx.b)*(.86+.28*ph)*(.9+.2*tx.r)*(1.-.35*tx.g);
 #endif
@@ -445,7 +452,8 @@ void main(){vec3 c=texture2D(tC,v).rgb,a=tm(texture2D(tC,v+vec2(px.x,0.)).rgb),b
  vec3 mean=(m+a+b+d+e)*.2,sd=sqrt(max((m*m+a*a+b*b+d*d+e*e)*.2-mean*mean,0.));
  vec4 r=toRoom*clip;r.xyz/=r.w;float dist=length(r.xyz);
  // occlusion touches lit surfaces, not light sources
- vec3 f=vec3(1.);if(uAO>0.){float o=(texture2D(tAO,v+px*vec2(2.,2.)).r+texture2D(tAO,v+px*vec2(-2.,2.)).r+texture2D(tAO,v+px*vec2(2.,-2.)).r+texture2D(tAO,v-px*vec2(2.,2.)).r)*.25;float tr=(1.-smoothstep(1.85,2.05,abs(r.x)))*(1.-smoothstep(.1,.5,r.y));f*=mix(1.,o,uAO*(1.-tr)*(1.-smoothstep(.35,1.1,max(c.r,max(c.g,c.b)))));}
+ vec3 f=vec3(1.);float tr=(1.-smoothstep(1.85,2.05,abs(r.x)))*(1.-smoothstep(.1,.5,r.y)); // the track: its mirrored lights slide over it, so it keeps no history
+ if(uAO>0.){float o=(texture2D(tAO,v+px*vec2(2.,2.)).r+texture2D(tAO,v+px*vec2(-2.,2.)).r+texture2D(tAO,v+px*vec2(2.,-2.)).r+texture2D(tAO,v-px*vec2(2.,2.)).r)*.25;f*=mix(1.,o,uAO*(1.-tr)*(1.-smoothstep(.35,1.1,max(c.r,max(c.g,c.b)))));}
  // haze lies on the floor beside the track and thickens with distance
  float w=sin(r.x*.31+uT*.35)*sin(r.z*.17-uT*.2)*.5+.5,h=exp(-max(r.y+.5,0.)*(.75+.5*w)),side=smoothstep(2.3,4.6,abs(r.x));
  float mist=(1.-exp(-max(dist-9.,0.)*.022*(.3+h*(.6+.9*w))))*side*.75*uMist;vec3 mc=mix(uHi,uB,.25)*(.035+.06*uKick)*(.3+.7*h)*uLit;
@@ -453,7 +461,7 @@ void main(){vec3 c=texture2D(tC,v).rgb,a=tm(texture2D(tC,v+vec2(px.x,0.)).rgb),b
  vec3 cur=tm(itm(m*.68+(a+b+d+e)*.08)*f*keep+add);mean=tm(itm(min(mean,vec3(.98)))*f*keep+add);
  vec4 pr=before(clip,r);vec2 u=pr.xy/pr.w*.5+.5;float ok=(1.-uReset)*step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y)))*step(0.,pr.w);
  vec3 hh=tm(texture2D(tH,u).rgb),lo=mean-sd*1.15-.004,hi2=mean+sd*1.15+.004;vec3 cl=clamp(hh,lo,hi2);
- vec2 mv=(u-v)/px;float k=mix(.88,.72,clamp(length(mv)/24.,0.,1.))*(1.-.35*clamp(length(hh-cl)*5.,0.,1.))*ok;
+ vec2 mv=(u-v)/px;float k=mix(.88,.72,clamp(length(mv)/24.,0.,1.))*(1.-.35*clamp(length(hh-cl)*5.,0.,1.))*(1.-tr)*ok;
  gl_FragColor=vec4(itm(mix(cur,cl,k)),1.);}`);
 
  // bloom: small filters on a shrinking pyramid
@@ -475,7 +483,7 @@ void main(){vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c
  // the track and the notes on it stay sharp
  float lane=(1.-smoothstep(2.5,3.6,abs(r.x)))*(1.-smoothstep(3.2,4.4,r.y));mv*=(1.-lane)*uBlur*smoothstep(.1,.42,length(g*vec2(1.,.8)));float ml=length(mv);mv*=min(1.,.016/max(ml,1e-5));
  if(ml>px.y*1.2){float j=ign(gl_FragCoord.xy+fract(uT)*37.);c=vec3(0.);for(int i=0;i<6;i++){vec2 o=mv*((float(i)+j)/6.-.5);vec2 u=v+o;c+=vec3(texture2D(t,u-ca).r,texture2D(t,u).g,texture2D(t,u+ca).b);}c/=6.;}
- else{c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-n)*.38,min(c,n)*.8);}
+ else{c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-n)*.38*(1.-lane),min(c,n)*mix(.8,0.,lane));}
  vec3 s=vec3(0.);vec2 sd=(uC-v)*.13;for(int i=1;i<6;i++)s+=texture2D(tS,v+sd*float(i)).rgb*(1.-float(i)*.15);
  c+=texture2D(tB,v).rgb*uBloom+s*.045*uBloom;c*=uExp*(1.-.7*smoothstep(.12,.5,rr));
  c=aces(c);c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.12);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41666))-.055,step(.0031308,c));
@@ -530,10 +538,13 @@ function pbr(kind,o={}){const {scale=.4,bump=1,env=1,emit='',slide=false,portal=
   sh.vertexShader='uniform mat4 uRoom;varying vec3 vRm;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{'+INST+'vRm=(uRoom*modelMatrix*IM*vec4(position,1.)).xyz;}');
   // each light portal throws a warm pool onto the nearest columns, beams and ceiling
   sh.fragmentShader='uniform vec2 uFr;uniform float uScroll,uKick,uLit;uniform vec3 uHi,uB;varying vec3 vRm;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fz=mod(vRm.z-uScroll-uFr.y+uFr.x*.5,uFr.x)-uFr.x*.5;totalEmissiveRadiance+=diffuseColor.rgb*mix(uHi,uB,.35)*(.5+1.7*uKick)*uLit/(1.+fz*fz*.45)*(1.-.5*roughnessFactor);}')}if(emit){Object.assign(sh.uniforms,FX);sh.vertexShader='varying vec3 vO;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');sh.fragmentShader='varying vec3 vO;uniform vec3 uHi,uB;uniform float uKick,uLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+='+emit+';')}};m.customProgramCacheKey=()=>'pbr'+scale+emit+slide+portal;PBRS.push(m);return m}
+// people keep clear of the track: shifted with its curve, gone past a wall or where a fork opens
+const ASIDE=BEND+`uniform float uFork,uWall,uScroll;vec3 aside(vec3 p,vec3 at){float d=-(at.z+uScroll);vec2 b=bendAt(d),c=bendAt(d+3.);float sl=abs(c.x-b.x)/3.,x=at.x+b.x+sign(at.x)*(sqrt(1.+sl*sl)-1.)*3.4+sign(at.x)*sl*.5;
+ if(abs(x)>uWall||d>uFork)return at-vec3(0.,60.,0.);return vec3(p.x+x-at.x,p.y+min(0.,b.y),p.z);}\n`;
 // people: cloth, lit by the room probe, edged by the stage light behind them, sunk in floor haze, moving with the kick
 function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5});
- m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);boxUV(sh,1.6);
-  sh.vertexShader='uniform float uBeat,uBob;varying float vH,vRnd;\n'+sh.vertexShader.replace('#include <project_vertex>',`float h0=fract(sin(instanceMatrix[3].x*12.9898)*43758.5),h1=fract(h0*37.7);vRnd=h0;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);boxUV(sh,1.6);for(const k of['uBend','uFork','uWall','uScroll'])sh.uniforms[k]=metalU[k];
+  sh.vertexShader=ASIDE+'uniform float uBeat,uBob;varying float vH,vRnd;\n'+sh.vertexShader.replace('#include <project_vertex>',`float h0=fract(sin(instanceMatrix[3].x*12.9898)*43758.5),h1=fract(h0*37.7);vRnd=h0;
  // dancing, in the body's own space: feet stay down, everything above follows the kick with its own timing and style
  {vec3 q=transformed;float ph=(uBeat+(h0-.5)*.22)*3.14159,dn=pow(abs(cos(ph)),1.6)*uBob,sw=sin(ph+(h1-.5))*uBob,up=smoothstep(-.35,.45,q.y),ax=abs(q.x),sd=sign(q.x);
   float raised=smoothstep(1.12,1.3,q.y)*smoothstep(.17,.26,ax),hang=(1.-smoothstep(.95,1.08,q.y))*smoothstep(.2,.25,ax)*step(.35,q.y);
@@ -545,8 +556,8 @@ function crowdMat(col){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5}
   q.x+=sw*(.05+.07*h1)*up;q.z+=dn*.04*up;q.y-=dn*(.07+.07*h1)*up;                                          // knees give on the beat
   q.y+=max(0.,uBob-.95)*.9*step(.6,h1)*(1.-pow(abs(cos(ph)),1.6));                                         // at the drop some of them jump
   transformed=q;}
- vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vH=mvPosition.y;mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
-  sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.2+1.1*vRnd*vRnd);diffuseColor.rgb*=.25+.75*smoothstep(-.45,.7,vH);')
+ vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vH=mvPosition.y;mvPosition.xyz=aside(mvPosition.xyz,instanceMatrix[3].xyz);mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);
+  sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.2+1.1*vRnd*vRnd);diffuseColor.rgb*=(.25+.75*smoothstep(-.45,.7,vH))*(.22+.78*smoothstep(7.,22.,length(vViewPosition)));')
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
  float cf=clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.);totalEmissiveRadiance+=mix(uHi,uB,.4)*(pow(cf,2.6)*(.45+1.*uKick)*smoothstep(-.6,.5,normal.y+abs(normal.x)*.4)+max(normal.y,0.)*(.03+.1*uKick))*uLit*smoothstep(.35,1.2,vH);`)};
  m.customProgramCacheKey=()=>'crowd';return m}
@@ -560,6 +571,7 @@ const personG=(()=>{const mk=(arms,lo)=>{const A=lo?3:5,B=lo?1:2;const pr=[[0.15
   return mergeGeometries(p.map(g=>g.index?g.toNonIndexed():g))};return[mk(0),mk(1),mk(2),mk(0,1),mk(1,1),mk(2,1)]})();
 // soft contact shadow under each person
 const blobM=new THREE.MeshBasicMaterial({map:glowTex,color:0x000000,transparent:true,opacity:0.8,depthWrite:false,fog:false});
+blobM.onBeforeCompile=sh=>{for(const k of['uBend','uFork','uWall','uScroll'])sh.uniforms[k]=metalU[k];sh.vertexShader=ASIDE+sh.vertexShader.replace('#include <project_vertex>','vec4 mvPosition=instanceMatrix*vec4(transformed,1.);mvPosition.xyz=aside(mvPosition.xyz,instanceMatrix[3].xyz);mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;')};
 // ================= three.js: three worlds that change on every drop =================
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 const DPR=Math.min(2,devicePixelRatio||1)*0.8;renderer.setPixelRatio(DPR);renderer.setSize(innerWidth,innerHeight);
@@ -604,7 +616,7 @@ const inst=(g,m,n)=>{const o=add(new THREE.InstancedMesh(g,m,n));o.frustumCulled
 const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.12,'rgba(255,255,255,.75)');g.addColorStop(0.3,'rgba(255,255,255,.22)');g.addColorStop(0.6,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const WID=2.0,TS=1.2,NT=150;
 const tiles=inst(new THREE.BoxGeometry(WID*2,0.12,TS*0.985),tileM,NT);
-const floorR=add(new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),floorR_M));floorR.frustumCulled=false;
+const floorR=add(new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,32).rotateX(-Math.PI/2),floorR_M));floorR.frustumCulled=false;
 const railG=(()=>{const s=new THREE.Shape();[[-.19,-.12],[-.19,.06],[-.1,.17],[-.05,.17],[-.05,.13],[.05,.13],[.05,.17],[.1,.17],[.19,.06],[.19,-.12]].forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const L=TS*1.08;return new THREE.ExtrudeGeometry(s,{depth:L,bevelEnabled:false}).translate(0,0,-L/2)})();
 const rails=inst(railG,pbr('steel',{color:0x8a8a92,metalness:1,scale:.5,bump:.6,env:.8,emit:'uB*(.5+.7*uKick)*uLit*(exp(-abs(vO.x)*24.)*step(.1,vO.y)*1.6+.05*exp(-abs(abs(vO.x)-.1)*60.))'}),NT*2);
 const railGlowM=hot(new THREE.MeshBasicMaterial({color:0xffd28a}));const railGlow=inst(new THREE.BoxGeometry(1,1,1),railGlowM,NT*2);
@@ -696,8 +708,9 @@ function seeded(s){return()=>(s=(s*16807)%2147483647)/2147483647}
 // tile helper: runs fn(z0, rnd) for K copies of one period, same pattern each time
 function ctiles(P,K,fn){for(let k=0;k<K;k++){const r=seeded(97);fn(P-k*P,r)}}
 function crowdInst(P,K,perTile,xmin,xmax,col){const set=[[],[],[],[],[],[]],bl=[];K=Math.min(K,Math.ceil(105/P)+1); // solid bodies, nearest first, simpler far away, none where fog and heads hide them
-  for(let k=0;k<K;k++){const r=seeded(97),z0=P-k*P,row=[];let gx=0,gz=0;for(let i=0;i<perTile;i++){if(i%5===0){gx=(r()<.5?-1:1)*(xmin+.4+Math.pow(r(),1.7)*(xmax-xmin-.4));gz=r()*P} // people stand in small groups
-      const x=gx+(r()-.5)*1.9,s=Math.sign(gx);row.push([s*Math.min(xmax,Math.max(xmin,Math.abs(x))),0,z0-((gz+(r()-.5)*1.7+P)%P),.9+r()*.34,0,0,(r()-.5)*.12,(r()-.5)*1.6,(r()-.5)*.16,r()])}
+  for(let k=0;k<K;k++){const r=seeded(97),z0=P-k*P,row=[];let gx=0,gz=0;for(let i=0;i<perTile;i++){if(i%5===0){gx=(r()<.5?-1:1)*(xmin+.4+Math.pow(r(),1.3)*(xmax-xmin-.4));gz=r()*P} // people stand in small groups
+      const s=Math.sign(gx);let x,z,n=0;do{const w=1.9+n*.35;x=s*Math.min(xmax,Math.max(xmin,Math.abs(gx+(r()-.5)*w)));z=z0-((gz+(r()-.5)*w+P)%P)}while(++n<9&&row.some(q=>(q[0]-x)**2+(q[2]-z)**2<.55)); // nobody shares a body
+      row.push([x,0,z,.9+r()*.34,0,0,(r()-.5)*.12,(r()-.5)*1.6,(r()-.5)*.16,r()])}
     row.sort((a,b)=>b[2]-a[2]).forEach(q=>{const far=q[2]<-32?3:0;if(q[2]<-60&&q[9]*13%1>.6)return;q[4]=q[3]*(.94+.12*((q[9]*7)%1));q[5]=q[3];set[(q[9]<.52?0:q[9]<.78?1:2)+far].push(q);if(!far)bl.push([q[0],-.41,q[2],1.5,1,1.3])})}
   const m=crowdMat(col),g=new THREE.Group();g.add(mkInst(blobG,blobM,bl));for(const i of[0,1,2,3,4,5])if(set[i].length)g.add(mkInst(personG[i],m,set[i]));g.children[0].renderOrder=-2;g.userData.mat=m;return g}
 const blobG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
@@ -720,7 +733,7 @@ function clubBase(P){const root=new THREE.Group(),scroll=new THREE.Group(),still
   // the blue stepped line-stack over the far stage
   C.blueM=hot(new THREE.MeshBasicMaterial({color:0x6ac8ff}));{const it=[];for(let k=0;k<12;k++){const w=26-k*1.7;for(const s of[-1,1])it.push([s*(w/4+0.3),12.5-k*0.75,-112-k*0.3,w/2-0.6,0.22,0.22])}still.add(mkInst(BOX,C.blueM,it))}
   still.add(mkInst(BOX,pbr('steel',{color:0x4a4656,metalness:.8,scale:.12}),[[0,8,-118,28,16,1]]));
-  C.crowd=crowdInst(15,K,135,2.9,22,0x8a5a8a);scroll.add(C.crowd);
+  C.crowd=crowdInst(15,K,135,3.05,22,0x8a5a8a);scroll.add(C.crowd);
   {const a=[];ctiles(15,K,(z0,r)=>{for(let i=0;i<5;i++)a.push((r()<.5?-1:1)*(3+r()*19),2.3+r()*0.4,z0-r()*15)});C.phones=mkPoints(a,0xffffff,0.35,0.9);scroll.add(C.phones)}
   // the ceiling panels catch the light of the frames below them
   C.ceilM=new THREE.ShaderMaterial({uniforms:Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),FX,{uStep:{value:.6}}),fog:true,vertexShader:`varying vec3 vP;
@@ -764,7 +777,7 @@ void main(){float x=abs(vP.x)-11.8,d=mod(vP.z,15.)-7.5,g=0.;for(int i=0;i<4;i++)
   {const sh=[],cord=[],cone=[];ctiles(12,K,(z0)=>{for(let k=-3;k<=3;k+=2){sh.push([k*3.2,7.6,z0-6]);cord.push([k*3.2,8.4,z0-6,0.04,1.4,0.04])}if(z0>-60)for(const x of[-9.6,9.6])cone.push([x,4.7,z0-6,1,1,1,Math.PI,0,0])});
     scroll.add(mkInst(new THREE.CylinderGeometry(0.12,0.62,0.5,14,1,true),pbr('steel',{color:0xa04a28,metalness:.9,side:THREE.DoubleSide,scale:1}),sh));scroll.add(mkInst(BOX,new THREE.MeshBasicMaterial({color:0x0c0302}),cord));
     C.coneM=soft(new THREE.MeshBasicMaterial({color:0xff7a3a,transparent:true,opacity:0.2,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));scroll.add(mkInst(new THREE.CylinderGeometry(2.6,0.4,5.4,16,1,true),C.coneM,cone))}
-  C.crowd=crowdInst(12,K,100,2.9,12.6,0x6a4a50);scroll.add(C.crowd);still.add(C.haze=hazePts(22,[-13,13,1,6,-90,-22],0x701208,17,0.07));
+  C.crowd=crowdInst(12,K,100,3.05,12.6,0x6a4a50);scroll.add(C.crowd);still.add(C.haze=hazePts(22,[-13,13,1,6,-90,-22],0x701208,17,0.07));
   still.add(C.far=mkPoints([0,4,-70],0xff7a30,40,0.3));
   C.update=(st)=>{const hatPh=st.hatPh;C.doodM[0].color.copy(st.b).multiplyScalar((hatPh?2.4:0.9)*st.lit);C.doodM[1].color.copy(st.b).multiplyScalar((hatPh?0.9:2.4)*st.lit);
     C.tubeM.color.set(0xff9a5a).multiplyScalar((st.br?0.35:0.75+0.7*st.kick+2.2*st.hit)*st.lit);C.haze.material.opacity=0.09+0.16*st.hit+.05*st.kick;C.far.material.opacity=0.4+0.4*st.hit;C.dots.material.opacity=0.6+0.4*st.kick;C.strobe.material.opacity=0.35+(st.drop?0.65*st.kick:0.15*st.kick);C.coneM.opacity=(st.br?0.06:0.12+0.26*st.kick+0.6*st.hit)*st.lit;C.crowd.userData.mat.color.set(0x6a4a50).multiplyScalar(0.6+0.6*st.lit)};
@@ -788,7 +801,7 @@ void main(){float x=abs(vP.x)-11.8,d=mod(vP.z,15.)-7.5,g=0.;for(int i=0;i<4;i++)
   {const cords=[],b=[];ctiles(8,K,(z0,r)=>{for(let i=0;i<6;i++){const x=(r()-0.5)*40,z=z0-r()*8,y=6+r()*7;cords.push([x,(14.2+y)/2,z,0.03,14.2-y,0.03]);b.push(x,y,z)}});scroll.add(mkInst(BOX,new THREE.MeshBasicMaterial({color:0x2a2a2a}),cords));C.bulbs=mkPoints(b,0xff4a2a,1.5,0.9);scroll.add(C.bulbs)}
   {const wf=new THREE.LineBasicMaterial({color:0x6a6a80}),cab=pbr('steel',{color:0x3a3a44,metalness:.7,scale:.3,env:1.4});for(const [x,y,z,s] of[[-12,8,-30,5],[13,9,-38,6],[-9,10,-60,5],[15,8,-70,4],[-16,9,-48,4],[8,11,-24,3]]){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s*1.6,s*0.9,s)),wf);e.position.set(x,y,z);e.rotation.y=(x%3)*0.2;still.add(e);const bx=new THREE.Mesh(new THREE.BoxGeometry(s*1.59,s*0.89,s*.99),cab);bx.position.copy(e.position);bx.rotation.y=e.rotation.y;still.add(bx)}}
   {const it=[];for(const s of[-1,1])for(let k=0;k<4;k++)it.push([s*10,0.9+k*2.9,-98,6,2.8,4]);still.add(mkInst(BOX,pbr('steel',{color:0x3a3a42,metalness:.6}),it))}
-  C.crowd=crowdInst(8,K,66,2.9,21,0x50505a);scroll.add(C.crowd);still.add(hazePts(25,[-20,20,1,13,-100,-10],0x141420,12,0.1));
+  C.crowd=crowdInst(8,K,66,3.05,21,0x50505a);scroll.add(C.crowd);still.add(hazePts(25,[-20,20,1,13,-100,-10],0x141420,12,0.1));
   C.update=(st)=>{C.ball.rotation.y+=st.dF*0.5;C.dotsG.rotation.y+=st.dF*0.5;C.dots.material.opacity=(0.55+0.45*st.kick)*st.lit;C.dots.material.color.copy(st.drop&&st.hatPh?C2.copy(st.hi):C2.set(0xffffff));
     C.beamM.opacity=(st.br?0.1:0.2+0.4*st.kick+0.6*st.hit)*st.lit;C.bulbs.material.color.copy(st.hi);C.bulbs.material.opacity=(0.5+0.5*st.kick)*st.lit;C.crowd.userData.mat.color.set(0x50505a).multiplyScalar(0.6+0.8*st.lit)};
   CLUB.push(C)}
@@ -808,9 +821,9 @@ void main(){float x=abs(vP.x)-11.8,d=mod(vP.z,15.)-7.5,g=0.;for(int i=0;i<4;i++)
   C.colM=hot(new THREE.MeshBasicMaterial({color:0xffd8c8}));{const it=[];ctiles(20,K,(z0)=>{for(const s of[-1,1])it.push([s*29.4,10,z0-10,0.3,16,0.3])});scroll.add(mkInst(BOX,C.colM,it))}
   {const a=[];ctiles(20,K,z0=>{for(const s of[-1,1])for(const x of[-3.6,0,3.6])a.push(s*15+x,24.8,z0-6.6);a.push(0,22.6,z0-14.4)});C.halo=mkPoints(a,0xff6a28,15,.2);scroll.add(C.halo)}
   C.wash=mkPoints([-22,3,-120,-11,2,-118,0,2,-116,11,2,-118,22,3,-120],0xff6a30,48,.3);still.add(C.wash);
-  C.crowd=crowdInst(20,K,190,2.9,28,0x9a4a34);scroll.add(C.crowd);still.add(hazePts(34,[-28,28,2,26,-135,-14],0xa03a10,28,0.13));
+  C.crowd=crowdInst(20,K,190,3.05,28,0x4a2c26);scroll.add(C.crowd);still.add(hazePts(34,[-28,28,2,26,-135,-14],0xa03a10,28,0.13));
   C.update=(st)=>{C.barM.color.copy(st.b).lerp(st.hi,.3).multiplyScalar((st.br?0.35:0.95+1.1*st.kick+1.5*st.hit)*st.lit);C.halo.material.opacity=(st.br?.08:.2+.22*st.kick+.3*st.hit)*st.lit;C.wash.material.opacity=(.3+.3*st.kick+.3*st.hit)*st.lit;C.colM.color.copy(st.b).multiplyScalar((0.5+0.5*st.kick)*st.lit);C.wallM.color.setScalar((0.75+0.7*st.kick+(st.drop?0.3:0))*st.lit);
-    C.crowd.userData.mat.color.set(0x9a4a34).multiplyScalar(0.6+0.7*st.lit)};
+    C.crowd.userData.mat.color.set(0x4a2c26).multiplyScalar(0.6+0.7*st.lit)};
   CLUB.push(C)}
 
 // ---------- the hall (world 0): warm light portals on the beat, ribbed walls, a glowing gate at the far end ----------
@@ -822,7 +835,7 @@ const HALL=clubBase(16);
   C.ribM=hot(new THREE.MeshBasicMaterial({color:0xffb46a}));{const it=[];ctiles(16,K,(z0)=>{for(const s of[-1,1])for(let k=0;k<2;k++)it.push([s*15.35,7.6,z0-8-k*8,0.24,12,0.24])});scroll.add(mkInst(BOX,C.ribM,it))}
   C.gateM=[];for(let k=0;k<6;k++){const m=hot(new THREE.MeshBasicMaterial({color:0xffd8a8}));C.gateM.push(m);const w=25-k*4,h=15.5-k*2.5,z=-108-k*3,t=0.5-k*.04;still.add(mkInst(BOX,m,[[0,h,z,w+t,t,t],[-w/2,h/2,z,t,h,t],[w/2,h/2,z,t,h,t]]))}
   still.add(mkPoints([0,6,-128],0xff8a3a,120,0.85));still.add(mkPoints([0,4,-126],0xffe0b0,34,0.8));
-  C.crowd=crowdInst(16,K,120,2.9,14,0x9a6a48);scroll.add(C.crowd);still.add(hazePts(26,[-15,15,2,14,-110,-14],0x8a4a1a,22,0.12));
+  C.crowd=crowdInst(16,K,120,3.05,14,0x9a6a48);scroll.add(C.crowd);still.add(hazePts(26,[-15,15,2,14,-110,-14],0x8a4a1a,22,0.12));
   C.update=st=>{C.ribM.color.copy(st.hi).multiplyScalar((st.br?.25:.35+.75*st.kick)*st.lit);C.gateM.forEach((m,k)=>m.color.copy(st.b).multiplyScalar((.45+(st.br?.1:.9)*Math.max(0,Math.cos((FX.uBeat.value-k/6)*Math.PI*2)))*st.lit));C.crowd.userData.mat.color.set(0x9a6a48).multiplyScalar(.6+.7*st.lit)}}
 const ROOMS=[HALL,...CLUB],FLOORW=[33,47,27,43,59];
 // lights that travel with you
@@ -905,8 +918,8 @@ function frame(){
   shards.forEach(m=>m.instanceMatrix.needsUpdate=true);
   // ---- the hall's light portals, one per beat
   {let j=0;if(w1){const r0=Math.floor((t-T0)/SPB)-1;for(let r=r0;j<NFR*6;r++){const rt=T0+r*SPB;const s=D(rt)+HITZ;if(s>camS+190)break;const f=F(s);const rb=inBreak(rt)&&!(nextSec(rt)&&nextSec(rt).drop-rt<4*BAR);const big=r%4===0?1.35:1;
-      C.copy(r%4===0?cur.b:cur.hi).multiplyScalar((rb?0.25:0.6+kick*0.9+flash+litBoost*0.6)*big*(1-dim*0.92)*energy);const w=.34*big;
-      for(const [x,y,a,b2] of[[0,HH,2*HW,w],[-HW,HH/2,w,HH],[HW,HH/2,w,HH],[0,HH-1.2,2*HW-3,.1],[-HW+1.5,HH/2-.6,.1,HH-1.2],[HW-1.5,HH/2-.6,.1,HH-1.2]]){place(frames,j,f,[x,y-.4],[a,b2,Math.min(a,b2)]);frames.setColorAt(j,C);j++}}}
+      C.copy(r%4===0?cur.b:cur.hi).multiplyScalar((rb?0.25:0.6+kick*0.9+flash+litBoost*0.6)*big*(1-dim*0.92)*energy);const w=Math.max(.34*big,(s-camS)*.0042),w2=Math.max(.13,(s-camS)*.0032);
+      for(const [x,y,a,b2] of[[0,HH,2*HW,w],[-HW,HH/2,w,HH],[HW,HH/2,w,HH],[0,HH-1.2,2*HW-3,w2],[-HW+1.5,HH/2-.6,w2,HH-1.2],[HW-1.5,HH/2-.6,w2,HH-1.2]]){place(frames,j,f,[x,y-.4],[a,b2,Math.min(a,b2)]);frames.setColorAt(j,C);j++}}}
     for(;j<NFR*6;j++)frames.setMatrixAt(j,HIDE);frames.instanceMatrix.needsUpdate=true;frames.instanceColor.needsUpdate=true}
   // ---- world 2: the sea of light
   sea.visible=w2;halo.visible=w2;if(w2){const fc=F(camS);const gx=Math.round(fc.p.x/GS)*GS,gz=Math.round(fc.p.z/GS)*GS;const by=fc.p.y-9;let i=0;
@@ -938,6 +951,7 @@ function frame(){
   // the metal track mirrors that room: same place, same scroll, same light levels
   {const u=metalU,fc=F(camS),quiet=br&&!climb;_back.copy(fc.t).negate();u.uRoom.value.makeBasis(fc.sd,fc.up,_back).setPosition(fc.p).invert();u.uCam.value.copy(cam.position).applyMatrix4(u.uRoom.value);
    u.uW.value=wi;u.uScroll.value=ROOMS[wi].scroll.position.z;u.uS0.value=((Math.round(s0/TS)%64)+64)%64;u.uPulse.value=quiet||t<T0?1:Math.min(1,bp*1.15);
+   for(let i=0;i<NBEND;i++){_v.copy(F(camS+i*7).p).applyMatrix4(u.uRoom.value);u.uBend.value[i].set(_v.x,_v.y)}u.uWall.value=FLOORW[wi]/2-1.2;u.uFork.value=FK&&!FK.chosen?FK.s0-camS-6:999;
    floorR.position.copy(fc.p).addScaledVector(fc.up,-0.44).addScaledVector(fc.t,72);floorR.quaternion.copy(ROOMS[wi].root.quaternion);floorR.scale.set(FLOORW[wi],1,190);u.uStep.value=CLUB[0].step||0.6;u.uHit.value=sinceDrop;
    if(wi===0){const r=Math.ceil((t-T0)/SPB),a=D(T0+r*SPB),b=D(T0+(r+1)*SPB);u.uFr.value.set(Math.max(4,b-a),-(a+HITZ-camS)-u.uScroll.value)}
    u.uHi.value.copy(cur.hi);u.uB.value.copy(cur.b);u.uLit.value=lit;u.uLamp.value=(quiet?0.35:0.65+0.95*kick+.8*hit)*lit*(1+flash);u.uRail.value=(0.5+0.6*kick+gateFlash*0.5)*lit}

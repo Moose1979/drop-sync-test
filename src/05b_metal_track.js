@@ -13,9 +13,12 @@ const surfT=(()=>{const N=512,c=document.createElement('canvas');c.width=c.heigh
 function seededR(s){return()=>(s=(s*16807)%2147483647)/2147483647}
 metalU.uSurf={value:surfT};
 const NREF=8;metalU.uNt={value:Array.from({length:NREF},()=>new THREE.Vector4(0,0,50,0))}; // glowing notes near you, in room space
+// where the track runs in room space, every 7 m ahead of you (x across, y up); the crowd and the floor make way for it
+const NBEND=22;metalU.uBend={value:Array.from({length:NBEND},()=>new THREE.Vector2())};metalU.uFork={value:999};metalU.uWall={value:16};
+const BEND=`uniform vec2 uBend[${NBEND}];vec2 bendAt(float d){float k=clamp(d/7.,0.,${NBEND-1}.-.01);int i=int(k);return mix(uBend[i],uBend[i+1],k-float(i));}\n`;
 const metalMat=def=>new THREE.ShaderMaterial({uniforms:metalU,fog:true,defines:def,
 vertexShader:`
-uniform mat4 uRoom;uniform float uS0;varying vec3 vP,vN,vT,vS,vL;varying float vId;
+${BEND}uniform mat4 uRoom;uniform float uS0;varying vec3 vP,vN,vT,vS,vL;varying float vId;
 #include <fog_pars_vertex>
 void main(){
 #ifdef USE_INSTANCING
@@ -23,8 +26,12 @@ void main(){
 #else
  mat4 I=mat4(1.);vId=0.;
 #endif
- mat4 M=uRoom*modelMatrix*I;vL=position;vec4 p=M*vec4(position,1.);vP=p.xyz;vN=mat3(M)*normal;vT=normalize(mat3(M)*vec3(0.,0.,1.));vS=normalize(mat3(M)*vec3(1.,0.,0.));
- vec4 mvPosition=modelViewMatrix*I*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+ mat4 M=uRoom*modelMatrix*I;vL=position;vec4 p=M*vec4(position,1.);vec3 pos=position;
+#ifdef FLOOR
+ float dip=min(0.,bendAt(-p.z).y);p.y+=dip;pos.y+=dip;
+#endif
+ vP=p.xyz;vN=mat3(M)*normal;vT=normalize(mat3(M)*vec3(0.,0.,1.));vS=normalize(mat3(M)*vec3(1.,0.,0.));
+ vec4 mvPosition=modelViewMatrix*I*vec4(pos,1.);gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
 }`,
 fragmentShader:`
@@ -36,15 +43,15 @@ float span(float d,float hw,float b){return 1.-smoothstep(hw-b,hw+b,abs(d));}
 float per(float z,float c,float p){return mod(z-c+p*.5,p)-p*.5;}
 // where the reflected ray meets height h: x across, z along (scrolled), blur
 vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.08+k*(.007+bl)+min(k*.0016/max(R.y,.03),6.));}
-void main(){
+void main(){float id=floor(vId+.5); // interpolation leaves tiny errors that the hash below would blow up into speckle
  vec3 N=normalize(vN),V=normalize(vP-uCam);float ax=abs(vL.x);
 #ifdef FLOOR
  vec4 tx=texture2D(uSurf,vec2(vP.x*.045,(vP.z-uScroll)*.05));vec4 t2=texture2D(uSurf,vec2(vP.x*.3,(vP.z-uScroll)*.1));
  N=normalize(N+vec3(tx.b-.5,0.,t2.r-.5)*.05);bl=.012+.03*(1.-tx.b);float gl=.25+.75*tx.b*tx.b;
 #else
- vec4 tx=texture2D(uSurf,vec2(vL.x*.5+.5,(vId*1.2+vL.z)*.2083333));float ph=fract(sin(vId*91.7)*437.5);
+ vec4 tx=texture2D(uSurf,vec2(vL.x*.5+.5,(id*1.2+vL.z)*.2083333));float ph=fract(sin(id*91.7)*437.5);
  // each plate is slightly domed and sits at its own tiny angle, so highlights break and slide from plate to plate
- float ch=smoothstep(1.74,1.79,ax),nf=clamp(1.15-fwidth(vL.z)*9.,0.,1.);
+ float ch=smoothstep(1.74,1.79,ax),nf=1.-smoothstep(7.,24.,length(vP-uCam));
  N=normalize(N+vT*((vL.z*.03+(ph-.5)*.012)*(.25+.75*nf))+vS*vL.x*.006+vS*sign(vL.x)*ch*.42);
  bl=.015+.012*(1.-tx.b);float gl=(.6+.5*tx.b)*(.86+.28*ph)*(.9+.2*tx.r)*(1.-.35*tx.g);
 #endif

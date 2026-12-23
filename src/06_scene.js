@@ -42,7 +42,7 @@ const inst=(g,m,n)=>{const o=add(new THREE.InstancedMesh(g,m,n));o.frustumCulled
 const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(0.12,'rgba(255,255,255,.75)');g.addColorStop(0.3,'rgba(255,255,255,.22)');g.addColorStop(0.6,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const WID=2.0,TS=1.2,NT=150;
 const tiles=inst(new THREE.BoxGeometry(WID*2,0.12,TS*0.985),tileM,NT);
-const floorR=add(new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),floorR_M));floorR.frustumCulled=false;
+const floorR=add(new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,32).rotateX(-Math.PI/2),floorR_M));floorR.frustumCulled=false;
 const railG=(()=>{const s=new THREE.Shape();[[-.19,-.12],[-.19,.06],[-.1,.17],[-.05,.17],[-.05,.13],[.05,.13],[.05,.17],[.1,.17],[.19,.06],[.19,-.12]].forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const L=TS*1.08;return new THREE.ExtrudeGeometry(s,{depth:L,bevelEnabled:false}).translate(0,0,-L/2)})();
 const rails=inst(railG,pbr('steel',{color:0x8a8a92,metalness:1,scale:.5,bump:.6,env:.8,emit:'uB*(.5+.7*uKick)*uLit*(exp(-abs(vO.x)*24.)*step(.1,vO.y)*1.6+.05*exp(-abs(abs(vO.x)-.1)*60.))'}),NT*2);
 const railGlowM=hot(new THREE.MeshBasicMaterial({color:0xffd28a}));const railGlow=inst(new THREE.BoxGeometry(1,1,1),railGlowM,NT*2);

@@ -36,7 +36,8 @@ void main(){vec3 c=texture2D(tC,v).rgb,a=tm(texture2D(tC,v+vec2(px.x,0.)).rgb),b
  vec3 mean=(m+a+b+d+e)*.2,sd=sqrt(max((m*m+a*a+b*b+d*d+e*e)*.2-mean*mean,0.));
  vec4 r=toRoom*clip;r.xyz/=r.w;float dist=length(r.xyz);
  // occlusion touches lit surfaces, not light sources
- vec3 f=vec3(1.);if(uAO>0.){float o=(texture2D(tAO,v+px*vec2(2.,2.)).r+texture2D(tAO,v+px*vec2(-2.,2.)).r+texture2D(tAO,v+px*vec2(2.,-2.)).r+texture2D(tAO,v-px*vec2(2.,2.)).r)*.25;float tr=(1.-smoothstep(1.85,2.05,abs(r.x)))*(1.-smoothstep(.1,.5,r.y));f*=mix(1.,o,uAO*(1.-tr)*(1.-smoothstep(.35,1.1,max(c.r,max(c.g,c.b)))));}
+ vec3 f=vec3(1.);float tr=(1.-smoothstep(1.85,2.05,abs(r.x)))*(1.-smoothstep(.1,.5,r.y)); // the track: its mirrored lights slide over it, so it keeps no history
+ if(uAO>0.){float o=(texture2D(tAO,v+px*vec2(2.,2.)).r+texture2D(tAO,v+px*vec2(-2.,2.)).r+texture2D(tAO,v+px*vec2(2.,-2.)).r+texture2D(tAO,v-px*vec2(2.,2.)).r)*.25;f*=mix(1.,o,uAO*(1.-tr)*(1.-smoothstep(.35,1.1,max(c.r,max(c.g,c.b)))));}
  // haze lies on the floor beside the track and thickens with distance
  float w=sin(r.x*.31+uT*.35)*sin(r.z*.17-uT*.2)*.5+.5,h=exp(-max(r.y+.5,0.)*(.75+.5*w)),side=smoothstep(2.3,4.6,abs(r.x));
  float mist=(1.-exp(-max(dist-9.,0.)*.022*(.3+h*(.6+.9*w))))*side*.75*uMist;vec3 mc=mix(uHi,uB,.25)*(.035+.06*uKick)*(.3+.7*h)*uLit;
@@ -44,7 +45,7 @@ void main(){vec3 c=texture2D(tC,v).rgb,a=tm(texture2D(tC,v+vec2(px.x,0.)).rgb),b
  vec3 cur=tm(itm(m*.68+(a+b+d+e)*.08)*f*keep+add);mean=tm(itm(min(mean,vec3(.98)))*f*keep+add);
  vec4 pr=before(clip,r);vec2 u=pr.xy/pr.w*.5+.5;float ok=(1.-uReset)*step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y)))*step(0.,pr.w);
  vec3 hh=tm(texture2D(tH,u).rgb),lo=mean-sd*1.15-.004,hi2=mean+sd*1.15+.004;vec3 cl=clamp(hh,lo,hi2);
- vec2 mv=(u-v)/px;float k=mix(.88,.72,clamp(length(mv)/24.,0.,1.))*(1.-.35*clamp(length(hh-cl)*5.,0.,1.))*ok;
+ vec2 mv=(u-v)/px;float k=mix(.88,.72,clamp(length(mv)/24.,0.,1.))*(1.-.35*clamp(length(hh-cl)*5.,0.,1.))*(1.-tr)*ok;
  gl_FragColor=vec4(itm(mix(cur,cl,k)),1.);}`);
 
  // bloom: small filters on a shrinking pyramid
@@ -66,7 +67,7 @@ void main(){vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c
  // the track and the notes on it stay sharp
  float lane=(1.-smoothstep(2.5,3.6,abs(r.x)))*(1.-smoothstep(3.2,4.4,r.y));mv*=(1.-lane)*uBlur*smoothstep(.1,.42,length(g*vec2(1.,.8)));float ml=length(mv);mv*=min(1.,.016/max(ml,1e-5));
  if(ml>px.y*1.2){float j=ign(gl_FragCoord.xy+fract(uT)*37.);c=vec3(0.);for(int i=0;i<6;i++){vec2 o=mv*((float(i)+j)/6.-.5);vec2 u=v+o;c+=vec3(texture2D(t,u-ca).r,texture2D(t,u).g,texture2D(t,u+ca).b);}c/=6.;}
- else{c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-n)*.38,min(c,n)*.8);}
+ else{c=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;c=max(c+(c-n)*.38*(1.-lane),min(c,n)*mix(.8,0.,lane));}
  vec3 s=vec3(0.);vec2 sd=(uC-v)*.13;for(int i=1;i<6;i++)s+=texture2D(tS,v+sd*float(i)).rgb*(1.-float(i)*.15);
  c+=texture2D(tB,v).rgb*uBloom+s*.045*uBloom;c*=uExp*(1.-.7*smoothstep(.12,.5,rr));
  c=aces(c);c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.12);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41666))-.055,step(.0031308,c));

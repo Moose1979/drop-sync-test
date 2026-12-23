@@ -78,8 +78,8 @@ function frame(){
   shards.forEach(m=>m.instanceMatrix.needsUpdate=true);
   // ---- the hall's light portals, one per beat
   {let j=0;if(w1){const r0=Math.floor((t-T0)/SPB)-1;for(let r=r0;j<NFR*6;r++){const rt=T0+r*SPB;const s=D(rt)+HITZ;if(s>camS+190)break;const f=F(s);const rb=inBreak(rt)&&!(nextSec(rt)&&nextSec(rt).drop-rt<4*BAR);const big=r%4===0?1.35:1;
-      C.copy(r%4===0?cur.b:cur.hi).multiplyScalar((rb?0.25:0.6+kick*0.9+flash+litBoost*0.6)*big*(1-dim*0.92)*energy);const w=.34*big;
-      for(const [x,y,a,b2] of[[0,HH,2*HW,w],[-HW,HH/2,w,HH],[HW,HH/2,w,HH],[0,HH-1.2,2*HW-3,.1],[-HW+1.5,HH/2-.6,.1,HH-1.2],[HW-1.5,HH/2-.6,.1,HH-1.2]]){place(frames,j,f,[x,y-.4],[a,b2,Math.min(a,b2)]);frames.setColorAt(j,C);j++}}}
+      C.copy(r%4===0?cur.b:cur.hi).multiplyScalar((rb?0.25:0.6+kick*0.9+flash+litBoost*0.6)*big*(1-dim*0.92)*energy);const w=Math.max(.34*big,(s-camS)*.0042),w2=Math.max(.13,(s-camS)*.0032);
+      for(const [x,y,a,b2] of[[0,HH,2*HW,w],[-HW,HH/2,w,HH],[HW,HH/2,w,HH],[0,HH-1.2,2*HW-3,w2],[-HW+1.5,HH/2-.6,w2,HH-1.2],[HW-1.5,HH/2-.6,w2,HH-1.2]]){place(frames,j,f,[x,y-.4],[a,b2,Math.min(a,b2)]);frames.setColorAt(j,C);j++}}}
     for(;j<NFR*6;j++)frames.setMatrixAt(j,HIDE);frames.instanceMatrix.needsUpdate=true;frames.instanceColor.needsUpdate=true}
   // ---- world 2: the sea of light
   sea.visible=w2;halo.visible=w2;if(w2){const fc=F(camS);const gx=Math.round(fc.p.x/GS)*GS,gz=Math.round(fc.p.z/GS)*GS;const by=fc.p.y-9;let i=0;
@@ -111,6 +111,7 @@ function frame(){
   // the metal track mirrors that room: same place, same scroll, same light levels
   {const u=metalU,fc=F(camS),quiet=br&&!climb;_back.copy(fc.t).negate();u.uRoom.value.makeBasis(fc.sd,fc.up,_back).setPosition(fc.p).invert();u.uCam.value.copy(cam.position).applyMatrix4(u.uRoom.value);
    u.uW.value=wi;u.uScroll.value=ROOMS[wi].scroll.position.z;u.uS0.value=((Math.round(s0/TS)%64)+64)%64;u.uPulse.value=quiet||t<T0?1:Math.min(1,bp*1.15);
+   for(let i=0;i<NBEND;i++){_v.copy(F(camS+i*7).p).applyMatrix4(u.uRoom.value);u.uBend.value[i].set(_v.x,_v.y)}u.uWall.value=FLOORW[wi]/2-1.2;u.uFork.value=FK&&!FK.chosen?FK.s0-camS-6:999;
    floorR.position.copy(fc.p).addScaledVector(fc.up,-0.44).addScaledVector(fc.t,72);floorR.quaternion.copy(ROOMS[wi].root.quaternion);floorR.scale.set(FLOORW[wi],1,190);u.uStep.value=CLUB[0].step||0.6;u.uHit.value=sinceDrop;
    if(wi===0){const r=Math.ceil((t-T0)/SPB),a=D(T0+r*SPB),b=D(T0+(r+1)*SPB);u.uFr.value.set(Math.max(4,b-a),-(a+HITZ-camS)-u.uScroll.value)}
    u.uHi.value.copy(cur.hi);u.uB.value.copy(cur.b);u.uLit.value=lit;u.uLamp.value=(quiet?0.35:0.65+0.95*kick+.8*hit)*lit*(1+flash);u.uRail.value=(0.5+0.6*kick+gateFlash*0.5)*lit}
