@@ -49,8 +49,6 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - The sweep crosses 8 columns in 8 beats and clears single-colour squares. In a breakdown it stops and the stack is stored for the drop.
 - **Breakdown rounds** (`planRounds()`): 8 bars each, about four squares every five bars (`NEED`). Each round made adds ×0.25 to the drop, up to ×2, and brings up phone lights and the light on stage (`growG`). Missing one costs nothing.
 - **You set off the drop** (`fuse`): for the last two bars a glowing block waits under a plain SWIPE DOWN (`#swipe`). Swiped at any time it lands, says LOADED, and the whole board goes on the drop (×1.25; ×1.5 within 0.11 s of it). Not swiped, only the squares go. Up to v27 early swipes were ignored without a word, and the player thought it did nothing. Then two big bars (`blastT`): cubes fly into the room and the glass clears.
-- **Mini drops** (`planMinis()`, `miniDrop()`): in long stretches without a breakdown, the same waiting block comes back at random distances (12 to 28 bars after a drop, then 16 to 40), always on a 4-bar line, never during a twist, a build-up or the last 8 bars. It clears your finished squares and the bottom row (two if perfect). Missing it costs nothing.
-- **Song timing** (`learn()`): only the swipes that set off a drop are measured. If at least four of the last five are clearly early, or late, that song's `off` moves by 60% of the difference, 150 ms at most. Mixed timing changes nothing. Ordinary moves are never judged against the beat.
 - **The party grows** (`PARTY`, `party()`): a streak of 0, 3, 7 or 12 good sweeps is Warm-up, Groove, Peak or Hands Up. Each level fills the dance floor and adds lights (`partyK`, 0 to 3); a full board drops one level. The first level must look good, and the top one must draw no more than v24 did. The multiplier still peaks at ×4 with a streak of 5, so scores compare with v24.
 - **ON BEAT** (`onBeat()`): a block flicked down within 0.075 s of the kick pays 10, rising to 35 with a chain.
 - **Twists** (`planTwists()`): slots of up to 16 bars, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song. Never tied to one song: a weighted draw, where the music sets the weights and chance does the rest. A song never opens with the same twist twice in a row, and no kind returns within two slots.
@@ -106,6 +104,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - One tap position only (repetitive for one thumb).
 - Holding through a whole long breakdown (over 2 minutes on The Rapture), so the hold is capped at 8 bars.
 - Side view, city driving, vinyl or dancer avatars, puzzle concepts, chrome tunnel and sea worlds, festival main stage.
+- Mini drops (v25 to v27): a drop to set off at random points in a steady groove. Nothing in the music to time it with. With them went the song timing that learned from swipes: a drop can now be swiped at any time, so swipes say nothing about the beat.
 - Play the room (lab): boring, nothing to aim for. A DJ or mixing game. Sudoku or anything as slow: too little to do in a 3 to 8 minute song.
 
 ## Open items
