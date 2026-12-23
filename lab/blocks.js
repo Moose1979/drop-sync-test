@@ -7,7 +7,7 @@ const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:
 // calm lights: the same show without the flashing. On by default if the phone asks for reduced motion
 let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
 // stars: points for every second of the song, so long and short songs ask the same of you
-const STARS=[20,55,100],starsFor=(sc,s)=>STARS.filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('htb-best2-'+s.id,0)||0;
+const STARS=[15,40,80],starsFor=(sc,s)=>STARS.filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('htb-best2-'+s.id,0)||0;
 let curSong=null,prevBest=0,ghost=null,line=[],results=[],starN=0,twists=[],tw=null,spotC=2;
 // twists: 16 bars each, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song
 function planTwists(){twists=[];const starts=[T0,...SECS.map(x=>x.drop)].sort((a,b)=>a-b);let k=0;starts.forEach((a,i)=>{const nq=SECS.find(x=>x.a>a+.5),end=Math.min(nq?nq.a:1e9,SONG.dur-8*BAR);for(let t=a+(i?4:24)*BAR;t+6*BAR<=end;t+=24*BAR)twists.push({a:t,b:Math.min(end,t+16*BAR),k:['bomb','spot','third'][k++%3]})})}
