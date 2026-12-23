@@ -1,8 +1,9 @@
 """Build the prototypes in lab/ from the game's rooms, clock and renderer.
 
-  python build_lab.py   -> lab/puzzle/, lab/room/ and lab/blocks/
+  python build_lab.py      -> lab/puzzle/, lab/room/ and lab/blocks/
+  python build_lab.py 21   -> also v21/index.html: falling blocks, the main game since v21
 """
-import json
+import json, sys
 from build import ROOT, read, songs
 
 # what the prototypes change in the game's source: (exact text, replacement)
@@ -36,6 +37,8 @@ PATCHES = [
     ("    $('cuet').textContent=txt;$('cueb').style.width=pct+'%';", "    txt=LAB.cue(t);pct=0;$('cuet').textContent=txt;$('cueb').style.width=pct+'%';"),
     ("  comp.render();requestAnimationFrame(frame);", "  LAB.tick(t,dF,wi,!!(br&&!climb),kick);\n  comp.render();requestAnimationFrame(frame);"),
 ]
+# falling blocks opens on its own song list
+PICKER = ("if(!SONG){SONG=SONGS[0];showPicker()}", "const NOSONG=!SONG;if(!SONG)SONG=SONGS[0];")
 CSS = """
 #hud,#hype,#judge,#hint,#count,#hl,#ln,#lp,#lnv{display:none!important}
 #msg{top:calc(env(safe-area-inset-top) + 10px);font-size:clamp(20px,6.4vw,34px);z-index:3}
@@ -53,16 +56,16 @@ def swap(js, a, b):
     return js.replace(a, b)
 
 
-def build(name, title):
+def build(name, title, to=None):
     js = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "src").glob("*.js")))
-    for a, b in PATCHES:
+    for a, b in ([PICKER] + PATCHES[1:] if name == "blocks" else PATCHES):
         js = swap(js, a, b)
     js = js.replace("__SONGS__", json.dumps(songs(), separators=(",", ":")), 1)
     js += read("lab/shared.js") + "{" + read(f"lab/{name}.js") + "}\n"  # own block: names may repeat the engine's
     head = read("src/head.html").replace("Hit the Beat v__VERSION__", title).replace("</style>", CSS + "</style>", 1)
     head = swap(head, "<p>Notes don't count while this is open.</p>", "")
     head = swap(head, '<div id="msg"></div>', '<canvas id="lab"></canvas><div id="msg"></div>')
-    out = ROOT / "lab" / name / "index.html"
+    out = ROOT / (to or f"lab/{name}") / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(head + '<script type="module">\n' + js + read("src/foot.html"), encoding="utf-8", newline="\n")
     print("wrote", out.relative_to(ROOT), f"({out.stat().st_size // 1024} KB)")
@@ -71,4 +74,6 @@ def build(name, title):
 if __name__ == "__main__":
     build("puzzle", "Light puzzle")
     build("room", "Play the room")
-    build("blocks", "Falling blocks")
+    build("blocks", "Hit the Beat")
+    if len(sys.argv) > 1:
+        build("blocks", f"Hit the Beat v{int(sys.argv[1])}", f"v{int(sys.argv[1])}")

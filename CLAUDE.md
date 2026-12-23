@@ -1,22 +1,23 @@
 # Hit the Beat
 
-A first-person rhythm game for the phone, synced to house and tech house tracks streamed from SoundCloud.
-You ride a track through rooms inspired by real clubs and tap on real kicks and hi-hats. Portrait, two thumbs, made for headphones.
+A falling-block game for the phone, synced to house and tech house tracks streamed from SoundCloud, played inside rooms inspired by real clubs. Portrait, made for headphones.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v20 is the latest version, so the next is v21.**
+**Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
+
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v21 is the latest version, so the next is v22.** The root `index.html` forwards to the latest version: update it with each release.
 
 ## Workflow
 
 ```
-python build.py 21                          # src/ + data/ -> v21/index.html
-python test/bot.py 21 control --at 21 --secs 31   # a bot plays it; screenshots in test/shots/
+python build_lab.py 22                      # src/ + lab/ + data/ -> v22/index.html (also rebuilds lab/)
+python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
 
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v21/`. Options: `?s=control`, `&d=chill|club|peak`, `&set=1`, `&shuf=1`.
+- To look at it by hand: `python -m http.server`, then open `/v21/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`.
 
 ## Files
 
@@ -43,7 +44,17 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 | `lab/`, `build_lab.py` | Prototypes of other ways to play (falling blocks, light puzzle, play the room), built from `src/` with the notes removed. See `lab/README.md` |
 | `tools/` | Add a song: follow the steps at the top of `tools/add_song.py` |
 
-## How it works
+## Falling blocks: how it works
+
+- The sweep crosses 8 columns in 8 beats and clears single-colour squares. In a breakdown it stops and the stack is stored for the drop.
+- **Twists** (`planTwists()`): 16 bars of bombs, spotlight (×3) or a third colour, after each drop and every 24 bars, never in a quiet part.
+- **Stars:** points per second of song (`STARS`), so song length doesn't matter. The thresholds were set from bot scores, not from people.
+- **Race your best:** the score is stored every 2 seconds of the best run (`htb-blocks-line-<song>`) and compared live.
+- **Calm lights** (`CALM`): same show without flashing. Any new flashing effect must respect it.
+- **Songs run on:** the stack and streak carry over; score, stars and twists start again.
+- **Touch:** each finger is followed on its own (`fingers`). Never let one finger's state block another: phones sometimes don't report a lift, and that once left players only able to rotate.
+
+## The engine: how it works
 
 - **Time:** `gt()` is song time after the latency offsets (`lat` for the phone, `off` per song). Always use it for gameplay. The player's position is polled and smoothed; errors above 0.25 s snap. The clock waits (`stalled`) until the reported position really advances, because the player can say it is playing with no sound, mostly when the next song loads on an iPhone.
 - **Auto-sync:** the median of every 12 hits moves `off` if the player is consistently early or late.

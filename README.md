@@ -1,8 +1,8 @@
 # Hit the Beat
 
-A first-person rhythm game for the phone, synced to house and tech house tracks on SoundCloud.
+A falling-block game for the phone where the music sets the pace, synced to house and tech house tracks on SoundCloud.
 
-Play the latest version: https://moose1979.github.io/drop-sync-test/v20/
+Play the latest version: https://moose1979.github.io/drop-sync-test/v21/
 
-Build with `python build.py 20`. See [CLAUDE.md](CLAUDE.md) for how it works and how to add songs.
+Build with `python build_lab.py 21`. See [CLAUDE.md](CLAUDE.md) for how it works and how to add songs.
 Music streams from SoundCloud and belongs to its artists; no audio is stored here.

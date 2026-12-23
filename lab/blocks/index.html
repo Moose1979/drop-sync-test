@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Falling blocks</title>
+<title>Hit the Beat</title>
 <style>
 :root{--ink:#f6eee4;--dim:#b9a994;--amber:#ffb46a;--hot:#ff9a3c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -87,7 +87,7 @@ let pickResume=false;
 function openPicker(){pickResume=playing&&!over;if(pickResume)w.pause();showPicker();$('pickclose').style.display='block'}
 $('pickclose').onclick=()=>{$('pick').style.display='none';if(pickResume)w.play();pickResume=false};
 $('pickbtn').onclick=openPicker;
-if(!SONG)SONG=SONGS.find(s=>s.id==='control');
+const NOSONG=!SONG;if(!SONG)SONG=SONGS[0];
 $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(SONG.url)+'&visual=false&show_comments=false&hide_related=true&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false&show_user=true';
 
 // ================= track analysis (rebuilt for each song, so a set can flow from one track to the next) =================
@@ -1209,17 +1209,35 @@ const callLine=()=>{const l=Call.list;if(!l.length)return '';const b=l.reduce((m
 // Two-colour 2x2 blocks fall. Squares of one colour light up, and the sweep (8 columns = 8 beats) clears them as it passes.
 // In a breakdown the sweep stops and the stack sinks into a store; the drop sets everything off at once.
 const N=8,M=12,CLEAR=[1,1.5,2,2.5,3,4];
+const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// calm lights: the same show without the flashing. On by default if the phone asks for reduced motion
+let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
+// stars: points for every second of the song, so long and short songs ask the same of you
+const STARS=[20,55,100],starsFor=(sc,s)=>STARS.filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('lab-blocks-best-'+s.id,0)||0;
+let curSong=null,prevBest=0,ghost=null,line=[],results=[],starN=0,twists=[],tw=null,spotC=2;
+// twists: 16 bars each, after a drop and then every 24 bars, never in a quiet part
+function planTwists(){twists=[];const starts=[T0,...SECS.map(x=>x.drop)].sort((a,b)=>a-b);let k=0;starts.forEach((a,i)=>{const nq=SECS.find(x=>x.a>a+.5),end=Math.min(nq?nq.a:1e9,SONG.dur-4*BAR);for(let t=a+(i?0:24*BAR)+BAR*(i?2:0);t+8*BAR<=end;t+=24*BAR)twists.push({a:t,b:Math.min(end,t+16*BAR),k:['bomb','spot','third'][k++%3]})})}
+const TWN={bomb:['BOMBS','BOMBS BLOW TWO BEATS AFTER THEY LAND'],spot:['SPOTLIGHT','CLEAR SQUARES IN THE LIGHT FOR ×3'],third:['THIRD COLOUR','A THIRD COLOUR JOINS IN']};
+function songBegin(){curSong=SONG;score=0;starN=0;prevBest=best=bestOf(SONG);ghost=store2.get('htb-blocks-line-'+SONG.id,null);line=[];endTwist();planTwists()}
+function saveLine(){if(score>0&&score>=best&&score>prevBest)store2.set('htb-blocks-line-'+curSong.id,line)}
+function commit(){if(!curSong||line.length<4)return null;keep();saveLine();const x={s:curSong,score,stars:starsFor(score,curSong),isBest:score>prevBest};results.push(x);return x}
+function endTwist(){if(tw&&tw.k==='third'&&grid){ // the third colour melts into its neighbours
+    grid.forEach((o,k)=>{if(o&&o.c===2){let v=0;for(const [x,y] of[[1,0],[-1,0],[0,1],[0,-1]]){const n=at(k%N+x,((k/N)|0)+y);if(n&&n.c<2)v+=n.c?1:-1}o.c=v>0?1:v<0?0:rnd();o.hot=1}});for(const b of[cur2,...queue])b.k.forEach(o=>{if(o.c===2)o.c=rnd()});scan()}
+  if(grid)grid.forEach(o=>{if(o)o.bomb=false});tw=null}
+function explode(){const ks=new Set();grid.forEach((o,k)=>{if(o&&o.bomb&&(o.fuse=(o.fuse||0)+1)>=3){const c=k%N,r=(k/N)|0;for(let y=-1;y<2;y++)for(let x=-1;x<2;x++)if(at(c+x,r+y))ks.add((r+y)*N+c+x);const [px,py]=cellXY(c,r);rings2.push({x:px,y:py,life:1},{x:px,y:py,life:.8});numPop={x:px,y:py,n:0,txt:'BOOM',life:1};beamsL.push({x:(c-3.5)/3.5,c:o.c&1,k:1.4,life:1})}});
+  if(!ks.size)return;score+=Math.round(6*ks.size*CLEAR[Math.min(CLEAR.length-1,streak)]);wipe(ks);shake=Math.max(shake,.45);pulse[1]=1;hits.push({t:gt(),c:1,k:1.6});if(!grid.some(o=>o&&o.lit)){grid.lit=0;grid.bonus=0}settle();keep()}
 let jets2=[],hits=[],lastPh=null,grid,cur2,queue,mark,sq,lastE8,lastB,fallAcc,streak,score,best=0,bestSweep,bestDrop,bestStreak,landed,cleared,swept,sweepN,store,sinkY,drops,bits=[],rings2=[],pulse=[0,0,0],fire=0,fireN=0,fireK=1,shake=0,wasQuiet=false,sinceSpark,numPop=null,slam=0,boom=0,beatHit=0,fallN,beamsL=[];
 const at=(c,r)=>r>=0&&r<M&&c>=0&&c<N?grid[r*N+c]:null;
 const calm=t=>{const s=quietPart(t);return s&&s.kind!=='intro'?s:null};
 const rnd=()=>Math.random()<.5?0:1;
 function newBlock(){let k;do k=[rnd(),rnd(),rnd(),rnd()];while(Math.random()<.35&&k[0]!==k[1]&&k[0]===k[3]&&k[1]===k[2]); // fewer chequers
-  const b={k:k.map(c=>({c,hot:0})),c:3,r:-2,y:-2,x:3,wait:0};if(++sinceSpark>=11&&Math.random()<.4){sinceSpark=0;b.k[Math.floor(Math.random()*4)].spark=true}return b}
+  if(tw&&tw.k==='third'&&Math.random()<.62){const a=Math.floor(Math.random()*2);k=k.map(c=>c===a?2:c)}
+  const b={k:k.map(c=>({c,hot:0})),c:3,r:-2,y:-2,x:3,wait:0};if(++sinceSpark>=11&&Math.random()<.4){sinceSpark=0;b.k[Math.floor(Math.random()*4)].spark=true}else if(tw&&tw.k==='bomb'&&Math.random()<.3)b.k[Math.floor(Math.random()*4)].bomb=true;return b}
 // cells of a block: 0 top left, 1 top right, 2 bottom left, 3 bottom right
 const clash=(c,r)=>{for(let i=0;i<4;i++){const x=c+(i&1),y=r+(i>>1);if(x<0||x>=N||y>=M||at(x,y))return true}return false};
 function next(){cur2=queue.shift();queue.push(newBlock());fallAcc=0}
 LAB.reset=()=>{jets2=[];hits=[];lastPh=null;grid=Array(N*M).fill(null);sinceSpark=0;queue=[newBlock(),newBlock(),newBlock()];mark=new Set();sq=[];lastE8=null;lastB=null;streak=0;score=0;bestSweep=bestDrop=bestStreak=landed=cleared=swept=0;sweepN=0;store=0;sinkY=0;drops=[];fire=0;fallN=0;beamsL=[];wasQuiet=false;next();
-  try{best=+(localStorage.getItem('lab-blocks-best-'+SONG.id)||0)}catch(e){}};
+  songBegin()};
 LAB.reset();
 const keep=()=>{if(score>best){best=score;try{localStorage.setItem('lab-blocks-best-'+SONG.id,best)}catch(e){}}};
 // every single-colour 2x2 is marked; a spark inside one also marks all its colour that touches it
@@ -1231,8 +1249,8 @@ const top=()=>{for(let r=0;r<M;r++)for(let c=0;c<N;c++)if(at(c,r))return r;retur
 function burst2(k,n=5){const [x,y]=cellXY(k%N,(k/N)|0),c=grid[k].c;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*220;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,c,life:1})}}
 function wipe(keys){const a=[...keys];a.forEach(k=>{if(grid[k]){if(dying.length<110)dying.push({k,c:grid[k].c,life:1});burst2(k,a.length>30?3:8);grid[k]=null}});if(bits.length>260)bits.splice(0,bits.length-260)}
 // the sweep has passed the end of a lit group: it goes
-function flush(){const ks=[];grid.forEach((o,k)=>{if(o&&o.lit)ks.push(k)});if(!ks.length)return;const n=grid.lit||1;grid.lit=0;sweepN+=n;cleared+=n;const col=grid[ks[0]].c,x=ks.reduce((a,k)=>a+k%N,0)/ks.length;const [px,py]=cellXY(x,ks.reduce((a,k)=>a+((k/N)|0),0)/ks.length);
-  wipe(ks);const m=CLEAR[Math.min(CLEAR.length-1,streak)];score+=Math.round(10*n*(1+n/4)*m);numPop={x:px,y:py,n:sweepN,life:1};pulse[1]=1;laserBoost=Math.max(laserBoost,Math.min(1,.2+n*.09));flash=Math.max(flash,Math.min(.09,.012*n));beamsL.push({x:(x-3.5)/3.5,c:col,k:Math.min(1.6,.5+n*.13),life:1});settle();keep()}
+function flush(){const ks=[];grid.forEach((o,k)=>{if(o&&o.lit)ks.push(k)});if(!ks.length)return;const n=grid.lit||1;grid.lit=0;sweepN+=n;cleared+=n;const extra=grid.bonus||0;grid.bonus=0;const col=grid[ks[0]].c&1,x=ks.reduce((a,k)=>a+k%N,0)/ks.length;const [px,py]=cellXY(x,ks.reduce((a,k)=>a+((k/N)|0),0)/ks.length);
+  wipe(ks);const m=CLEAR[Math.min(CLEAR.length-1,streak)];score+=Math.round(10*(n+extra)*(1+n/4)*m);numPop={x:px,y:py,n:sweepN,txt:extra?'×3':'',life:1};pulse[1]=1;laserBoost=Math.max(laserBoost,Math.min(1,.2+n*.09));flash=Math.max(flash,Math.min(.09,.012*n));beamsL.push({x:(x-3.5)/3.5,c:col,k:Math.min(1.6,.5+n*.13),life:1});settle();keep()}
 function endSweep(){flush();if(sweepN){streak++;bestStreak=Math.max(bestStreak,streak);bestSweep=Math.max(bestSweep,sweepN);if(sweepN>=6)cannons(gt(),1);if(sweepN>=6)show(sweepN+' SQUARES','#ffffff',900)}else if(streak){streak=Math.max(0,streak-1)}sweepN=0}
 // a full board costs the streak and half the stack, never the music
 function overflow(){for(let r=0;r<M/2;r++)for(let c=0;c<N;c++)grid[(M-1-r)*N+c]=null;streak=0;shake=1;show('TOO HIGH · STREAK LOST','#d8c4aa',1100);settle()}
@@ -1250,7 +1268,7 @@ function hard(){const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;
 // one step down per tick, on the eighth notes of the song
 function step(){const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
 const rate=t=>calm(t)?.25:.5+.35*Math.min(1,t/DUR)+(sinceDropF(t)<8*BAR?.2:0);
-LAB.drop=s=>{if(s.kind==='intro'&&!mark.size)return;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=CLEAR[Math.min(CLEAR.length-1,streak)];jets2=[];cannons(s.drop,2);hits.push({t:s.drop,c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=1;const pts=Math.round(15*n*(1+Math.min(n,40)/40)*m);score+=pts;cleared+=n;drops.push(n);bestDrop=Math.max(bestDrop,n);wipe(mark);for(let i=0;i<110;i++)bits.push({x:VW*Math.random(),y:VH*(.55+.4*Math.random()),vx:(Math.random()-.5)*420,vy:-350-Math.random()*650,c:i&1,life:1.6,conf:Math.random()*6});store=0;pulse=[1,1,1];shake=Math.min(1,.3+n/30);if(n)streak++;settle();keep();
+LAB.drop=s=>{if(s.kind==='intro'&&!mark.size)return;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=CLEAR[Math.min(CLEAR.length-1,streak)];jets2=[];cannons(s.drop,2);hits.push({t:s.drop,c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=CALM?.35:1;const pts=Math.round(15*n*(1+Math.min(n,40)/40)*m);score+=pts;cleared+=n;drops.push(n);bestDrop=Math.max(bestDrop,n);wipe(mark);for(let i=0;i<110;i++)bits.push({x:VW*Math.random(),y:VH*(.55+.4*Math.random()),vx:(Math.random()-.5)*420,vy:-350-Math.random()*650,c:i&1,life:1.6,conf:Math.random()*6});store=0;pulse=[1,1,1];shake=Math.min(1,.3+n/30);if(n)streak++;settle();keep();
   show(n?n+' SQUARES · +'+pts:'THE DROP','#ffffff',2200)};
 // ================= the show: everything in the room that moves with the song =================
 // neon frames fly at you and pass on the beat, one shape per room
@@ -1281,7 +1299,7 @@ function ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on){const bt=beatAt(t);
 const FC=5,FD=20,floorL=lights(new THREE.PlaneGeometry(1,1).rotateY(Math.PI/2),new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
   vertexShader:'varying vec2 vU;varying vec3 vC;void main(){vU=uv;vC=instanceColor;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec2 vU;varying vec3 vC;void main(){vec2 a=abs(vU-.5)*2.;float m=max(a.x,a.y),i=smoothstep(.94,.86,m),r=i*smoothstep(.7,.88,m);gl_FragColor=vec4(vC*(i*(.35+.35*(1.-m))+r*1.1),1.);}'}),FC*2*FD);
-function floorShow(t,q,kick,cols,ten,zone,lv,on){const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,pat=((Math.floor(b/8)%5)+5)%5,dec=Math.exp(-ph*2.6);
+function floorShow(t,q,kick,cols,ten,zone,lv,on){const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,pat=((Math.floor(b/8)%5)+5)%5,dec=Math.exp(-ph*2.6)*(CALM?.25:1);
   const f=(n,s,c,z)=>pat===0?((c+z+n)&1):pat===1?(((z-n*2)%6+6)%6<2?1:0):pat===2?(((c*2+z+n)%4+4)%4===0?1:0):pat===3?(((Math.floor(Math.hypot(c+1,z-FD*.4))-n)%4+4)%4===0?1:0):(Math.abs(Math.sin(c*12.9+z*78.2+s*3.1+n*4.7)*43758.5)%1>.66?1:0);
   for(let s=0;s<2;s++)for(let c=0;c<FC;c++)for(let z=0;z<FD;z++){const i=(s*FC+c)*FD+z,on1=f(b,s,c,z),was=f(b-1,s,c,z),k=on*(q?.05+ten*ten*(z%4===Math.floor(t*14)%4?1.2:.1):(.1+on1*(.35+1.1*dec)+was*.35*Math.exp(-ph*5))*(.8+.4*lv+.6*zone))+boom*.8;
     floorL.setMatrixAt(i,_lm.compose(_lp.set((s?1:-1)*(11.5+c*.5),4.4+c*2.3,-8-z*2.6),_li,_ls.set(1,2.1,2.4)));floorL.setColorAt(i,_lc.copy(cols[(c+z)&1]).multiplyScalar(k*Math.exp(-z*.05)))}
@@ -1292,7 +1310,7 @@ const TW=1.5,TC=4,TRW=44,danceF=lights(new THREE.PlaneGeometry(1,1).rotateX(-Mat
   vertexShader:'varying vec2 vU;varying vec3 vC;varying float vZ;void main(){vU=uv;vC=instanceColor;vec4 q=modelViewMatrix*instanceMatrix*vec4(position,1.);vZ=-q.z;gl_Position=projectionMatrix*q;}',
   // a lamp under frosted glass: bright in the middle, a bevel that catches light, dark steel seams
   fragmentShader:'uniform float uK;uniform vec3 uE;varying vec2 vU;varying vec3 vC;varying float vZ;void main(){vec2 p=abs(vU-.5)*2.;float m=max(p.x,p.y),r=length(p),i=smoothstep(.95,.9,m),bev=i*smoothstep(.74,.9,m);vec3 c=vC*(.5+.75*exp(-r*r*1.5))*i+vC*bev*.7+uE*bev*.1*(1.+uK)+vec3(.012,.011,.016)*i;gl_FragColor=vec4(c*exp(-vZ*.009),1.);}'}),TC*TRW);
-function danceFloor(t,q,kick,hat,cols,ten,zone,lv,on){for(const o of[tiles,rails,railGlow,paint,beatL])o.visible=false;const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,go=D(Math.max(0,t)),off=((go%TW)+TW)%TW,r0=Math.floor(go/TW),pat=((Math.floor(b/8)%6)+6)%6,dec=Math.exp(-ph*2.4);hits=hits.filter(h=>t-h.t<1.6&&t>=h.t);
+function danceFloor(t,q,kick,hat,cols,ten,zone,lv,on){for(const o of[tiles,rails,railGlow,paint,beatL])o.visible=false;const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,go=D(Math.max(0,t)),off=((go%TW)+TW)%TW,r0=Math.floor(go/TW),pat=((Math.floor(b/8)%6)+6)%6,dec=Math.exp(-ph*2.4)*(CALM?.25:1);hits=hits.filter(h=>t-h.t<1.6&&t>=h.t);
   const f=(n,c,z)=>pat===0?(((c+z+n)&1)?1:0):pat===1?(((z-n*2)%8+8)%8<2?1:0):pat===2?(((Math.abs(c-1.5)+.5+z-n)%4+4)%4<1?1:0):pat===3?(((c+n)&3)===(z&3)?1:0):pat===4?(((z>>2)+n+(c>>1))&1?1:0):(hash(c*3.1+z*7.7+n*1.3)>.62?1:0);
   danceF.material.uniforms.uK.value=kick;danceF.material.uniforms.uE.value.copy(cols[1]);
   for(let k=0;k<TRW;k++){const z=r0+k,rz=3-k*TW+off;for(let c=0;c<TC;c++){const i=k*TC+c,v=on?(q?.07+.06*Math.sin(z*.5-bt*PI/4)+ten*ten*((((z+Math.floor(t*16))%5)+5)%5===0?1.4:.1):(.05+f(b,c,z)*(.28+1.05*dec)+f(b-1,c,z)*.4*Math.exp(-ph*5)+.12*hat)*(.85+.35*lv+.4*zone)):.06;
@@ -1339,7 +1357,7 @@ const _e=new THREE.Euler(),_p0=new THREE.Vector3(),_q0=new THREE.Quaternion(),_s
 // run f(position, rotation, scale, index) on every copy, starting from where it was built
 const moveAll=(o,f)=>{for(let i=0;i<o.count;i++){_m0.fromArray(o.userData.m0,i*16).decompose(_p0,_q0,_s0);_e.set(0,0,0);f(_p0,_e,_s0,i);_q0.multiply(_lq.setFromEuler(_e));o.setMatrixAt(i,_m0.compose(_p0,_q0,_s0))}o.instanceMatrix.needsUpdate=true};
 // a tired neon tube: mostly on, with short fits of flicker, more of them on the kick
-const flick=(t,id,k)=>{const fit=hash(Math.floor(t*1.7+id*3.3)+id*17)<.3+.25*k;return fit&&hash(Math.floor(t*19)+id*7.7)<.5?.12:1};
+const flick=(t,id,k)=>{if(CALM)return 1;const fit=hash(Math.floor(t*1.7+id*3.3)+id*17)<.3+.25*k;return fit&&hash(Math.floor(t*19)+id*7.7)<.5?.12:1};
 const [HI,DC,ST,PA]=CLUB,mv={};
 { // extra machinery that the rooms did not have
   const hotM=()=>hot(new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));
@@ -1349,7 +1367,7 @@ const [HI,DC,ST,PA]=CLUB,mv={};
   mv.NS=190;mv.spots=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),addM({map:glowTex}),mv.NS);mv.spots.material.depthTest=true;mv.spots.frustumCulled=false;mv.spots.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(mv.NS*3),3);ST.still.add(mv.spots);
   mv.dir=[...Array(mv.NS)].map((_,i)=>[Math.asin(Math.max(-.93,Math.min(.8,1-2*(i+.5)/mv.NS))),i*2.39996,.6+.8*hash(i)]);mv.qN=[[0,PI/2,0],[0,-PI/2,0],[-PI/2,0,0],[PI/2,0,0],[0,0,0]].map(a=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...a)));
 }
-let ballA=0;
+let ballA=0,spotX=2;
 function roomMoves(t,dF,wi,q,kick,hat,cols,ten,zone,lv){const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,go=playing&&t>T0,
   bq=q||!go?bt:b+1-(1-ph)**3,          // machinery snaps to each beat and eases out; in a breakdown it glides
   A=(q?.65+.5*ten:1+.25*lv+.35*zone),R=ROOMS[wi],sz=R.scroll.position.z,wob=ten*ten;
@@ -1429,25 +1447,40 @@ let S=0,BX=0,BY=0;
 function layout(){const t=64,b=34;S=Math.min((VW-16)/N,(VH-t-b)/M);BX=(VW-S*N)/2;BY=t+Math.max(0,(VH-t-b-S*M)*.5)}
 const cellXY=(c,r)=>[BX+(c+.5)*S,BY+(r+.5)*S];
 // ---- touch: slide to move, tap to turn, flick down to drop, drag down slowly to lower
-let tc=null;
-cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}if(over||!playing||e.clientY>VH)return;if(tc){turn();return} // a second finger turns
-  tc={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:now(),moved:false,b:cur2,vy:0,ly:e.clientY,lt:now()}});
-cv.addEventListener('pointermove',e=>{if(!tc||e.pointerId!==tc.id||over||!playing)return;const x=e.clientX,y=e.clientY,q=S*.72,n=now();if(n>tc.lt){tc.vy=tc.vy*.4+.6*(y-tc.ly)/(n-tc.lt);tc.ly=y;tc.lt=n}
+// every finger is followed on its own, so a resting thumb or a lift the phone never reported can't block the others
+const fingers=new Map();
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}if(over||!playing||e.clientY>VH)return;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:now(),moved:false,b:cur2,vy:0,ly:e.clientY,lt:now()})});
+cv.addEventListener('pointermove',e=>{const tc=fingers.get(e.pointerId);if(!tc||over||!playing)return;const x=e.clientX,y=e.clientY,q=S*.72,n=now();if(n>tc.lt){tc.vy=tc.vy*.4+.6*(y-tc.ly)/(n-tc.lt);tc.ly=y;tc.lt=n}
   if(tc.b!==cur2){tc.b=cur2;tc.y=y;tc.used=true} // a new block never inherits the push that dropped the last one
   const down=y-tc.y,side=x-tc.x;if(!tc.used&&down>S*.7&&down>Math.abs(side)*1.4&&tc.vy>.55){tc.moved=true;hard();tc.b=cur2;tc.used=true;tc.y=y;tc.x=x;return}
   if(tc.used&&tc.vy<.15){tc.used=false;tc.y=y}
   if(Math.abs(side)>q){tc.moved=true;const d=Math.sign(side);tc.x+=d*q;if(!move(d))tc.x=x;tc.y=y}
   else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!clash(cur2.c,cur2.r+1))cur2.r++}});
-const lift=e=>{if(!tc||e.pointerId!==tc.id)return;const p=tc;tc=null;if(e.type==='pointerup'&&!over&&playing&&!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<14&&now()-p.t0<350)turn()};
+const lift=e=>{const p=fingers.get(e.pointerId);if(!p)return;fingers.delete(e.pointerId);if(e.type==='pointerup'&&!over&&playing&&!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<14&&now()-p.t0<350)turn()};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventListener('blur',()=>fingers.clear());
 addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowUp:turn,ArrowDown:hard}[e.key];if(f){e.preventDefault();f()}});
 // ---- the room follows the board
-LAB.k=(l,kick)=>Math.min(1.7,kick*(.95+.09*Math.min(5,streak)+.35*fire)+.6*pulse[l]);
-LAB.cue=t=>{if(!playing)return '';if(landed<3)return 'SLIDE · TAP TO TURN · FLICK TO DROP';if(calm(t))return store||sq.length?'STACK IT UP FOR THE DROP':'NO SWEEP NOW · STACK UP SQUARES';if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
-LAB.end=()=>{keep();endCard('SET OVER',`${SONG.title}<br><b style="font-size:26px;color:#fff3e2">${score}</b><br>Best on this song: ${best}<br>Biggest drop: ${bestDrop} squares<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
+LAB.k=(l,kick)=>(CALM?.4:1)*Math.min(1.7,kick*(.95+.09*Math.min(5,streak)+.35*fire)+.6*pulse[l]);
+LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(landed<3)return 'SLIDE · TAP TO TURN · FLICK TO DROP';if(calm(t))return store||sq.length?'STACK IT UP FOR THE DROP':'NO SWEEP NOW · STACK UP SQUARES';if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
+LAB.end=()=>{commit();const l=results,x=l[l.length-1];if(!x){endCard('SET OVER','');return}
+  const row=y=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:5px 0"><span style="text-align:left">${y.s.title}</span><b style="color:#ffe08a;white-space:nowrap">${starRow(y.stars)}</b></div>`;
+  endCard(l.length>1?'SET COMPLETE':x.isBest?'NEW BEST':'SONG COMPLETE',l.length>1?`<b style="font-size:30px;color:#fff3e2">${l.reduce((a,y)=>a+y.score,0)}</b><div style="width:270px;margin:8px auto 0;max-height:34vh;overflow:auto">${l.map(row).join('')}</div>`:`${x.s.title}<div style="font-size:52px;line-height:1.3;color:#ffe08a">${starRow(x.stars)}</div><b style="font-size:26px;color:#fff3e2">${x.score}</b><br>Best on this song: ${bestOf(x.s)}<br>Biggest drop: ${bestDrop} squares<br>Biggest sweep: ${bestSweep} · Longest streak: ${bestStreak}`)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&curSong&&!over)saveLine()});
+const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Calm lights: <b>${CALM?'on':'off'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
+// the song list: pick one and the music carries on from there
+showPicker=()=>{const len=s=>Math.floor(s.dur/60)+':'+String(Math.floor(s.dur%60)).padStart(2,'0');
+  $('plist').innerHTML=`<button data-q="shuf" style="display:block;width:100%;text-align:left;margin:0 0 14px;padding:16px;background:#ff9a3c;color:#1a0d02;border-radius:12px"><span style="font:800 18px system-ui;display:block">▶ Shuffle everything</span><span style="font-weight:600;font-size:14px">${SONGS.length} tracks, one after another</span></button>`+SONGS.map(s=>{const b=bestOf(s);return `<button data-q="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;background:#1c140e;border:1px solid #3a2c20;border-radius:12px"><span><span style="font:800 17px system-ui;color:#fff3e2;display:block">${s.title}</span><span style="font:600 13px system-ui;color:#b9a994">${s.artist} · ${len(s)}</span></span><span style="text-align:right;white-space:nowrap"><span style="font-size:18px;color:#ffe08a;display:block">${starRow(b?starsFor(b,s):0)}</span><span style="font:600 13px system-ui;color:#b9a994">${b||'not played'}</span></span></button>`}).join('');
+  $('plist').querySelectorAll('button').forEach(b=>b.onclick=()=>{location.search=b.dataset.q==='shuf'?shufQ():'?s='+b.dataset.q+'&set=1'});{const c=calmBtn();c.style.margin='0 0 14px';$('plist').insertBefore(c,$('plist').children[1])}$('pick').style.display='block'};
+$('nexttrk').onclick=()=>{location.search='?s='+SONGS[(SONGS.indexOf(SONG)+1)%SONGS.length].id+'&set=1'};
+$('again').onclick=()=>{if(SETMODE&&setPlayed>1)location.reload();else{results=[];restartSong()}};$('restart').onclick=()=>restartSong();
+$('panel').querySelector('.row:last-of-type').prepend(calmBtn());
 // the two kinds of block must never look alike: if the room's own colour drifts to the accent, use its opposite
-const HARD=[0xff8436,0xff4ae0,0xff3a24,0xff3a2a,0x7a4cff].map(c=>new THREE.Color(c)),_h1={},_h2={};
-const COL=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=ACCENT[w].clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));return [a,b]};
+const HARD=[0xff8436,0xff4ae0,0xff3a24,0xff3a2a,0x7a4cff].map(c=>new THREE.Color(c)),_h1={},_h2={},_h3={},THIRD=[0xffd21a,0x14f0a0,0xff3ad0,0x9a4cff,0x20c8ff].map(c=>new THREE.Color(c));
+const COL=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=ACCENT[w].clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));
+  // the third colour: whichever candidate is furthest from both
+  a.getHSL(_h1);const gap=(x,y)=>{const e=Math.abs(x-y);return Math.min(e,1-e)};let bc=null,bg=-1;for(const c of THIRD){c.getHSL(_h3);const v=Math.min(gap(_h3.h,_h1.h),gap(_h3.h,_h2.h));if(v>bg){bg=v;bc=c}}return [a,b,bc.clone()]};
 // ================= blocks: glass and neon, drawn by their own small shader above the room =================
 // layers from the back: the room, the board (cx), the blocks (GL), light effects and text (tx)
 const layer=()=>{const c=document.createElement('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none';cv.parentNode.insertBefore(c,$('msg'));return c};
@@ -1475,6 +1508,8 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;vec3 c=vC.rgb;c=max(vec3(0),
  if(ty<.5){ // solid: a lit gem
   float core=exp(-pow(max(sq,r*.8)/.52,4.));vec2 a=abs(p);float fac=step(a.x,a.y);
   col=c*(.13+.3*dif+.1*(-p.y)+.05*fac)+c*core*(.35+1.1*heat)+(c*.5+.5)*exp(-pow(max(sq,r*.8)/.3,4.))*(.12+.75*heat);
+ }else if(ty>1.5){ // diamond: the third colour
+  float q=(abs(p.x)+abs(p.y))*.72,l=abs(q-.5);col=c*(.08+.16*dif+.08*(-p.y))+c*exp(-l*8.)*(.35+.8*heat)+(c*.8+.3)*smoothstep(.5,.42,q)*(.45+.75*heat);
  }else{ // ring: a neon tube set in dark glass
   float l=abs(d+.27);col=c*(.05+.09*dif+.06*(-p.y))+uRoom*.03*(1.-h);
   col+=c*exp(-l*7.)*(.5+1.1*heat)+(c*.9+.35)*smoothstep(.1,.02,l)*(.75+.9*heat);
@@ -1483,14 +1518,15 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;vec3 c=vC.rgb;c=max(vec3(0),
  if(st>.5){ // a finished patch melts into one glowing slab
   vec2 q=w/uS;float f=sin(q.x*1.7+uT*2.1+sin(q.y*2.3-uT*1.3)*1.4)+sin(q.y*2.1-uT*1.7+sin(q.x*1.9+uT)*1.5);f=.5+.25*f;
   float vein=pow(1.-abs(f*2.-1.),5.);vec3 slab=c*(.24+.26*f+.34*uK+.3*uTen)+(c*.7+.3)*vein*(.2+.5*uK);
-  float mark=ty<.5?exp(-pow(max(sq,r*.8)/.36,4.))*.4:smoothstep(.07,.0,abs(sq-.46))*.34;slab+=(c*.5+.5)*mark*(.6+uK);
+  float mark=ty>1.5?smoothstep(.44,.38,(abs(p.x)+abs(p.y))*.72)*.4:ty<.5?exp(-pow(max(sq,r*.8)/.36,4.))*.4:smoothstep(.07,.0,abs(sq-.46))*.34;slab+=(c*.5+.5)*mark*(.6+uK);
   slab*=.8+.35*dif*(1.-h)+.2*h;col=slab;
   {float q=fract(w.y/uS*.16+uPh)-.5;col+=(c*1.2+.2)*exp(-q*q*60.)*uAmp*(1.-uPh)*.75;} // and a wave of light up through it
   float rim=exp(-abs(d+.05)*(15.-7.*uK));col+=(c*.3+.8)*rim*(.75+.7*uK);
   if(st>1.5){float hot=.62+.38*sin(w.y/uS*5.-uT*22.);col=mix(col,c*1.5+vec3(.06+.13*hot),.75)+vec3(.45)*vein+vec3(.6)*rim;}
  }
  col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*.7+uRoom*up*(.2+.8*uK);
- if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
+ if(vM.y>1.5){float b=.5+.5*uK;col=col*.25+vec3(1.,.25,.06)*exp(-r*r*7.)*(1.+3.*b)+vec3(1.,.95,.85)*(exp(-r*r*40.)*2.+smoothstep(.07,.02,abs(r-.62+.2*uPh))*(.5+b));}
+ else if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
  float gk=st>1.5?.8:st>.5?.3+.5*uK:.05+.62*heat;if(uPass>.5)gk=0.;float glow=exp(-max(d,0.)*4.2)*gk*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);
  col=1.-exp(-col*1.7);vec3 gc=1.-exp(-c*glow*1.2);
  vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_+pow(max(gc,0.),vec3(1./1.6))*(1.-in_);float shade=(ty<.5||st>.5)?.97:.8;
@@ -1501,16 +1537,21 @@ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const U={};for(c
 const fitTop=()=>{const d=Math.min(2,devicePixelRatio||1);glr=d;for(const c of[gcv,tcv]){c.width=VW*d;c.height=innerHeight*d}tx.setTransform(d,0,0,d,0,0)};fitTop();addEventListener('resize',fitTop);
 // the board's jump and shake, applied to the blocks as well as to the canvases
 const TR={on:false,ox:0,oy:0,mx:0,my:0,sx:1,sy:1};const useTR=c=>{c.translate(TR.ox,TR.oy);c.translate(TR.mx,TR.my);c.scale(TR.sx,TR.sy);c.translate(-TR.mx,-TR.my)};
-function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],i=tn++*FL;tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,heat,hop,a,st,mask,o.spark?1:0],i)}
+function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],i=tn++*FL;tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,heat,hop,a,st,mask,o.bomb?2:o.spark?1:0],i)}
 function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn)return;gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0}
 let dying=[];
-LAB.tick=(t,dF,wi,quiet,kick)=>{layout();const bt=beatAt(t),q=calm(t),cols=COL();
+LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
+  if(SONG!==curSong){const x=commit();songBegin();lastE8=lastB=lastPh=null;fire=boom=0;jets2=[];hits=[];if(x)setTimeout(()=>show(starRow(x.stars)+(x.isBest?' · NEW BEST':''),'#ffe9a8',2200),2300)} // the board and the streak carry over into the next song
+  if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t),cols=COL();
   if(playing&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
     if(q&&!wasQuiet){flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0}wasQuiet=!!q;
-    const b=Math.floor(bt);if(b!==lastB){lastB=b;if(!q&&t>T0){const c=((b%N)+N)%N;if(c===0)endSweep();
-      let any=false;for(let r=0;r<M;r++)if(mark.has(r*N+c))any=true;if(!any)flush();else{for(let r=0;r<M;r++)if(mark.has(r*N+c)){const o=grid[r*N+c];o.lit=true;o.hot=1}grid.lit=(grid.lit||0)+sq.filter(s=>s[0]===c).length;pulse[0]=Math.max(pulse[0],.8)}}}}
+    const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);cannons(t,1);queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]])x.k[0].c=x.k[1].c=2;if(w.k==='bomb')queue[1].k[1].bomb=true}}
+    if(tw&&tw.k==='spot')spotC=[1,4,0,5,2][Math.floor((t-tw.a)/(4*BAR))%5];
+    const li=Math.floor(t/2);while(line.length<=li)line.push(score);const sn=starsFor(score,SONG);if(sn>starN){starN=sn;show(starRow(sn),'#ffe9a8',1500);cannons(t,1)}
+    const b=Math.floor(bt);if(b!==lastB){lastB=b;explode();if(!q&&t>T0){const c=((b%N)+N)%N;if(c===0)endSweep();
+      let any=false;for(let r=0;r<M;r++)if(mark.has(r*N+c))any=true;if(!any)flush();else{for(let r=0;r<M;r++)if(mark.has(r*N+c)){const o=grid[r*N+c];o.lit=true;o.hot=1}const ns=sq.filter(s=>s[0]===c).length;grid.lit=(grid.lit||0)+ns;if(tw&&tw.k==='spot'&&c>=spotC&&c<spotC+3)grid.bonus=(grid.bonus||0)+2*ns;pulse[0]=Math.max(pulse[0],.8)}}}}
   const ph=bt-Math.floor(bt),sx=((bt%N)+N)%N;for(let l=0;l<3;l++)pulse[l]*=Math.pow(.02,dF);fire=Math.max(0,fire-dF/(8*BAR));shake*=Math.pow(.01,dF);boom=Math.max(0,boom-dF*.9);slam*=Math.pow(.0005,dF);sinkY*=Math.pow(.005,dF);
-  const s0=q,ten=s0?Math.max(0,1-(s0.drop-t)/(4*BAR)):0,hush=s0&&s0.drop-t<SPB/2?1:0,on=playing&&t>T0,kk=on&&!q?kick:0,hat=on&&!q&&hatsOn(t)?Math.exp(-((ph+.5)%1)*7):0,zone=fire>0?1:0;beatHit=Math.max(0,beatHit-dF*3);
+  const s0=q,ten=(s0?Math.max(0,1-(s0.drop-t)/(4*BAR)):0)*(CALM?.4:1),hush=!CALM&&s0&&s0.drop-t<SPB/2?1:0,on=playing&&t>T0,kk=on&&!q?kick:0,hat=(on&&!q&&hatsOn(t)?Math.exp(-((ph+.5)%1)*7):0)*(CALM?.35:1),zone=fire>0?1:0;beatHit=Math.max(0,beatHit-dF*3);
   const heat=q?Math.min(1,(store+sq.length)/30):Math.min(1,streak/5);LAB.hold+=((q?heat:0)-LAB.hold)*Math.min(1,dF*2);
   LAB.energy=Math.min(1.4,(q?.5:1)+.3*heat+.4*fire);LAB.bob=q?.3:.8+.35*heat+.3*fire;LAB.party=!q&&streak>=4;if(LAB.party)laserBoost=Math.max(laserBoost,.35);
   // ---- in the room
@@ -1528,23 +1569,24 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();const bt=beatAt(t),q=calm(t),cols=COL()
   cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=1;cx.beginPath();for(let c=1;c<N;c++){cx.moveTo(BX+c*S,BY);cx.lineTo(BX+c*S,BY+S*M)}cx.stroke();
   // a meter behind the stack, one bar per column, driven by the beat and the song's loudness
   if(on&&!q)for(let c=0;c<N;c++){const e=Math.min(1,eAt(t)),h=S*M*(.1+.5*e*kk*(.55+.45*Math.sin(c*1.9+Math.floor(bt)*2.3))+.22*hat*(c&1)),g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M-h);g.addColorStop(0,css(cols[c&1],.42));g.addColorStop(1,css(cols[c&1],.04));cx.fillStyle=g;cx.fillRect(BX+c*S+2,BY+S*M-h,S-4,h)}
+  if(tw&&tw.k==='spot'){spotX+=(spotC-spotX)*Math.min(1,dF*7);const x=BX+spotX*S,w=S*3,g=cx.createLinearGradient(0,BY,0,BY+S*M),k=.75+.25*kk;g.addColorStop(0,`rgba(255,232,170,${.6*k})`);g.addColorStop(1,`rgba(255,214,120,${.26*k})`);cx.fillStyle=g;cx.beginPath();cx.moveTo(x+w*.22,BY-4);cx.lineTo(x+w*.78,BY-4);cx.lineTo(x+w,BY+S*M);cx.lineTo(x,BY+S*M);cx.fill();cx.strokeStyle=`rgba(255,236,190,${.55+.4*kk})`;cx.lineWidth=2.5;cx.strokeRect(x,BY+S*M-3,w,3);cx.fillStyle='#ffe9a8';cx.font=`900 ${Math.round(S*.55)}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('×3',x+w/2,BY+S*.6)}
   cx.fillStyle='rgba(255,255,255,.045)';cx.fillRect(BX+cur2.c*S,BY,S*2,S*M); // the column you are over
   if(q){const g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M*.55),k=.12+.4*heat*(.6+.4*kick);g.addColorStop(0,css(cols[1],k));g.addColorStop(1,css(cols[1],0));cx.fillStyle=g;cx.fillRect(BX,BY,S*N,S*M)}
   // every column leaps off the floor on the kick, the middle first; small hop on the hat, a nervous shiver before the drop
   const hop=[...Array(N)].map((_,c)=>{const l=(((bt-Math.abs(c-3.5)*.03)%1)+1)%1;return S*(on&&!q?(.26+.12*zone)*Math.max(0,Math.sin(Math.min(1,l*2.1)*Math.PI))*(1-l)+.07*hat*(c&1):.14*ten*ten*Math.random())});
   // the heartbeat: once a beat; in a breakdown every two beats, then faster and faster into the drop. A streak makes it stronger
-  const left=s0?(s0.drop-t)/BAR:9,hbR=!q?1:left>4?.5:left>2?1:left>1?2:4,hbP=on?((bt*hbR)%1+1)%1:.99,amp=on?(q?.35+.65*ten:Math.min(1.5,.8+.09*streak)+.3*zone):0,hb=Math.exp(-hbP*5)*amp;
+  const left=s0?(s0.drop-t)/BAR:9,hbR=!q?1:left>4?.5:left>2?1:left>1?2:4,hbP=on?((bt*hbR)%1+1)%1:.99,amp=on?(q?.35+.65*ten:Math.min(1.5,.8+.09*streak)+.3*zone):0,hb=Math.exp(-hbP*5)*amp*(CALM?.6:1);
   // size: a breath in just before the beat, then a punch out
   const swell=l=>amp*(.15*Math.exp(-l*5.5)*Math.min(1,l*16+.35)-.055*Math.max(0,(l-.78)/.22));
   // blocks that land send a shockwave through the stack
   const quake=(x,y)=>{let v=0;for(const w of rings2){const d=Math.hypot(x-w.x,y-w.y)/S-(1-w.life)*9;v+=Math.exp(-d*d*.9)*w.life}return Math.min(1.2,v)};
   for(let r=0;r<M;r++)for(let c=0;c<N;c++){const o=at(c,r);if(!o)continue;o.hot=Math.max(0,(o.hot||0)-dF*3);o.dy=o.dy?o.dy*Math.pow(.0002,dF):0;if(o.dy<.01)o.dy=0;const [x,y0]=cellXY(c,r),y=y0-(o.dy+sinkY)*S-(o.dy>.3?0:hop[c]),m=mark.has(r*N+c),same=(a,b)=>a>=0&&a<N&&b>=0&&b<M&&mark.has(b*N+a)&&grid[b*N+a].c===o.c&&!!grid[b*N+a].lit===!!o.lit;{ // solid blocks jump on the kick, rings on the hat between kicks; it ripples out from the middle of the board
-      const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c===0||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):Math.max(hb,ten*ten*Math.random()*.8);if(hush)continue;const qk=quake(x,y),ll=q?hbP:o.c&&hatsOn(t)?(lag+.5)%1:lag;tile(x,y+qk*S*.16,m?S:S*(1+swell(ll)+.1*qk),o,cols,o.lit?1:Math.min(1.3,Math.max(o.hot,(m?.4:.06)+.95*hk*Math.max(.8,amp)+.8*qk)),1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
+      const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c!==1||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):Math.max(hb,ten*ten*Math.random()*.8);if(hush)continue;const qk=quake(x,y),ll=q?hbP:o.c===1&&hatsOn(t)?(lag+.5)%1:lag;tile(x,y+qk*S*.16,m?S:S*(1+swell(ll)+.1*qk),o,cols,o.lit?1:Math.min(1.3,Math.max(o.hot,(m?.4:.06)+.95*hk*Math.max(.8,amp)+.8*qk)),1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
     }
   // cleared blocks flare and vanish
   for(const d of dying){d.life-=dF*3.4;if(d.life<=0)continue;const [x,y]=cellXY(d.k%N,(d.k/N)|0);tile(x,y-(1-d.life)*S*.35,S*(1+.45*(1-d.life)),d,cols,1,d.life*d.life,0,2)}dying=dying.filter(d=>d.life>0);
   // the drop: a wall of light runs up the board
-  if(boom>0){const f=(1-boom)*2.2;for(let r=0;r<M;r++)for(let c=0;c<N;c++){if(at(c,r))continue;const d=(M-1-r)*.05+Math.abs(c-3.5)*.04,k=f>d?Math.exp(-(f-d)*4):0;if(k>.04){const [x,y]=cellXY(c,r);cx.globalCompositeOperation='lighter';cx.globalAlpha=k;cx.drawImage(glowOf(css(cols[(r+c)&1])),x-S,y-S,S*2,S*2);cx.globalCompositeOperation='source-over';tile(x,y,S,{c:(r+c)&1},cols,1,k)}}}
+  if(boom>0&&!CALM){const f=(1-boom)*2.2;for(let r=0;r<M;r++)for(let c=0;c<N;c++){if(at(c,r))continue;const d=(M-1-r)*.05+Math.abs(c-3.5)*.04,k=f>d?Math.exp(-(f-d)*4):0;if(k>.04){const [x,y]=cellXY(c,r);cx.globalCompositeOperation='lighter';cx.globalAlpha=k;cx.drawImage(glowOf(css(cols[(r+c)&1])),x-S,y-S,S*2,S*2);cx.globalCompositeOperation='source-over';tile(x,y,S,{c:(r+c)&1},cols,1,k)}}}
   // where it will land, each half on its own column
   const b=cur2;if(!over){for(const side of[0,1]){let r=b.r+1;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side],[x,y]=cellXY(b.c+side,r-(1-up));if(r-(1-up)>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
     b.x+=(b.c-b.x)*Math.min(1,dF*32);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(.00002,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5);cx.save();cx.translate(mx,my);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
@@ -1555,14 +1597,18 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();const bt=beatAt(t),q=calm(t),cols=COL()
   // ---- bits, rings, numbers
   tx.globalCompositeOperation='lighter';for(const p of bits){p.life-=dF*1.5;p.x+=p.vx*dF;p.y+=p.vy*dF;if(!p.trail)p.vy+=520*dF;const k=Math.max(0,p.life),z=p.trail?S*2.6:S*.75*Math.min(1,k);if(p.conf){tx.globalAlpha=Math.min(1,k);tx.fillStyle=css(cols[p.c]);tx.save();tx.translate(p.x,p.y);tx.rotate(p.conf+p.life*5);tx.fillRect(-6,-2.5*Math.cos(p.life*14+p.conf)-1,12,5*Math.abs(Math.cos(p.life*14+p.conf))+2);tx.restore();continue}if(!p.trail){if(p.a===undefined){p.a=Math.random()*6.28;p.w=(Math.random()-.5)*16;p.z=.12+Math.random()*.2}p.a+=p.w*dF;const z2=S*p.z*(.5+.5*Math.min(1,k*1.5)),f=Math.cos(p.a*1.7);tx.save();tx.translate(p.x,p.y);tx.rotate(p.a);tx.scale(1,.25+.75*Math.abs(f));tx.globalAlpha=Math.min(1,k*1.6);tx.fillStyle=css(f>.75?C.copy(cols[p.c]).lerp(WHITE,.8):cols[p.c]);tx.beginPath();tx.moveTo(z2,0);tx.lineTo(-z2*.6,z2*.75);tx.lineTo(-z2*.4,-z2*.8);tx.fill();tx.restore();if(p.z<.2)continue}tx.globalAlpha=Math.min(1,p.trail?k*.7:k*.35);tx.drawImage(glowOf(css(cols[p.c])),p.x-z/2,p.y-z/2,z,z)}bits=bits.filter(p=>p.life>0);
   for(const r of rings2){r.life-=dF*2.4;const k=Math.max(0,r.life);tx.globalAlpha=k*.6;tx.strokeStyle='#fff';tx.lineWidth=2;tx.beginPath();tx.ellipse(r.x,r.y,S*(1+1.6*(1-k)),S*.3*(1+(1-k)),0,0,7);tx.stroke()}rings2=rings2.filter(r=>r.life>0);tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
-  if(numPop){numPop.life-=dF*1.3;const k=numPop.life;if(k<=0)numPop=null;else{tx.globalAlpha=Math.min(1,k*2);tx.fillStyle='#fff';tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*(1+.35*Math.max(0,k-.7)*3))}px system-ui`;tx.shadowColor='rgba(0,0,0,.8)';tx.shadowBlur=10;tx.fillText('+'+numPop.n,Math.max(BX+S,Math.min(BX+S*(N-1),numPop.x)),numPop.y-(1-k)*30);tx.shadowBlur=0;tx.globalAlpha=1}}
+  if(numPop){numPop.life-=dF*1.3;const k=numPop.life;if(k<=0)numPop=null;else{tx.globalAlpha=Math.min(1,k*2);tx.fillStyle='#fff';tx.textAlign='center';tx.textBaseline='middle';tx.font=`900 ${Math.round(S*(1+.35*Math.max(0,k-.7)*3))}px system-ui`;tx.shadowColor='rgba(0,0,0,.8)';tx.shadowBlur=10;tx.fillText(numPop.txt==='BOOM'?'BOOM':'+'+numPop.n+(numPop.txt?' '+numPop.txt:''),Math.max(BX+S,Math.min(BX+S*(N-1),numPop.x)),numPop.y-(1-k)*30);tx.shadowBlur=0;tx.globalAlpha=1}}
   tx.restore();cx.restore();TR.on=false;
   // ---- top line: next blocks, score, streak
-  if($('msg').style.opacity!=='1'){const s=15;queue.slice(0,2).forEach((n,i)=>n.k.forEach((o,j)=>tile(20+i*44+(j&1)*s,16+(j>>1)*s,s,o,cols,.4,i?.55:1)));tx.fillStyle='#fff';tx.textBaseline='middle';tx.textAlign='right';tx.font='800 24px system-ui';tx.fillText(score,VW-12,20);if(q){const n=store+sq.length;if(n){tx.font=`900 ${Math.round(17+7*heat+2*kick)}px system-ui`;tx.fillStyle=css(cols[1]);tx.fillText('DROP '+n,VW-12,44)}}else if(streak){tx.font='800 14px system-ui';tx.fillStyle=css(cols[1]);tx.fillText('STREAK '+streak+' · ×'+CLEAR[Math.min(CLEAR.length-1,streak)],VW-12,40)}}
+  if($('msg').style.opacity!=='1'){const s=15;queue.slice(0,2).forEach((n,i)=>n.k.forEach((o,j)=>tile(20+i*44+(j&1)*s,16+(j>>1)*s,s,o,cols,.4,i?.55:1)));tx.fillStyle='#fff';tx.textBaseline='middle';tx.textAlign='right';tx.font='800 24px system-ui';tx.fillText(score,VW-12,20);
+    {const x=Math.round(VW*.45);tx.textAlign='center';tx.font='700 15px system-ui';for(let i=0;i<3;i++){tx.fillStyle=i<starN?'#ffe08a':'rgba(255,255,255,.28)';tx.fillText('★',x+(i-1)*17,17)}const nx=STARS[starN],pv=starN?STARS[starN-1]:0;if(nx){const f=Math.min(1,Math.max(0,(score/SONG.dur-pv)/(nx-pv)));tx.fillStyle='rgba(255,255,255,.2)';tx.fillRect(x-25,27,50,3);tx.fillStyle='#ffe08a';tx.fillRect(x-25,27,50*f,3)}
+      if(ghost&&playing&&t>8){const g=ghost[Math.min(ghost.length-1,Math.floor(t/2))]||0,d=score-g;tx.font='800 12px system-ui';tx.fillStyle=d>=0?'#9dffb0':'#ffb0a0';tx.fillText((d>=0?'▲ ':'▼ ')+Math.abs(d),x,41)}tx.textAlign='right';tx.fillStyle='#fff'}if(q){const n=store+sq.length;if(n){tx.font=`900 ${Math.round(17+7*heat+2*kick)}px system-ui`;tx.fillStyle=css(cols[1]);tx.fillText('DROP '+n,VW-12,44)}}else if(streak){tx.font='800 14px system-ui';tx.fillStyle=css(cols[1]);tx.fillText('STREAK '+streak+' · ×'+CLEAR[Math.min(CLEAR.length-1,streak)],VW-12,40)}}
   drawTiles(t,q?hb*.8:kk,ten,playing&&!q&&t>T0?(BX+sx*S-TR.mx)*TR.sx+TR.mx:-1e4,cols,hbP,amp);
 };
-startCard('Falling blocks',['Slide to move, tap to turn, flick down to drop.','Build 2×2 squares or bigger patches of <b>one colour</b>. The light sweeps across in time and clears them. The more it clears in one pass, the better.','In a breakdown the light stops. Stack up all you can: the drop sets everything off.','A ✦ takes every block of its colour that it touches. The music never stops.']);
-window.__lab={get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
+if(NOSONG)showPicker();
+startCard(SONG.title,['Slide to move, tap to turn, flick down to drop.','Build 2×2 squares or bigger patches of <b>one colour</b>. The light sweeps across in time and clears them. The more it clears in one pass, the better.','In a breakdown the light stops. Stack up all you can: the drop sets everything off.','A ✦ takes every block of its colour that it touches. The music never stops.']);
+$('labstart').querySelector('div').append(document.createElement('br'),calmBtn());
+window.__lab={get tw(){return tw},set tw(v){twists=v},get twists(){return twists},get stars(){return starN},get results(){return results},get line(){return line},get ghost(){return ghost},get calmOn(){return CALM},get jets(){return jets2},get grid(){return grid},set grid(v){grid=v},get cur(){return cur2},get queue(){return queue},get sq(){return sq},get mark(){return mark},get store(){return store},get streak(){return streak},get score(){return score},get drops(){return drops},get landed(){return landed},get cleared(){return cleared},get stats(){return{bestSweep,bestDrop,bestStreak,best}},get geo(){return{S,BX,BY,N,M,VW,VH}},scan,settle,calm,move,turn,hard,at,clash};
 }
 </script>
 </body>
