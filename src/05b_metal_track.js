@@ -1,7 +1,7 @@
 // ================= polished metal track and glossy floor: they mirror the lights of the room you are in =================
 // No second render: for each pixel the reflected ray is intersected with the room's light fixtures, which are described
 // again here as simple lines and bars. If a room's lights move in 07_club_worlds.js, move them here too.
-const metalU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uRoom:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uW:{value:0},uScroll:{value:0},uStep:{value:0.6},uS0:{value:0},uPulse:{value:0},
+const metalU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uRoom:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uW:{value:0},uScroll:{value:0},uStep:{value:0.6},uS0:{value:0},uPulse:{value:0},uHit:{value:9},
   uFr:{value:new THREE.Vector2(30,0)},uHi:{value:new THREE.Color()},uB:{value:new THREE.Color()},uLamp:{value:1},uRail:{value:1},uLit:{value:1}}]);
 // R: brushing along the track, G: scuffs, B: cloudy wear
 const surfT=(()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data,r=seededR(11);
@@ -28,14 +28,14 @@ void main(){
 #include <fog_vertex>
 }`,
 fragmentShader:`
-uniform vec3 uCam,uHi,uB;uniform int uW;uniform float uScroll,uStep,uLamp,uRail,uLit,uPulse;uniform vec2 uFr;uniform vec4 uNt[${NREF}];uniform sampler2D uSurf;varying vec3 vP,vN,vT,vS,vL;varying float vId;
+uniform vec3 uCam,uHi,uB;uniform int uW;uniform float uHit,uScroll,uStep,uLamp,uRail,uLit,uPulse;uniform vec2 uFr;uniform vec4 uNt[${NREF}];uniform sampler2D uSurf;varying vec3 vP,vN,vT,vS,vL;varying float vId;
 #include <fog_pars_fragment>
 vec3 R;float bl;float sq(float x){return x*x;}
 float ln(float d,float hw,float b){float w=hw+b;return sqrt(hw/w)*exp(-d*d/(w*w));}
 float span(float d,float hw,float b){return 1.-smoothstep(hw-b,hw+b,abs(d));}
 float per(float z,float c,float p){return mod(z-c+p*.5,p)-p*.5;}
 // where the reflected ray meets height h: x across, z along (scrolled), blur
-vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.08+k*(.007+bl));}
+vec3 hit(float h){float k=(h-vP.y)/max(R.y,.02);return vec3(vP.x+R.x*k,vP.z+R.z*k-uScroll,.08+k*(.007+bl)+min(k*.0016/max(R.y,.03),6.));}
 void main(){
  vec3 N=normalize(vN),V=normalize(vP-uCam);float ax=abs(vL.x);
 #ifdef FLOOR
@@ -45,10 +45,14 @@ void main(){
  vec4 tx=texture2D(uSurf,vec2(vL.x*.5+.5,(vId*1.2+vL.z)*.2083333));float ph=fract(sin(vId*91.7)*437.5);
  // each plate is slightly domed and sits at its own tiny angle, so highlights break and slide from plate to plate
  float ch=smoothstep(1.74,1.79,ax),nf=clamp(1.15-fwidth(vL.z)*9.,0.,1.);
- N=normalize(N+vT*((vL.z*.03+(ph-.5)*.012)*(.25+.75*nf))+vS*(vL.x*.006+((tx.r-.5)*.022+tx.g*.03)*nf)+vS*sign(vL.x)*ch*.42);
- bl=.004+.012*(1.-tx.b)+.006*tx.r;float gl=(.6+.5*tx.b)*(.86+.28*ph)*(.9+.2*tx.r)*(1.-.35*tx.g);
+ N=normalize(N+vT*((vL.z*.03+(ph-.5)*.012)*(.25+.75*nf))+vS*vL.x*.006+vS*sign(vL.x)*ch*.42);
+ bl=.015+.012*(1.-tx.b);float gl=(.6+.5*tx.b)*(.86+.28*ph)*(.9+.2*tx.r)*(1.-.35*tx.g);
 #endif
- R=reflect(V,N);float up=max(R.y,0.);vec3 c=vec3(0.);
+ R=reflect(V,N);
+#ifndef FLOOR
+ R.x+=((tx.r-.5)*.05+tx.g*.05)*nf; // grain smears lights sideways only, so their edges never break up
+#endif
+float up=max(R.y,0.);vec3 c=vec3(0.);
  if(uW==0){for(int i=0;i<2;i++){vec3 h=hit(i==0?10.:8.8);c+=uB*ln(per(h.y,uFr.y,uFr.x),i==0?.4:.12,h.z)*span(h.x,i==0?13.:11.6,h.z);}
    vec3 h=hit(9.);c+=uHi*.8*ln(abs(h.x)-15.5,.3,h.z*1.4)*(.5+.5*cos(h.y*.785));}
  else if(uW==1){for(int i=0;i<5;i++){float f=1.-float(i)*.16;vec3 h=hit(15.-float(i)*uStep);float x=abs(h.x)-11.8,d=per(h.y,-7.5,15.),hw=10.*f,hd=7.5*f;
@@ -67,8 +71,9 @@ void main(){
  float fres=mix(.42,1.,pow(clamp(1.-dot(-V,N),0.,1.),3.));
  c+=uHi*(.3*exp(-up*7.)+.02)*uLit;                       // glow along the horizon
  float zz=vP.z+9.+uPulse*46.;c+=mix(uHi,uB,.4)*.55*exp(-zz*zz*.05)*(1.-uPulse)*(1.-uPulse)*uLit; // the kick runs away down the track
+{float hz2=vP.z+150.-uHit*170.;c+=mix(uHi,uB,.6)*1.6*exp(-hz2*hz2*.006)*step(uHit,1.4)*uLit;} // the drop: a wall of light runs in toward you
 #ifdef FLOOR
- c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.55;
+ c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.95;
  c=.8*(1.-exp(-c*1.1));gl_FragColor=vec4(c,1.);
 #else
  float rl=exp(-(2.-ax)*3.2);c+=uB*rl*.55*uRail;                // light spilling in from the rails

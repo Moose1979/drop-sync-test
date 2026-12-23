@@ -9,6 +9,7 @@ function frame(){
   const climb=(ns&&t>=ns.a&&ns.drop-t<4*BAR&&ns.kind==='break')?1-(ns.drop-t)/(4*BAR):0;
   const bp=(((t-T0)/SPB)%1+1)%1;const kick=t<T0?0:(br&&!climb?0.15:1)*Math.exp(-bp*7);
   const sinceDrop=sinceDropF(t);const dropZone=sinceDrop<8*BAR;const ev=evAt(t);const wi=worldAt(t);
+  const hit=t<T0?0:Math.exp(-sinceDrop*1.7); // 1 on the drop, gone after a few beats
   // drop: charge from the breakdown sets the fever multiplier
   for(const s of SECS)if(lastT<s.drop&&t>=s.drop&&lastT>0){flash=Math.max(flash,0.12);popT=t;chargeGlow=0;for(let i=0;i<NSP;i++)if(spL[i]>0){spL[i]=0;spP[i*3+1]=9999}burst=1;fovPunch=8;{const cn=notes.find(n=>n.type==='charge'&&n.sec===s);const fr=cn?Math.min(1,cn.heldT/Math.max(0.1,cn.end-cn.t)):0;charge=s.kind==='break'?1+Math.round(2*fr*10)/10:1}const oc=hype>=0.95;if(oc)charge+=0.5;
     show(s.drop===LASTDROP?'FINALE ×'+Math.round(3*charge*10)/10:(oc?'OVERCHARGED · ':'')+'FEVER ×'+Math.round(2*charge*10)/10,'#ffffff',1600)}
@@ -27,7 +28,7 @@ function frame(){
     if(n.type==='slide'){if(n.active){if(t>=n.end){const x=ptrX.get(n.pid);held.delete(n.pid);if(x!=null&&laneOf(x)===n.to)award(n,n.startG);else miss(n)}}else if(t-n.t>W_OK)lapse(n);continue}
     if(t-n.t>W_OK){if(n.lane===2&&n.hits)award(n,'OK');else lapse(n)}}
   // palette and blackout
-  const P=PALS[wi][br&&!climb?1:0],k=newRoom?1:Math.min(1,dF*3);const key=wi+'-'+(br&&!climb?1:0);if(key!==envKey){envKey=key;scene.environment=ENVS[wi][br&&!climb?1:0]}
+  const P=PALS[wi][br&&!climb?1:0],k=newRoom?1:Math.min(1,dF*3);if(newRoom){scene.environment=PROBES[wi];comp.cut()}
   cur.fog.lerp(C.set(P.fog),k);cur.bg.lerp(C.set(P.bg),k);cur.hi.lerp(C.set(P.hi),k);cur.b.lerp(C.set(P.b),k);
   evDim+=((ev&&ev.type==='blackout'?1:0)-evDim)*Math.min(1,dF*4);const toDrop=ns?ns.drop-t:9;const dark=toDrop>0&&toDrop<SPB/2?Math.min(1,(SPB/2-toDrop)/0.06):0;dim=Math.max(evDim,dark);const energy=0.5+0.5*Math.min(1,hype/0.8);const lit=(1-dim*0.88)*energy*(1+litBoost*0.25);$('vig').style.opacity=Math.max(0,Math.min(1,(0.75-hype)/0.6))*0.85;
   scene.fog.color.copy(cur.fog).multiplyScalar((1+kick*0.6+flash*2)*lit);scene.background.copy(cur.bg).multiplyScalar((1+kick*0.5+flash*3)*lit);scene.fog.density=[0.011,0.011,0.026,0.016,0.013][wi]*(br&&!climb?0.7:1);
@@ -40,16 +41,18 @@ function frame(){
   cam.position.copy(f0.p).addScaledVector(f0.up,2.4+craftVis*0.6).addScaledVector(f0.sd,craftLat*0.45);if(dropZone){cam.position.addScaledVector(f0.sd,(Math.random()-0.5)*0.12*kick).addScaledVector(f0.up,(Math.random()-0.5)*0.12*kick)}
   cam.up.copy(f0.up).applyAxisAngle(f0.t,roll-craftLat*0.03);cam.lookAt(fl.p.clone().addScaledVector(fl.up,1.0).addScaledVector(fl.sd,craftLat*0.3));
   fovPunch*=0.88;const tf=74+fovPunch-climb*14+(dropZone?6:0)+(ev&&ev.type==='surge'?14:0)+(mult-1)*3+warp*26;fov+=(tf-fov)*Math.min(1,dF*6);cam.fov=fov-kick*(dropZone?2.2:1.1);cam.updateProjectionMatrix();
-  {const a=F(camS+16);L1.color.copy(cur.hi);L1.position.copy(a.p).addScaledVector(a.up,9).addScaledVector(a.sd,8);L1.intensity=(5+kick*8)*lit;const c=F(camS+34);L2.position.copy(c.p).addScaledVector(c.up,6).addScaledVector(c.sd,-5);L2.intensity=6*lit}
+  {const a=F(camS+16);L1.color.copy(cur.hi);L1.position.copy(a.p).addScaledVector(a.up,9).addScaledVector(a.sd,8);L1.intensity=(5+kick*8)*lit;const c=F(camS+34);L2.position.copy(c.p).addScaledVector(c.up,6).addScaledVector(c.sd,-5);L2.intensity=(6+hit*22+chargeGlow*26)*lit}
   // shared light levels for the finishes
   FX.uHi.value.copy(cur.hi);FX.uB.value.copy(cur.b);FX.uKick.value=kick;FX.uBeat.value=(t-T0)/SPB;FX.uT.value=t;FX.uLit.value=lit;FX.uPunch.value=Math.min(1,flash*2+kick*(dropZone?0.3:0.1));
   FX.uBob.value+=((br&&!climb?0.15:Math.min(1.25,0.35+hype*0.5+(dropZone?0.4:0)))-FX.uBob.value)*Math.min(1,dF*3);
+  // surfaces are lit by the room's own HDR probe, which breathes with its lamps
+  {const e=(br&&!climb?.75:1.1+1.5*kick+1.8*hit)*lit;for(const m of PBRS)m.envMapIntensity=m.userData.env*e;comp.mist=(br&&!climb?.6:.9+.5*hit);comp.exposure=1.5*(1+.16*hit*(1-dim))}
   // which fork is in view
   const FK=TURNS.find(T=>T.fork&&T.s0>camS-90&&T.s0<camS+220);
   // track
   const s0=Math.floor(camS/TS)*TS-4*TS;railGlowM.color.copy(cur.b).multiplyScalar((1.05+kick*1.1+gateFlash)*(dim>0.5?kick*1.5:1));
   for(let i=0;i<NT;i++){const s=s0+i*TS;if(FK&&!FK.chosen&&s>FK.s0){tiles.setMatrixAt(i,HIDE);rails.setMatrixAt(i*2,HIDE);rails.setMatrixAt(i*2+1,HIDE);railGlow.setMatrixAt(i*2,HIDE);railGlow.setMatrixAt(i*2+1,HIDE);continue}
-    const f=F(s);place(tiles,i,f,null,[1,1,1]);for(const x of[0,1]){const sg=x?1:-1;place(rails,i*2+x,f,[sg*(WID+0.17),0.1],[1,1,1]);place(railGlow,i*2+x,f,[sg*(WID+0.17),0.21],[1,1,1])}}
+    const f=F(s);place(tiles,i,f,null,[1,1,1]);for(const x of[0,1]){const sg=x?1:-1;place(rails,i*2+x,f,[sg*(WID+0.17),0.1],[1,1,1]);place(railGlow,i*2+x,f,[sg*(WID+0.17),0.235],[.085,.05,TS*1.08])}}
   tiles.instanceMatrix.needsUpdate=rails.instanceMatrix.needsUpdate=railGlow.instanceMatrix.needsUpdate=true;
   // ghost branches at a fork
   for(let g=0;g<2;g++){const dir=g?1:-1;const show=FK&&(!FK.chosen||FK.dir!==dir);let op=1;if(FK&&FK.chosen)op=Math.max(0,1-(camS-FK.s0+30)/50);ghostM[g].opacity=op;ghostRail[g].material.opacity=op;
@@ -99,17 +102,18 @@ function frame(){
   // the charge: light gathers toward the centre while you hold, the room swells
   {const cn=notes.find(n=>n.type==='charge'&&!n.done&&t>=n.t-0.2&&t<=n.end+0.3);chargeGlow+=(((cn&&cn.holding)?Math.min(1,cn.heldT/Math.max(0.1,cn.end-cn.t)):0)-chargeGlow)*Math.min(1,dF*3);
    if(cn&&cn.holding){const fc2=F(camS+HITZ+6);const c0=fc2.p.clone().addScaledVector(fc2.up,3.6);for(let q=0;q<4+chargeGlow*7;q++){const i=spI++%NSP;const a=Math.random()*Math.PI*2,r=5+Math.random()*4;const p=c0.clone().addScaledVector(fc2.sd,Math.cos(a)*r).addScaledVector(fc2.up,Math.sin(a)*r*0.8);
-     spP[i*3]=p.x;spP[i*3+1]=p.y;spP[i*3+2]=p.z;const v=c0.clone().sub(p).multiplyScalar(1.6+chargeGlow);spV[i*3]=v.x;spV[i*3+1]=v.y+3;spV[i*3+2]=v.z;spL[i]=0.9}
-     gateFlash=Math.max(gateFlash,0.25+chargeGlow*0.6)}}
+     spP[i*3]=p.x;spP[i*3+1]=p.y;spP[i*3+2]=p.z;const v=c0.clone().sub(p).multiplyScalar(1.25+chargeGlow*.8);v.addScaledVector(fc2.sd,-Math.sin(a)*r*.9).addScaledVector(fc2.up,Math.cos(a)*r*.75);spV[i*3]=v.x;spV[i*3+1]=v.y+3;spV[i*3+2]=v.z;spL[i]=0.9}
+     gateFlash=Math.max(gateFlash,0.25+chargeGlow*0.6)}
+   const vis=chargeGlow>.01;chargeCore.visible=chargeCore2.visible=vis;if(vis){const fc3=F(camS+HITZ+10);chargeCore.position.copy(fc3.p).addScaledVector(fc3.up,3.9);chargeCore2.position.copy(chargeCore.position);coreM.color.copy(cur.b).multiplyScalar(1.2+chargeGlow*2.5);coreM.opacity=Math.min(1,.25+chargeGlow);const s=1+chargeGlow*2.6+Math.sin(t*22)*.12*chargeGlow;chargeCore.scale.set(s*1.3,s*1.3,1);chargeCore2.scale.set(s*9*chargeGlow+.01,s*.55,1)}}
   // club worlds follow you
-  {const hatPh=(((Math.floor((t-T0)/SPB-0.5))%2)+2)%2===0;const st={br:!!(br&&!climb),drop:dropZone||inFinale(t),build:climb,kick,dF,hi:cur.hi,b:cur.b,lit,hatPh};const fc=F(camS);
+  {const hatPh=(((Math.floor((t-T0)/SPB-0.5))%2)+2)%2===0;const st={br:!!(br&&!climb),drop:dropZone||inFinale(t),build:climb,kick,dF,hi:cur.hi,b:cur.b,lit,hatPh,hit};const fc=F(camS);
    ROOMS.forEach((Cl,i)=>{const on=wi===i;Cl.root.visible=on;if(!on)return;Cl.root.position.copy(fc.p);_back.copy(fc.t).negate();Cl.root.quaternion.setFromRotationMatrix(_m.makeBasis(fc.sd,fc.up,_back));Cl.scroll.position.z=((camS%Cl.P)+Cl.P)%Cl.P;Cl.update(st)})}
   // the metal track mirrors that room: same place, same scroll, same light levels
   {const u=metalU,fc=F(camS),quiet=br&&!climb;_back.copy(fc.t).negate();u.uRoom.value.makeBasis(fc.sd,fc.up,_back).setPosition(fc.p).invert();u.uCam.value.copy(cam.position).applyMatrix4(u.uRoom.value);
    u.uW.value=wi;u.uScroll.value=ROOMS[wi].scroll.position.z;u.uS0.value=((Math.round(s0/TS)%64)+64)%64;u.uPulse.value=quiet||t<T0?1:Math.min(1,bp*1.15);
-   floorR.position.copy(fc.p).addScaledVector(fc.up,-0.44).addScaledVector(fc.t,72);floorR.quaternion.copy(ROOMS[wi].root.quaternion);floorR.scale.set(FLOORW[wi],1,190);u.uStep.value=CLUB[0].step||0.6;
+   floorR.position.copy(fc.p).addScaledVector(fc.up,-0.44).addScaledVector(fc.t,72);floorR.quaternion.copy(ROOMS[wi].root.quaternion);floorR.scale.set(FLOORW[wi],1,190);u.uStep.value=CLUB[0].step||0.6;u.uHit.value=sinceDrop;
    if(wi===0){const r=Math.ceil((t-T0)/SPB),a=D(T0+r*SPB),b=D(T0+(r+1)*SPB);u.uFr.value.set(Math.max(4,b-a),-(a+HITZ-camS)-u.uScroll.value)}
-   u.uHi.value.copy(cur.hi);u.uB.value.copy(cur.b);u.uLit.value=lit;u.uLamp.value=(quiet?0.35:0.65+0.95*kick)*lit*(1+flash);u.uRail.value=(0.5+0.6*kick+gateFlash*0.5)*lit}
+   u.uHi.value.copy(cur.hi);u.uB.value.copy(cur.b);u.uLit.value=lit;u.uLamp.value=(quiet?0.35:0.65+0.95*kick+.8*hit)*lit*(1+flash);u.uRail.value=(0.5+0.6*kick+gateFlash*0.5)*lit}
   // lasers
   laserBoost=Math.max(0,laserBoost-dF/(2*BAR));const las=Math.max(inFinale(t)?0.9:0,dropZone?Math.max(0.5,1-sinceDrop/(8*BAR)):0,laserBoost,climb*0.3,w1&&!br?0.25:0)*(1-dim);
   {const ff=F(camS+260);laserM.color.copy(cur.b);laserM.opacity=las*(0.35+0.25*kick);farGlowM.color.copy(cur.hi);farGlowM.opacity=(0.25+las*0.5+flash)*(1-dim*0.8);farGlow.position.copy(ff.p).addScaledVector(ff.up,8);farGlow.scale.setScalar(160+kick*40+flash*200);
@@ -117,6 +121,7 @@ function frame(){
       _q.setFromUnitVectors(_U,dir);_v.copy(ff.p).addScaledVector(ff.up,8).addScaledVector(dir,350);_s.set(1,las>0.01?1:0,1);_m.compose(_v,_q,_s);lasers.setMatrixAt(i,_m)}lasers.instanceMatrix.needsUpdate=true}
   stars.visible=false;
   for(let i=0;i<NSP;i++){if(spL[i]<=0)continue;spL[i]-=dF*1.6;spP[i*3]+=spV[i*3]*dF;spP[i*3+1]+=spV[i*3+1]*dF;spP[i*3+2]+=spV[i*3+2]*dF;spV[i*3+1]-=6*dF;if(spL[i]<=0)spP[i*3+1]=9999}
+  for(let i=0;i<NSP;i++){const k=i*6,q=i*3,on=spL[i]>0,l=on?.055*Math.min(1,spL[i]*2):0;tlP[k]=spP[q];tlP[k+1]=spP[q+1];tlP[k+2]=spP[q+2];tlP[k+3]=spP[q]-spV[q]*l;tlP[k+4]=spP[q+1]-spV[q+1]*l;tlP[k+5]=spP[q+2]-spV[q+2]*l}tlG.attributes.position.needsUpdate=true;tails.material.color.copy(cur.b);
   spG.attributes.position.needsUpdate=true;spM.color.copy(cur.b);
   for(const w of waves){if(w.life<=0){w.r.visible=false;continue}w.life-=dF*2.2;const f=F(w.s);_m.makeBasis(f.sd,f.t,f.up);_q.setFromRotationMatrix(_m);_v.copy(f.p).addScaledVector(f.up,0.12);const sc=1+(1-w.life)*3.5*w.str;_s.set(sc,sc,1);w.r.matrix.compose(_v,_q,_s);w.r.matrixWorldNeedsUpdate=true;
     w.m.color.copy(cur.b);w.m.opacity=Math.max(0,w.life)**2*0.4*(dim>0.5?1.3:1)}
@@ -130,13 +135,13 @@ function frame(){
       if(o.got||j>=OP)continue;const g=orbPool[j++];g.visible=true;const f=F(D(o.t)+7);g.position.copy(f.p).addScaledVector(f.sd,o.lat).addScaledVector(f.up,1.1);g.material.color.copy(cur.b);g.material.opacity=o.gone?0.25:0.95;g.scale.setScalar(1.6+kick*0.5)}
     for(;j<OP;j++)orbPool[j].visible=false}
   // notes
-  {let nr=0;const NT8=metalU.uNt.value;const mirror=(p,w)=>{if(nr<NREF){const v=NT8[nr++];_v.copy(p).applyMatrix4(metalU.uRoom.value);v.set(_v.x,_v.y,_v.z,w)}};let ki=0,hj=0,tj=0,bj=0,lj=0;dropN.visible=false;forkSign.visible=false;const nf=1-evDim*0.7;
+  {let nr=0;const NT8=metalU.uNt.value;const mirror=(p,w)=>{if(nr<NREF){const v=NT8[nr++];_v.copy(p).applyMatrix4(metalU.uRoom.value);v.set(_v.x,_v.y,_v.z,w)}};if(chargeGlow>.02)mirror(chargeCore.position,chargeGlow*2.2);let ki=0,hj=0,tj=0,bj=0,lj=0;dropN.visible=false;forkSign.visible=false;const nf=1-evDim*0.7;
     const kickAt=(f,x,near,missed,col)=>{if(ki>=KP)return;const g=kickPool[ki++];g.visible=true;g.position.copy(f.p).addScaledVector(f.up,1.2).addScaledVector(f.sd,x);g.quaternion.copy(_q);g.scale.setScalar((missed?0.55:0.8+(1-near)*0.15));g.userData.cm.color.copy(missed?C.set(0x401008):col).multiplyScalar(missed?1:(0.7+near*0.8)*nf);if(!missed)mirror(g.position,(.5+.5*near)*nf)};
     const bead=(f,x,y,col,sc)=>{if(bj>=NBD)return;place(beads,bj,f,[x,y],[sc,sc,sc]);beads.setColorAt(bj,col);bj++};
     for(const n of notes){const tEnd=n.end||n.t;if(tEnd<t-0.3)continue;if(n.t>t+3.2)break;if(n.res==='SKIP')continue;if(n.done&&n.res!=='MISS')continue;if(n.branch&&!n.fork.chosen)continue;const s=D(n.t)+HITZ;const f=F(s);_back.copy(f.t).negate();_q.setFromRotationMatrix(_m.makeBasis(f.sd,f.up,_back));
       const near=Math.max(0,Math.min(1,1-(n.t-t)/2.5));const missed=n.res==='MISS';
       let x=LANEX(n.lane);if(n.move&&!missed){const k=sstep(near*1.4-0.4);x=LANEX(1-n.lane)*(1-k)+LANEX(n.lane)*k}
-      if(n.type==='kick'){if(n.lane===2){if(n.t>=t-0.05||missed){kickAt(f,LANEX(0),near,missed,cur.hi);kickAt(f,LANEX(1),near,missed,cur.hi);if(lj<8){place(links,lj,f,[0,1.2],[1,1,1]);links.setColorAt(lj,C.copy(cur.b).multiplyScalar(nf));lj++}}}else kickAt(f,x,near,missed,cur.hi)}
+      if(n.type==='kick'){if(n.lane===2){if(n.t>=t-0.05||missed){kickAt(f,LANEX(0),near,missed,cur.hi);kickAt(f,LANEX(1),near,missed,cur.hi);if(lj<8){place(links,lj,f,[0,1.2],[.36,.07,.07]);links.setColorAt(lj,C.copy(cur.b).multiplyScalar(nf));lj++}}}else kickAt(f,x,near,missed,cur.hi)}
       else if(n.type==='hat'&&hj<HP){const g=hatPool[hj++];g.visible=true;g.position.copy(f.p).addScaledVector(f.up,1.9).addScaledVector(f.sd,x);g.quaternion.copy(_q);g.rotateY(t*4);g.scale.setScalar(missed?0.5:0.9);g.userData.m.color.copy(missed?C.set(0x402010):C.set(0xffffff));g.userData.m.opacity=nf;if(!missed)mirror(g.position,.45*nf)}
       else if(n.type==='slide'){const on=n.active?1.6:1;for(let k=0;k<=14;k++){const tt=n.t+(n.end-n.t)*k/14;if(tt<t-0.05)continue;const ff=F(D(tt)+HITZ);const xx=LANEX(n.lane)+(LANEX(n.to)-LANEX(n.lane))*sstep(k/14);bead(ff,xx,1.2,C.copy(missed?C2.set(0x401008):cur.b).multiplyScalar(1.6*on*nf),k===0||k===14?2.4:1.3)}}
       else if(n.type==='hold'){const on=n.holding?1.8:1;for(let k=0;k<=20;k++){const tt=n.t+(n.end-n.t)*k/20;if(tt<t-0.05)continue;const ff=F(D(tt)+HITZ);bead(ff,LANEX(0),1.2,C.copy(cur.b).multiplyScalar(1.6*on*nf),k===0?2.4:1.3);bead(ff,LANEX(1),1.2,C.copy(cur.b).multiplyScalar(1.6*on*nf),k===0?2.4:1.3)}
@@ -149,7 +154,7 @@ function frame(){
   // screen flash and climb strobe
   flash*=Math.pow(0.08,dF);let strobe=0;if(climb>0){const div=climb>0.75?4:climb>0.5?2:1;strobe=((((t-T0)/(SPB/div))%1)<0.15)?0.05+0.1*climb:0}
   $('strobe').style.opacity=dark?0:Math.max(Math.min(0.4,flash*0.8)+strobe,t>=popT&&t-popT<0.09?0.7*(1-(t-popT)/0.09):0);
-  bloom.strength=(0.42+0.22*kick*(dropZone?1.4:1)+0.3*flash+0.5*chargeGlow)*(1-dim*0.3);
+  comp.strength=(0.42+0.22*kick*(dropZone?1.4:1)+0.3*flash+0.5*chargeGlow)*(1-dim*0.3);
   // cue line
   {let txt='',pct=0;const fork=TURNS.find(T=>T.fork&&!T.chosen&&T.t>t&&T.t-t<2*BAR);
     if(fork){txt='◀ EASY  ·  FORK  ·  HARD ×2 ▶'}
@@ -159,8 +164,17 @@ function frame(){
     $('cuet').textContent=txt;$('cueb').style.width=pct+'%';$('cue').style.opacity=txt?1:0}
   comp.render();requestAnimationFrame(frame);
 }
-const gateM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8});const gate=add(new THREE.Group());
-{const bar=new THREE.Mesh(new THREE.BoxGeometry(WID*2+0.6,0.05,0.12),gateM);bar.position.y=0.1;gate.add(bar);for(const x of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.9,0.07),gateM);p.position.set(x*(WID+0.3),0.5,0);gate.add(p)}}
+const gateM=hot(new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8}));const gate=add(new THREE.Group());
+gate.add(mkInst(BOX,gateM,[[0,0.1,0,WID*2+0.6,0.1,0.1],[-WID-0.3,0.5,0,0.08,0.9,0.08],[WID+0.3,0.5,0,0.08,0.9,0.08]]));
 function onSongLoaded(){dropS=SECS.map(b=>({s0:D(b.drop-8*BAR),s1:D(b.drop)}));lastT=-1;lastBeat=-1;lastHat=-1;lastPh=-1;flash=Math.max(flash,0.5);fovPunch=10}
+// one HDR light probe per room, captured from its own fixtures at true brightness, filtered for every roughness
+const PROBES=(()=>{const pm=new THREE.PMREMGenerator(renderer);const out=ROOMS.map((Rm,i)=>{const P=PALS[i][0],s=new THREE.Scene(),hidden=[];const hi=new THREE.Color(P.hi),b=new THREE.Color(P.b);
+  FX.uHi.value.copy(hi);FX.uB.value.copy(b);FX.uKick.value=.5;Rm.update({br:false,drop:false,build:0,kick:.5,dF:0,hi,b,lit:1,hatPh:true,hit:0});
+  s.fog=new THREE.FogExp2(P.fog,.006);s.background=new THREE.Color(P.fog).multiplyScalar(.2).lerp(b,.05);
+  Rm.root.traverse(o=>{if(o.isLineSegments||(o.material&&o.material.isMeshStandardMaterial)||o===Rm.crowd){if(o.visible){o.visible=false;hidden.push(o)}}});
+  if(i===0)for(let k=0;k<6;k++)s.add(mkInst(BOX,new THREE.MeshBasicMaterial({color:hi.clone().multiplyScalar(1.6)}),[[0,6.5,4-k*9,26,.34,.34],[-13,1.5,4-k*9,.34,10,.34],[13,1.5,4-k*9,.34,10,.34]]));
+  Rm.root.visible=true;Rm.root.position.set(0,-3.5,0);s.add(Rm.root);const tx=pm.fromScene(s,.01,.1,400).texture;Rm.root.position.set(0,0,0);Rm.root.visible=false;hidden.forEach(o=>o.visible=true);scene.add(Rm.root);return tx});pm.dispose();return out})();
+// compile everything now, so no room stutters the first time a drop opens it
+scene.environment=PROBES[0];renderer.setRenderTarget(comp.main);renderer.compile(scene,cam);renderer.setRenderTarget(null);
 window.__sceneReady=true;
 $('load').remove();hud();requestAnimationFrame(frame);
