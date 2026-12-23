@@ -29,6 +29,7 @@ PATCHES = [
     ("u.uLamp.value=(quiet?0.35:0.65+0.95*kick+.8*hit)", "u.uLamp.value=(quiet?0.35:0.65+0.95*LAB.k(2,kick)+.8*hit)"),
     ("multiplyScalar((1.05+kick*1.1+gateFlash)", "multiplyScalar((.7+LAB.k(2,kick)*1.3+gateFlash)"),
     ("strobe=((((t-T0)/(SPB/div))%1)<0.15)?0.05+0.1*climb:0", "strobe=0"),
+    ("st={br:!!(br&&!climb),drop:dropZone||inFinale(t)", "st={br:!!(br&&!climb),drop:dropZone||inFinale(t)||LAB.party"),
     # holding before a drop
     ("chargeGlow+=(((cn&&cn.holding)?Math.min(1,cn.heldT/Math.max(0.1,cn.end-cn.t)):0)-chargeGlow)", "chargeGlow+=(LAB.hold-chargeGlow)"),
     ("const vis=chargeGlow>.01;", "const vis=LAB.flare&&chargeGlow>.01;"),

@@ -1,7 +1,7 @@
 
 // ================= lab: what both prototypes share =================
 // LAB is how a prototype talks to the engine: how lit the room is, what makes it pulse, what happens on a drop
-const LAB={energy:.6,bob:.6,hold:0,flare:false,k:(l,kick)=>kick,cue:()=>'',reset(){},drop(){},tick(){},end(){}};
+const LAB={party:false,energy:.6,bob:.6,hold:0,flare:false,k:(l,kick)=>kick,cue:()=>'',reset(){},drop(){},tick(){},end(){}};
 const cv=$('lab'),cx=cv.getContext('2d');let VW=0,VH=0; // VH = height above the player bar
 const fitLab=()=>{const d=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=innerHeight-$('bar').offsetHeight;cv.width=VW*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0)};
 fitLab();addEventListener('resize',fitLab);if(window.ResizeObserver)new ResizeObserver(fitLab).observe($('bar'));
@@ -32,7 +32,7 @@ const Call={on:false,id:null,at:0,res:null,pend:null,list:[],
 const labRoot=add(new THREE.Group());const ringTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);for(const [o,a] of[[0,.12],[.55,.1],[.8,.35],[.88,1],[.94,.4],[1,0]])g.addColorStop(o,`rgba(255,255,255,${a})`);x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 const addM=o=>new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,fog:false,side:THREE.DoubleSide,...o});
 const lights=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);for(let i=0;i<n;i++)o.setMatrixAt(i,HIDE);labRoot.add(o);o.used=0;return o};
-const NLB=40,LB=lights(new THREE.CylinderGeometry(1,.12,1,12,1,true).translate(0,.5,0),soft(addM({opacity:.5})),NLB),LG=lights(new THREE.PlaneGeometry(1,1),addM({map:glowTex}),NLB),LR=lights(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),addM({map:ringTex}),NLB);
+const NLB=72,LB=lights(new THREE.CylinderGeometry(1,.12,1,12,1,true).translate(0,.5,0),soft(addM({opacity:.5})),NLB),LG=lights(new THREE.PlaneGeometry(1,1),addM({map:glowTex}),NLB),LR=lights(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),addM({map:ringTex}),NLB);
 const _lp=new THREE.Vector3(),_ld=new THREE.Vector3(),_lq=new THREE.Quaternion(),_ls=new THREE.Vector3(),_lm=new THREE.Matrix4(),_lc=new THREE.Color(),_li=new THREE.Quaternion();
 const put=(o,x,y,z,q,sx,sy,sz,col,k)=>{if(o.used>=NLB||k<.004)return;const i=o.used++;o.setMatrixAt(i,_lm.compose(_lp.set(x,y,z),q,_ls.set(sx,sy,sz)));o.setColorAt(i,_lc.copy(col).multiplyScalar(k))};
 const beam=(x,y,z,dx,dy,dz,len,w,col,k)=>put(LB,x,y,z,_lq.setFromUnitVectors(_U,_ld.set(dx,dy,dz).normalize()),w,len,w,col,k);
