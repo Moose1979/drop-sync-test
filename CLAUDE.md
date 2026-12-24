@@ -61,7 +61,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **Goals** (`GOAL`, `goalsOf()`): three per song in three tiers, nine a song (288 with 32 songs) (`htb-goals2-<song>`). They unlock looks for the blocks (`STYLE`, `uLook` in the block shader); solids stay solid and rings stay rings.
 - **Small pieces** (`newBlock()`, `noSmall`): about one piece in six is two blocks or a corner of three, and once or twice a song a single star. Never two running, at most nine normal ones between them, none among the first eight or in the lesson, and the same in every room (tying shapes to rooms is one more thing to remember). An empty cell of `b.k` is `null`; use `cellsOf()`. A piece counts for its size in `landed`; counted whole, small pieces cost a relaxed player twice what they cost a fast one. A small piece keeps to the bottom left of its 2×2 when it turns, and steps aside at a wall. Not wanted: a plain single block, long bars, anything over four blocks. Not tied to breakdowns either: friends would get different pieces.
 - **Same blocks for a friend** (`deal()`, `dice()`): each run has a seed; a shared link carries it, so both get the same blocks and rounds. Use `rb`, `rp` or `rm`, never `Math.random()`, for anything that affects the score.
-- **Move sounds** (`voice()`, `snd()`): very quiet noise ticks above the music's bass and mids, always on the next sixteenth. At v31 they are so quiet (about 30 dB under full level) that the user did not know they were there; three louder sets were sent to choose from. They must never hurt the music: no tones, nothing under 1.5 kHz, off with one button, no ticks with wireless delay. If starting them pauses the music, they switch themselves off.
+- **Move sounds** (`voice()`, `snd()`): off since v31 unless switched on in the settings panel. Very quiet noise ticks above the music's bass and mids, on the next sixteenth; no ticks with wireless delay; if starting them pauses the music, they switch themselves off. The user heard louder sets as mocks (shaker, percussion, air, a mix) and disliked the landing and clear sounds. Don't add more.
 - **Twists** (`planTwists()`): slots of up to 16 bars, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song. Never tied to one song: a weighted draw, where the music sets the weights and chance does the rest. A song never opens with the same twist twice in a row, and no kind returns within two slots.
   - `double`: the light crosses in 4 beats for 8 bars and squares pay double; likelier in loud slots. `sweepAt()` holds where the light is.
   - `defuse`: a bomb counts down 24 beats; clear it any way for 100 × the multiplier. If it goes off it mixes the blocks around it and costs 3 of the streak.
@@ -111,13 +111,14 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 
 ## Tried and rejected: don't bring back
 
-- Tap sounds that sit on top of the music (loud, tonal or off the beat). The user is open to sounds as long as they don't hurt the music; see Move sounds.
+- Tap sounds that sit on top of the music (loud, tonal or off the beat). See Move sounds.
 - Plane or any craft, steering and collecting orbs in breakdowns.
 - Kick on the left thumb and hi-hat on the right.
 - One tap position only (repetitive for one thumb).
 - Holding through a whole long breakdown (over 2 minutes on The Rapture), so the hold is capped at 8 bars.
 - Side view, city driving, vinyl or dancer avatars, puzzle concepts, chrome tunnel and sea worlds, festival main stage.
 - Mini drops (v25 to v27): a drop to set off at random points in a steady groove. Nothing in the music to time it with. With them went ON BEAT (points for a flick on the kick) and the song timing that learned from swipes: a drop can now be swiped at any time, so swipes say nothing about the beat.
+- Clears as DJ effects on the track (EQ filter, fader chop, beat roll): the user liked the idea, but it can't be done with SoundCloud. Its player gives no access to the sound, iPhones ignore volume set by a page, and the developer terms forbid changing tracks or using them in a game without licences. Playing the user's own files would allow it; the user chose to **stay with SoundCloud**. A clear may look like a DJ move, but the music is not touched.
 - Play the room (lab): boring, nothing to aim for. A DJ or mixing game. Sudoku or anything as slow: too little to do in a 3 to 8 minute song.
 
 ## Open items

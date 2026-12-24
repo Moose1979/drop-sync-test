@@ -181,8 +181,8 @@ function lock(hard){const b=cur2;let over2=false;b.k.forEach((o,i)=>{if(!o)retur
   if(b.up)settle();if(coach)coachLand(b);landed+=cellsOf(b).length/4; /* a small piece counts for its size, so it never makes the climb harder */snd('land',hard?1:.3);pulse[2]=Math.max(pulse[2],hard?1:.6);slam=Math.max(slam,hard?1:.4);const [x,y]=cellXY(b.c+.5,b.r+1.5);rings2.push({x,y,life:1});hits.push({t:gt(),c:cellsOf(b)[0].c,k:hard?1:.45});
   if(calm(gt())){let g=0;while((top()<5||over2)&&g++<3){if(patch.ks.length>=8&&bd)liftPatch();else sink();over2=false}}else if(over2||top()<1){overflow();next();fallAcc-=1;return}next()}
 // ---- move sounds: a soft shaker on top of the track. Only filtered noise above 3 kHz: no notes, so it can't clash with a key, and nothing near the kick or the bass.
-// It falls on the song's own sixteenths, so nobody has to time anything. The music is never turned down or touched. Off in the settings panel
-let SND=store2.get('htb-sound',true),ac=null,acAt=0,acOut=null,noise=null,sndAt={};
+// It falls on the song's own sixteenths, so nobody has to time anything. The music is never turned down or touched. Off unless switched on in the settings panel
+let SND=store2.get('htb-sound',false),ac=null,acAt=0,acOut=null,noise=null,sndAt={};
 const VOICE={tick:[7000,.016,.022],land:[5200,.034,.035],clear:[3600,.07,.026]};
 function voice(ctx,out,buf,when,kind,k){const [hz,len,g]=VOICE[kind],s=ctx.createBufferSource(),h=ctx.createBiquadFilter(),h2=ctx.createBiquadFilter(),v=ctx.createGain(),d=len*(1+(kind==='clear'?1.6*k:0)),top=g*(.6+.6*k);s.buffer=buf;for(const f of[h,h2]){f.type='highpass';f.frequency.value=hz*(1-.12*k)}v.gain.setValueAtTime(0,when);v.gain.linearRampToValueAtTime(top,when+.002);v.gain.exponentialRampToValueAtTime(.0002,when+d);s.connect(h);h.connect(h2);h2.connect(v);v.connect(out);s.start(when,Math.random()*.3,d+.02)}
 const noiseOf=ctx=>{const b=ctx.createBuffer(1,ctx.sampleRate*.7|0,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;return b};
