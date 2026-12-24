@@ -90,7 +90,7 @@ const qs=new URLSearchParams(location.search);
 let SONG=SONGS.find(s=>s.id===qs.get('s'));
 let DIFF=qs.get('d')||(()=>{try{return localStorage.getItem('htb-diff')}catch(e){return null}})()||'club';if(!['chill','club','peak'].includes(DIFF))DIFF='club';
 const DF={chill:{w:[0.085,0.15,0.23],pen:0.04,lv:0,name:'Chill'},club:{w:[0.07,0.13,0.19],pen:0.06,lv:0,name:'Club'},peak:{w:[0.055,0.105,0.16],pen:0.08,lv:2,name:'Peak Time'}}[DIFF];
-const SETMODE=qs.get('set')!=='0',SHUF=qs.get('shuf')==='1';
+const SETMODE=qs.get('set')==='1',SHUF=qs.get('shuf')==='1';
 // songs the player has put away, kept on the phone
 const hiddenIds=()=>{try{return JSON.parse(localStorage.getItem('htb-hidden')||'[]')}catch(e){return []}},shown=()=>{const h=hiddenIds(),o=SONGS.filter(s=>!h.includes(s.id));return o.length?o:SONGS};
 const shufQ=()=>{const v=shown(),r=v[Math.floor(Math.random()*v.length)];return '?s='+r.id+'&set=1&shuf=1'};
@@ -103,7 +103,7 @@ function openPicker(){pickResume=playing&&!over;if(pickResume)hush();showPicker(
 $('pickclose').onclick=()=>{$('pick').style.display='none';if(pickResume)resume();pickResume=false};
 $('pickbtn').onclick=openPicker;
 if(!SONG)SONG=SONGS.find(s=>s.id==='control');
-const playerUrl=s=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(s.url)+'&visual=false&show_comments=false&hide_related=true&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false&show_user=true';
+const playerUrl=s=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(s.url)+'&visual=false&show_comments=false&hide_related=true&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false&show_user=true&single_active=false';
 $('sc').src=playerUrl(SONG);
 
 // ================= track analysis (rebuilt for each song, so a set can flow from one track to the next) =================
@@ -223,7 +223,8 @@ const ORDER=(()=>{const v=shown(),all=SONGS.filter(s=>s===SONG||v.includes(s)),a
 // ---- one song into the next, without a stop
 // `coming` = the next song, loading or about to start. The old song's clock, and with it the whole game, runs on until the new sound really moves.
 let coming=null,oneDeck=false;
-const OPT={visual:false,show_artwork:false,hide_related:true,show_comments:false,show_user:true};
+// single_active: without it SoundCloud pauses the old song the moment the new one is asked for, half a second before it sounds
+const OPT={single_active:false,visual:false,show_artwork:false,hide_related:true,show_comments:false,show_user:true};
 // the list never ends: when every song has had its turn it goes round again
 function upNext(){while(ORDER[setIdx+1]&&hiddenIds().includes(ORDER[setIdx+1].id)&&shown().length<SONGS.length)ORDER.splice(setIdx+1,1);
   if(!ORDER[setIdx+1]){let v=[...shown()];if(SHUF){for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]]}}else{const k=SONGS.indexOf(ORDER[setIdx]);v=v.filter(s=>SONGS.indexOf(s)>k).concat(v.filter(s=>SONGS.indexOf(s)<=k))}if(v.length>1&&v[0]===ORDER[setIdx])v.push(v.shift());ORDER.push(...v)}

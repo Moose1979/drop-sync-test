@@ -32,7 +32,8 @@ const ORDER=(()=>{const v=shown(),all=SONGS.filter(s=>s===SONG||v.includes(s)),a
 // ---- one song into the next, without a stop
 // `coming` = the next song, loading or about to start. The old song's clock, and with it the whole game, runs on until the new sound really moves.
 let coming=null,oneDeck=false;
-const OPT={visual:false,show_artwork:false,hide_related:true,show_comments:false,show_user:true};
+// single_active: without it SoundCloud pauses the old song the moment the new one is asked for, half a second before it sounds
+const OPT={single_active:false,visual:false,show_artwork:false,hide_related:true,show_comments:false,show_user:true};
 // the list never ends: when every song has had its turn it goes round again
 function upNext(){while(ORDER[setIdx+1]&&hiddenIds().includes(ORDER[setIdx+1].id)&&shown().length<SONGS.length)ORDER.splice(setIdx+1,1);
   if(!ORDER[setIdx+1]){let v=[...shown()];if(SHUF){for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]]}}else{const k=SONGS.indexOf(ORDER[setIdx]);v=v.filter(s=>SONGS.indexOf(s)>k).concat(v.filter(s=>SONGS.indexOf(s)<=k))}if(v.length>1&&v[0]===ORDER[setIdx])v.push(v.shift());ORDER.push(...v)}

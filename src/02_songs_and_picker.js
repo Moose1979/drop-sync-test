@@ -4,7 +4,7 @@ const qs=new URLSearchParams(location.search);
 let SONG=SONGS.find(s=>s.id===qs.get('s'));
 let DIFF=qs.get('d')||(()=>{try{return localStorage.getItem('htb-diff')}catch(e){return null}})()||'club';if(!['chill','club','peak'].includes(DIFF))DIFF='club';
 const DF={chill:{w:[0.085,0.15,0.23],pen:0.04,lv:0,name:'Chill'},club:{w:[0.07,0.13,0.19],pen:0.06,lv:0,name:'Club'},peak:{w:[0.055,0.105,0.16],pen:0.08,lv:2,name:'Peak Time'}}[DIFF];
-const SETMODE=qs.get('set')!=='0',SHUF=qs.get('shuf')==='1';
+const SETMODE=qs.get('set')==='1',SHUF=qs.get('shuf')==='1';
 // songs the player has put away, kept on the phone
 const hiddenIds=()=>{try{return JSON.parse(localStorage.getItem('htb-hidden')||'[]')}catch(e){return []}},shown=()=>{const h=hiddenIds(),o=SONGS.filter(s=>!h.includes(s.id));return o.length?o:SONGS};
 const shufQ=()=>{const v=shown(),r=v[Math.floor(Math.random()*v.length)];return '?s='+r.id+'&set=1&shuf=1'};
@@ -17,6 +17,6 @@ function openPicker(){pickResume=playing&&!over;if(pickResume)hush();showPicker(
 $('pickclose').onclick=()=>{$('pick').style.display='none';if(pickResume)resume();pickResume=false};
 $('pickbtn').onclick=openPicker;
 if(!SONG){SONG=SONGS[0];showPicker()}
-const playerUrl=s=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(s.url)+'&visual=false&show_comments=false&hide_related=true&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false&show_user=true';
+const playerUrl=s=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(s.url)+'&visual=false&show_comments=false&hide_related=true&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false&show_user=true&single_active=false';
 $('sc').src=playerUrl(SONG);
 
