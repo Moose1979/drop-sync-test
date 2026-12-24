@@ -1400,7 +1400,7 @@ function lock(hard){const b=cur2;let over2=false;b.k.forEach((o,i)=>{const x=b.c
 // ---- move sounds: a soft shaker on top of the track. Only filtered noise above 3 kHz: no notes, so it can't clash with a key, and nothing near the kick or the bass.
 // It falls on the song's own sixteenths, so nobody has to time anything. The music is never turned down or touched. Off in the settings panel
 let SND=store2.get('htb-sound',true),ac=null,acAt=0,acOut=null,noise=null,sndAt={};
-const VOICE={tick:[7000,.016,.022],land:[5200,.034,.04],clear:[3600,.07,.034]};
+const VOICE={tick:[7000,.016,.022],land:[5200,.034,.035],clear:[3600,.07,.026]};
 function voice(ctx,out,buf,when,kind,k){const [hz,len,g]=VOICE[kind],s=ctx.createBufferSource(),h=ctx.createBiquadFilter(),h2=ctx.createBiquadFilter(),v=ctx.createGain(),d=len*(1+(kind==='clear'?1.6*k:0)),top=g*(.6+.6*k);s.buffer=buf;for(const f of[h,h2]){f.type='highpass';f.frequency.value=hz*(1-.12*k)}v.gain.setValueAtTime(0,when);v.gain.linearRampToValueAtTime(top,when+.002);v.gain.exponentialRampToValueAtTime(.0002,when+d);s.connect(h);h.connect(h2);h2.connect(v);v.connect(out);s.start(when,Math.random()*.3,d+.02)}
 const noiseOf=ctx=>{const b=ctx.createBuffer(1,ctx.sampleRate*.7|0,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;return b};
 // how long to wait so that it is heard on a sixteenth. With slow headphones the sound is as late as the music is, and that is allowed for
