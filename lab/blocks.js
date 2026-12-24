@@ -7,7 +7,7 @@ const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:
 // calm lights: the same show without the flashing. On by default if the phone asks for reduced motion
 let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
 // stars: points for every second of the song, against what a steady player makes on that song (par), so every song asks the same of you
-const starAt=s=>[.35,.85,1.5].map(k=>k*(s.par||70)),starsFor=(sc,s)=>starAt(s).filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('htb-best3-'+s.id,0)||0;
+const starAt=s=>[.35,.85,1.5].map(k=>k*(s.par||110)),starsFor=(sc,s)=>starAt(s).filter(k=>sc>=k*s.dur).length,starRow=n=>'★'.repeat(n)+'☆'.repeat(3-n),bestOf=s=>+store2.get('htb-best3-'+s.id,0)||0;
 // a friend's score to beat, from a shared link
 const RIVAL={id:qs.get('s'),n:Math.min(1e6,Math.max(0,Math.floor(+qs.get('beat'))||0)),won:false,seed:Math.max(0,Math.floor(+qs.get('seed'))||0)};
 // every run has a seed: blocks, twists and surprises come from it, so a friend's challenge deals the same game
