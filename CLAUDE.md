@@ -57,6 +57,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **Every room pays for something of its own** (`rule()`): big patches, outer columns, bombs, more stars, both colours in one pass. Never announced (the user found rules per part of a song too much to remember); it rests during twists and quiet parts. Songs without a drop for a long time change room after 64 bars (`roomTurns()` in `06_scene.js`).
 - **Encore** (`encore()`): what is cleared in the last 8 bars gathers over the stage and pays once more as the song ends.
 - **Goals** (`GOAL`, `goalsOf()`): three per song in three tiers, 225 in all (`htb-goals2-<song>`). They unlock looks for the blocks (`STYLE`, `uLook` in the block shader); solids stay solid and rings stay rings.
+- **Small pieces** (`newBlock()`, `noSmall`): about one piece in six is two blocks or a corner of three, and once or twice a song a single star. Never two running, at most nine normal ones between them, none among the first eight or in the lesson, and the same in every room (tying shapes to rooms is one more thing to remember). An empty cell of `b.k` is `null`; use `cellsOf()`. A piece counts for its size in `landed`; counted whole, small pieces cost a relaxed player twice what they cost a fast one. A small piece keeps to the bottom left of its 2×2 when it turns, and steps aside at a wall. Not wanted: a plain single block, long bars, anything over four blocks. Not tied to breakdowns either: friends would get different pieces.
 - **Same blocks for a friend** (`deal()`, `dice()`): each run has a seed; a shared link carries it, so both get the same blocks and rounds. Use `rb`, `rp` or `rm`, never `Math.random()`, for anything that affects the score.
 - **Move sounds** (`voice()`, `snd()`): very quiet noise ticks above the music's bass and mids, always on the next sixteenth. They must never hurt the music: no tones, nothing under 1.5 kHz, off with one button, no ticks with wireless delay. If starting them pauses the music, they switch themselves off.
 - **Twists** (`planTwists()`): slots of up to 16 bars, from 4 bars after a drop and then every 24 bars, never in a quiet part or the last 8 bars of a song. Never tied to one song: a weighted draw, where the music sets the weights and chance does the rest. A song never opens with the same twist twice in a row, and no kind returns within two slots.
@@ -123,6 +124,6 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - "Bullseye (PAX 'Vaults' Remix)" was not found on SoundCloud.
 - Club rooms are straight while the track curves.
 - Not wanted now: song filters in the list, short challenges every 8 bars (too much to read).
-- Next, agreed with the user: a page to check the songs by ear (after the game itself is settled), and new block shapes, planned for v29.
+- Next, agreed with the user: a page to check the songs by ear, after the game itself is settled.
 - Not wanted: a different way to play for each part of a song (too much to remember), a song of the day.
 - Ideas not started: Space Miami room (on hold; it needs a visible ceiling, not sky).
