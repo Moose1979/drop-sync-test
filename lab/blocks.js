@@ -135,17 +135,17 @@ function burst2(k,n=5){const [x,y]=cellXY(k%N,(k/N)|0),c=grid[k].c;for(let i=0;i
 function wipe(keys){const a=[...keys];a.forEach(k=>{if(grid[k]){if(grid[k].bomb)defused(k);if(dying.length<110)dying.push({k,c:grid[k].c,life:1});burst2(k,a.length>30?3:8);grid[k]=null}});if(bits.length>260)bits.splice(0,bits.length-260)}
 // ---- chain reactions: blocks that fall into new squares after a clear are marked with the pass they belong to. At the end of the pass a second glow runs back
 // and clears just those, for ×2; what falls into place after that goes at ×3, then ×4. It counts with the pass for the climb. Nothing to time: it is all in how the stack was built
-const quadAt=([c,r])=>[grid[r*N+c],grid[r*N+c+1],grid[(r+1)*N+c],grid[(r+1)*N+c+1]],CHAIN=[3,5,8];
+const quadAt=([c,r])=>[grid[r*N+c],grid[r*N+c+1],grid[(r+1)*N+c],grid[(r+1)*N+c+1]],CHAIN=[3,4,5];
 function fallMark(go,g){const was=sq.map(quadAt);fallId++;go();settle();for(const s of sq){const Q=quadAt(s);if(Q.some(o=>o.fell===fallId)&&!was.some(B=>B[0]===Q[0]&&B[1]===Q[1]&&B[2]===Q[2]&&B[3]===Q[3]))Q.forEach(o=>{o.ch=g})}}
 // a clear is worth a little more to a relaxed player, who has fewer blocks to make it with
-const ease=()=>Math.min(1.6,Math.max(.9,Math.pow(3/Math.max(.5,myPace),.6)));
+const ease=()=>Math.min(1.9,Math.max(.85,Math.pow(3/Math.max(.5,myPace),.7)));
 // what would fall into a new square if everything marked now were cleared: worked out only when the board changes, and outlined before it happens
 let ahead=[];const lookAhead=()=>{ahead=[];if(!sq.length)return;const G=grid.map((o,k)=>o&&!mark.has(k)?{c:o.c,k}:null);let fell=false;for(let c=0;c<N;c++){let w=M-1;for(let r=M-1;r>=0;r--){const v=G[r*N+c];if(!v)continue;if(w!==r){G[r*N+c]=null;G[w*N+c]=v;v.f=true;fell=true}w--}}if(!fell)return;
   const l=new Set();for(let r=0;r<M-1;r++)for(let c=0;c<N-1;c++){const Q=[r*N+c,r*N+c+1,(r+1)*N+c,(r+1)*N+c+1].map(i=>G[i]);if(Q.every(v=>v&&v.c===Q[0].c)&&Q.some(v=>v.f))for(const v of Q)l.add(v.k)}ahead=[...l]};
 const chained=g=>sq.filter(s=>quadAt(s).every(o=>o.ch===g&&!o.lit));
 function startGlow(k){const g=k?glowB.g:passN;if(!k)passN++;glowB=k<3&&chained(g).length&&!calm(gt())?{g,k,t:gt()}:null;if(glowB)bestChain=Math.max(bestChain,k+1)}
 function glowStep(t,q){if(!glowB)return;if(q||over||t<glowB.t-1){glowB=null;return}if(t-glowB.t<SPB)return;const {g,k}=glowB,S0=chained(g),n=S0.length;if(!n){glowB=null;return}
-  const ks=new Set();for(const [c,r] of S0)for(const i of[r*N+c,r*N+c+1,(r+1)*N+c,(r+1)*N+c+1])ks.add(i);const pts=Math.round(10*n*(1+Math.min(n,12)/4)*mult()*CHAIN[k]*ease());score+=pts;passSq+=n;if(streak>=5&&climb<4){climb++;multPop=1}hold=Math.min(1,hold+(held?0:1.5*n/HOLD));chainPts+=pts;chains++;if(encOn){enc+=pts;flyUp([...ks])}cleared+=n;climbT=0;
+  const ks=new Set();for(const [c,r] of S0)for(const i of[r*N+c,r*N+c+1,(r+1)*N+c,(r+1)*N+c+1])ks.add(i);const pts=Math.round(10*n*(1+Math.min(n,12)/4)*mult()*CHAIN[k]);score+=pts;passSq+=n;if(!passUp&&streak>=5&&climb<4){climb++;passUp=true;multPop=1}hold=Math.min(1,hold+(held?0:1.5*n/HOLD));chainPts+=pts;chains++;if(encOn){enc+=pts;flyUp([...ks])}cleared+=n;climbT=0;
   fallMark(()=>wipe(ks),g);snd('clear',.4+.3*k);numPop={x:VW/2,y:BY+S*Math.max(1.4,Math.min(M*.42,top()-1.1)),n:pts,txt:'CHAIN',life:1.25};pulse=[1,1,1];laserBoost=Math.max(laserBoost,.5+.25*k);hits.push({t,c:k&1,k:1.2+.4*k});if(k)cannons(t,k);rings2.push({x:VW/2,y:BY+S*M*.6,life:1});keep();startGlow(k+1)}
 // the sweep has passed the end of a lit group: it goes
 function flush(){const ks=[];grid.forEach((o,k)=>{if(o&&o.lit)ks.push(k)});if(!ks.length)return;const n=grid.lit||1;grid.lit=0;sweepN+=n;cleared+=n;let extra=grid.bonus||0;grid.bonus=0;let extraT=extra?(dbl()?'×2':'×3'):'';const rl=rule();if(rl===0&&ks.length>=9){extra+=n/2}if(rl===1&&extra&&!dbl())extraT='×2';for(const k of ks)passC|=1<<grid[k].c;const col=grid[ks[0]].c&1,x=ks.reduce((a,k)=>a+k%N,0)/ks.length;const [px,py]=cellXY(x,ks.reduce((a,k)=>a+((k/N)|0),0)/ks.length);
@@ -204,7 +204,7 @@ const rate=t=>calm(t)?.25:.5+.35*Math.min(1,t/DUR)+(sinceDropF(t)<8*BAR?.2:0);
 LAB.drop=s=>{if((s.kind==='intro'&&!mark.size)||gt()-s.drop>3)return;if(fuse&&fuse.s===s&&fuse.hit===null){fuse.wait=true;return}detonate(s)};
 function detonate(s){const f=fuse&&fuse.s===s?fuse:null,ql=f?f.hit||0:0,pw=bd&&bd.s===s?power():1,g=bd&&bd.s===s?bd.hits/bd.R.length:0;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=mult();
   jets2=[];cannons(gt(),2);hits.push({t:gt(),c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=CALM?.35:1;blastT=gt();blastK=.45+.25*g+.15*ql;throwCubes(blastK);
-  const pts=Math.round(11*n*m*pw*[1,1.25,1.5][ql]);score+=pts;dropPts+=pts;grace=3;cleared+=sq.length;drops.push(n);bestDrop=Math.max(bestDrop,n);if(f){dropAll++;if(ql)dropHits++}
+  const pts=Math.round(11*n*m*pw*[1,1.25,1.5][ql]*ease());score+=pts;dropPts+=pts;grace=3;cleared+=sq.length;drops.push(n);bestDrop=Math.max(bestDrop,n);if(f){dropAll++;if(ql)dropHits++}
   wipe(ql?new Set(grid.map((o,k)=>o?k:-1).filter(k=>k>=0)):mark); // set off by the player, it takes the whole board. Left alone, only the squares
   for(let i=0;i<110;i++)bits.push({x:VW*Math.random(),y:VH*(.55+.4*Math.random()),vx:(Math.random()-.5)*420,vy:-350-Math.random()*650,c:i&1,life:1.6,conf:Math.random()*6});store=0;pulse=[1,1,1];shake=Math.min(1,.3+n/30+.2*ql);if(n)streak++;climb=climbT=coldN=0;topOpen=false;settle();keep(); // the drop pays the climb out in full, and the next part of the song starts its own from ×4
   show((ql===2?'PERFECT DROP'+(m>4?' ×'+m:'')+' · ':ql?'WHOLE BOARD'+(m>4?' ×'+m:'')+' · ':f&&f.hit===0?'TOO LATE · ':'')+(n?(ql?'':n+(n===1?' SQUARE · ':' SQUARES · '))+'+'+pts:ql?'':'THE DROP'),ql===2?'#ffe9a8':'#ffffff',1500);endFuse()}
