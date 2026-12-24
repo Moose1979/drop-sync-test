@@ -1,5 +1,5 @@
 // ================= track analysis (rebuilt for each song, so a set can flow from one track to the next) =================
-let DUR,BPM,T0,W,dt,SPB,BAR,HI,sm16,SECS=[],breaks=[],EVENTS=[],NS,Dist,TURNS=[],ORBS=[],LASTDROP=-999,DOFF=0;
+let DUR,END,BPM,T0,W,dt,SPB,BAR,HI,sm16,SECS=[],breaks=[],EVENTS=[],NS,Dist,TURNS=[],ORBS=[],LASTDROP=-999,DOFF=0;
 const TURNS_ALL=[],notes=[],PHSTAT={},HITZ=9,DSTEP=0.01;
 const eAt=t=>{const i=Math.max(0,Math.min(W.length-1,Math.round(t/dt)));return sm16[i]/HI};
 const inBreak=t=>breaks.find(b=>t>=b.a&&t<b.drop);
@@ -19,6 +19,8 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
   DUR=S.dur;BPM=S.bpm;T0=S.T0;W=S.w;dt=DUR/W.length;SPB=60/BPM;BAR=4*SPB;
   HI=[...W].sort((a,b)=>a-b)[Math.floor(W.length*0.85)];
   sm16=W.map((_,i)=>{let a=0,c=0;for(let j=i-16;j<=i+16;j++)if(j>=0&&j<W.length){a+=W[j];c++}return a/c});
+  // END: where the music itself ends. Files often fade out or stay silent for some seconds after it
+  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;END=Math.min(DUR-.3,(i+1)*dt)}
   SECS=S.secs.map(s=>Object.assign({},s));breaks=SECS.filter(s=>s.kind==='break');
   EVENTS=[];{let alt=0,last=-999;for(let p=2;;p++){const a=T0+p*8*BAR,b=a+8*BAR;if(b>DUR-10)break;
   if(SECS.some(s=>b>s.a-2*BAR&&a<s.drop+8*BAR))continue;if(a-last<32*BAR||EVENTS.length>=3)continue;EVENTS.push({a,b,type:alt++%2?'blackout':'surge'});last=a}}

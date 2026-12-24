@@ -632,7 +632,7 @@
     "kind": "break"
    }
   ],
-  "par": 88,
+  "par": 76,
   "world": 2
  },
  {
@@ -655,7 +655,7 @@
     "kind": "break"
    }
   ],
-  "par": 88,
+  "par": 70,
   "world": 1
  },
  {
@@ -683,7 +683,7 @@
     "kind": "break"
    }
   ],
-  "par": 88,
+  "par": 89,
   "world": 4
  },
  {
@@ -706,7 +706,7 @@
     "kind": "lift"
    }
   ],
-  "par": 88,
+  "par": 107,
   "world": 0
  },
  {
@@ -724,7 +724,7 @@
     "kind": "lift"
    }
   ],
-  "par": 88,
+  "par": 116,
   "world": 3
  },
  {
@@ -747,7 +747,7 @@
     "kind": "lift"
    }
   ],
-  "par": 88,
+  "par": 73,
   "world": 2
  },
  {
@@ -770,7 +770,19 @@
     "kind": "break"
    }
   ],
-  "par": 88,
+  "par": 89,
   "world": 1
+ },
+ {
+  "id": "amador",
+  "title": "House Music (Message Mix)",
+  "artist": "Eddie Amador",
+  "url": "https://soundcloud.com/yoshitoshi/eddie-amador-house-music-4",
+  "dur": 485.582,
+  "bpm": 122.77,
+  "T0": 0.351,
+  "secs": [],
+  "par": 99,
+  "world": 4
  }
 ]
