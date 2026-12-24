@@ -4,12 +4,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v30 is the latest version, so the next is v31** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v32 is the latest version, so the next is v33** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 31                      # src/ + lab/ + data/ -> v31/index.html (also rebuilds lab/)
+python build_lab.py 33                      # src/ + lab/ + data/ -> v33/index.html (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -17,7 +17,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v30/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
+- To look at it by hand: `python -m http.server`, then open `/v32/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
 
 ## Files
 
@@ -125,7 +125,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 ## Open items
 
 - **Does not work offline.** SoundCloud streams, so it needs a connection. Playing on a plane needs a native app that plays local music files; that would also allow haptics, which iPhone browsers don't support.
-- Check on a real iPhone: the change from one song to the next in v31, and whether loading the next song 30 s before the end causes a hiccup.
+- Check on a real iPhone: the change from one song to the next since v31, whether the sweep pauses the music (it then turns itself off), whether it suits the user's songs, and whether loading the next song 30 s before the end causes a hiccup.
 - The Rapture's sync is the least certain. The songs from House Non Stop on were mapped from SoundCloud waveforms (tempo, first bar line, sections placed on bar lines by eye) and have not been checked by ear. In Want To Know the second drop (124.8 s) could be three bars earlier; P.A.P. and The Cure have only short, shallow dips. House Music (Eddie Amador) has no breakdown at all, so no drop: only the rooms change, and `goalsOf()` gives it no goal about drops. Ritmo has the faintest beat; El Internet (136 BPM) is at the limit of what an 1800-point waveform shows.
 - "Bullseye (PAX 'Vaults' Remix)" was not found on SoundCloud.
 - Club rooms are straight while the track curves.
