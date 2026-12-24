@@ -44,6 +44,6 @@ const lightsEnd=()=>{for(const o of[LB,LG,LR]){o.count=o.used;o.visible=o.used>0
   gate.visible=false;for(const m of laneTgt)m.visible=false};
 // ---- start card and end card
 function startCard(title,lines){const d=document.createElement('div');d.id='labstart';d.innerHTML=`<div><h1>${title}</h1>${lines.map(l=>`<p>${l}</p>`).join('')}<button class="go">▶ Play</button></div>`;$('game').appendChild(d);
-  const go=()=>d.remove();d.querySelector('button').onclick=()=>{go();if(!playing)w.play()};w.bind(SC.Widget.Events.PLAY,go)}
+  const go=()=>d.remove();d.querySelector('button').onclick=()=>{go();starting=true;if(!playing)w.play()};w.bind(SC.Widget.Events.PLAY,go)}
 function endCard(title,html){$('endt').textContent=title;$('grade').textContent='';$('grade').style.margin='0';$('ends').innerHTML=html;$('resetset').style.display='none';$('nexttrk').style.display='';$('end').style.display='grid'}
 const callLine=()=>{const l=Call.list;if(!l.length)return '';const b=l.reduce((m,r)=>Math.abs(r.d)<Math.abs(m.d)?r:m);return `<br>Closest call: ${Math.round(Math.abs(b.d)*1000)} ms ${b.d<0?'before':'after'} the drop`};

@@ -10,7 +10,7 @@ let stalled=true,lastRep=-1,lastMove=0,stuckFrom=0,tries=0;
 const pos=()=>playing&&!stalled?basePos+(now()-baseNow)/1000:basePos;
 const stall=()=>{stalled=true;lastRep=-1;stuckFrom=now()};
 function moving(rep){const adv=rep-lastRep,first=lastRep<0;lastRep=rep;if(first){lastMove=now();return !stalled}
-  if(Math.abs(adv)>.004){lastMove=now();if(stalled&&playing&&adv>0){stalled=false;tries=0;basePos=rep;baseNow=now();graceT=Math.max(graceT,gt()+1);$('nextbtn').style.display='none'}}
+  if(Math.abs(adv)>.004){lastMove=now();if(stalled&&playing&&adv>0){stalled=starting=false;tries=0;basePos=rep;baseNow=now();graceT=Math.max(graceT,gt()+1);$('nextbtn').style.display='none'}}
   else if(playing&&!stalled&&now()-lastMove>1100){basePos=rep;stalled=true;stuckFrom=now()}
   return !stalled}
 // after a seek, answers about the old position can still arrive: ignore them
@@ -20,6 +20,7 @@ let graceT=-1;const calibrating=()=>$('panel').classList.contains('on');
 function sync(ms){if(limp){if(limpAt>=0&&ms>limpAt+4){limp=0;basePos=ms/1000;baseNow=now();lastRep=basePos;lastMove=now();stalled=false}limpAt=ms;return}if(now()<staleUntil&&ms>3000)return;const rep=ms/1000;if(playing&&!moving(rep))return;const err=rep-pos();if(!playing||Math.abs(err)>0.25){basePos=rep;baseNow=now()}else basePos+=err*0.15}
 // only the player you hear moves the clock, and not while the next song is about to take over
 const mine=d=>d===deck&&!(coming&&coming.at);
+let starting=false; // the player pressed Play and nothing has sounded yet: the tap may have come before SoundCloud was ready
 let limp=0,limpAt=-1,tookAt=-1e9; // limp = the game runs on without sound since then
 function wire(d){const E=SC.Widget.Events,on=(e,f)=>d.w.bind(e,x=>{if(mine(d))f(x)});
   on(E.PLAY,()=>{userPaused=false;if(!playing){baseNow=now();playing=true;lastRep=-1;if(stalled)stuckFrom=now();graceT=Math.max(graceT,gt()+1)}d.w.getPosition(ms=>{if(mine(d))sync(ms)});$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,9000)});
@@ -54,7 +55,7 @@ function goNext(){if(!SETMODE||over||(coming&&coming.at))return;prep();const c=c
 function ownDeck(c){const d=deck,y={d,ready:false,last:-1};if(c.own)c.ways.splice(c.ways.indexOf(c.own),1);c.own=y;c.ways.push(y);d.w.load(c.s.url,{...OPT,auto_play:true,callback:()=>{y.ready=true;if(coming===c){if(!c.at)d.w.pause()}else if(d!==deck)d.w.pause()}})}
 function nudge(){touchAt=now();if(over)return;const c=coming;
   if(c&&c.at){c.taps++;for(const y of c.ways)if(y.ready){y.d.w.play();break}if(c.late){c.late=false;c.since=now();if(!playing){baseNow=now();playing=true}}}
-  else if(limp)w.play();
+  else if(limp||(starting&&ready&&!playing))w.play();
   else if(c===null||!c.held){if(SETMODE&&playing&&!stalled&&!userPaused&&pos()>END-.9)goNext()}} // a touch just before the end: the best moment to ask
 document.addEventListener('touchend',nudge,true);document.addEventListener('mouseup',nudge,true);document.addEventListener('keydown',nudge,true);
 setInterval(()=>{if(!SETMODE||over)return;const c=coming;
@@ -69,13 +70,13 @@ function takeOver(y,rep){const c=coming,old=deck,camNow=D(gt())+lead;setSnap=sna
   playing=true;stalled=false;tries=0;limp=0;tookAt=now();lead=-30;graceT=-1;lastRep=rep;lastMove=now();basePos=rep;baseNow=now();staleUntil=0;loadSong(c.s,camNow+30);$('nextbtn').style.display='none';$('play').textContent='❚❚';$('cuet').textContent=c.s.title+' · '+c.s.artist}
 const resume=()=>{userPaused=false;if(coming&&coming.held)goNext();else w.play()};
 // pause, also in the moment between two songs
-function hush(){userPaused=true;if(limp){limp=0;basePos=pos();playing=false}if(!coming||!coming.at){w.pause();return}basePos=pos();playing=false;w.pause();for(const y of coming.ways)y.d.w.pause();coming.at=0;coming.held=true;$('nextbtn').style.display='none';$('play').textContent='▶ Play'}
+function hush(){userPaused=true;starting=false;if(limp){limp=0;basePos=pos();playing=false}if(!coming||!coming.at){w.pause();return}basePos=pos();playing=false;w.pause();for(const y of coming.ways)y.d.w.pause();coming.at=0;coming.held=true;$('nextbtn').style.display='none';$('play').textContent='▶ Play'}
 const loadUrl=s=>w.load(s.url,{...OPT,auto_play:true});
 // no sound for a while: offer a button. First tap restarts the player, the second loads the song again, the third moves on
 setInterval(()=>{if(over||!stalled||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
   $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
 $('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const c=coming;if(c&&c.at){if($('nextgo').textContent[0]==='S'){for(const y of c.ways)y.d.w.pause();setIdx++;coming=null;goNext()}else nudge();return}const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else goNext()};
-wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{ready=true});
+wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{ready=true;if(starting)w.play()});
 {const ask=()=>{const d=deck;d.w.getPosition(ms=>{if(mine(d))sync(ms)})};setInterval(()=>{if(ready&&playing&&!stalled)ask()},500);setInterval(()=>{if(ready&&playing&&stalled)ask()},120)}
 let lat=0,off=0;try{lat=+(localStorage.getItem('rider-lat')||0);off=+(localStorage.getItem('htb9-off-'+SONG.id)||0)}catch(e){}
 const setLat=(v,save=true)=>{v=Math.max(0,Math.min(500,v));lat=v;$('lat').value=v;$('latv').textContent=v+' ms';if(save)try{localStorage.setItem('rider-lat',v)}catch(e){}};setLat(lat,false);
