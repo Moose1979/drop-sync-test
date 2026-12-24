@@ -42,6 +42,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 | `data/songs.json`, `data/waves/` | Tempo, bar line, sections, starting world; 1800-point waveforms |
 | `sandbox/worlds.html` | Still mock-ups of rooms, including the parked Space Miami one. Run `npm install`, serve the repo, open `/sandbox/worlds.html?w=space` |
 | `lab/`, `build_lab.py` | Prototypes of other ways to play (falling blocks, light puzzle, play the room), built from `src/` with the notes removed. See `lab/README.md` |
+| `check/index.html` | Song check: the user listens to a few seconds of each song and says if the beat and the drops are early, late or spot on. Reads `data/` directly, stands apart from the game. The user pastes the answers in the chat: `beat@450.8 +50ms` = the beat should come 50 ms later at that point in the song (two beat answers, late and early in the song, tell a wrong `T0` from a wrong `bpm`); `drop1@320.8 -1bar` = that drop is one bar earlier. The headphone delay is taken off already |
 | `tools/` | Add a song: follow the steps at the top of `tools/add_song.py` |
 
 ## Falling blocks: how it works
@@ -130,6 +131,6 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - "Bullseye (PAX 'Vaults' Remix)" was not found on SoundCloud.
 - Club rooms are straight while the track curves.
 - Not wanted now: song filters in the list, short challenges every 8 bars (too much to read).
-- Next, agreed with the user: a page to check the songs by ear, after the game itself is settled.
+- The song check page (`check/`) is built; put the user's answers into `data/songs.json` when they come, then run `par` again for the songs that changed.
 - Not wanted: a different way to play for each part of a song (too much to remember), a song of the day.
 - Ideas not started: Space Miami room (on hold; it needs a visible ceiling, not sky).

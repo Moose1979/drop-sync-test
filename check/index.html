@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Song check</title>
+<!-- Checks by ear that the beat and the drops in data/songs.json are where the music has them. Answers stay on the phone (htb-check) until copied. -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;background:#120c08;color:#f4e6d2;font-family:Inter,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 24px max(12px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.top{display:flex;justify-content:space-between;font-size:14px;color:#b9a48c}.bar{height:4px;border-radius:2px;background:#33261b;margin-top:10px}.bar i{display:block;height:4px;border-radius:2px;background:#ff9a3c;width:0}
+h1{font-size:25px;line-height:1.15;margin:18px 0 0}.by{color:#b9a48c;margin-top:3px}
+#dot{margin:18px auto;width:150px;height:150px;border-radius:50%;background:#2b1f15;display:grid;place-items:center;font-weight:900;font-size:26px;position:relative;flex:none}
+#glow{position:absolute;inset:0;border-radius:50%;background:radial-gradient(#fff3dc 0 30%,#ff9a3c 70%);box-shadow:0 0 60px #ff9a3c;opacity:0}#word{position:relative}
+#q{font-size:19px;font-weight:700;text-align:center;line-height:1.3;min-height:50px}#moved{text-align:center;font-size:14px;color:#ffbe7a;min-height:20px;margin:4px 0 8px}
+svg{display:block;width:100%;height:84px}.gap{flex:1;min-height:10px}
+.btns{display:flex;gap:10px}.btns button{flex:1;border-radius:16px;padding:14px 4px;background:#241a12;border:1px solid #4a382a;font-weight:800;font-size:17px}.btns small{display:block;font-weight:400;font-size:12px;color:#c9b49b;margin-top:3px}
+.btns .ok,.go{background:#ff9a3c!important;color:#1a0d02;border-color:#ff9a3c!important}.btns button:active{transform:scale(.97)}
+.low{display:flex;justify-content:space-between;margin:10px 0}.low button{padding:10px 0;font-size:15px;color:#d8c4aa}
+.go{border-radius:16px;padding:18px;font-weight:800;font-size:19px;width:100%;margin-top:14px}.alt{width:100%;padding:16px;border-radius:16px;border:1px solid #4a382a;margin-top:12px;font-weight:700}
+p{line-height:1.5;color:#d8c4aa;margin:12px 0}iframe{border:0;width:100%;height:80px;border-radius:8px;flex:none}textarea{width:100%;height:150px;background:#1c140e;color:#eadfce;border:1px solid #4a382a;border-radius:12px;padding:10px;font:13px ui-monospace,monospace;margin-top:12px;user-select:text;-webkit-user-select:text}
+[hidden]{display:none!important}
+</style></head><body>
+<section id="home"><h1>Song check</h1><p>Listen to a few seconds of each song and say if the game has it right. There are two questions:</p><p><b>The beat:</b> does the circle flash on the kick drum?<br><b>The drop:</b> does the music drop when it says DROP?</p><p>If it's off, tap <b>Early</b> or <b>Late</b> until it's right, then <b>Spot on</b>. Use the headphones you play with. Stop whenever you like: your answers are kept.</p><p id="delay"></p><p id="done"></p><button class="go" id="start">▶ Start</button><button class="alt" id="copy" hidden>Copy my answers</button><textarea id="out" readonly hidden></textarea></section>
+<section id="play" hidden style="display:flex;flex-direction:column;flex:1"><div class="top"><span id="n"></span><span id="step"></span></div><div class="bar"><i id="prog"></i></div><h1 id="title"></h1><div class="by" id="by"></div>
+<button id="dot" aria-label="Play this part"><span id="glow"></span><span id="word"></span></button><div id="q"></div><div id="moved"></div><svg id="wave" viewBox="0 0 340 84" preserveAspectRatio="none"></svg><div class="gap"></div>
+<div class="btns"><button id="early">Early<small id="es"></small></button><button id="ok" class="ok">Spot on</button><button id="late">Late<small id="ls"></small></button></div>
+<div class="low"><button id="again">↺ Play it again</button><button id="skip">Not sure, skip</button><button id="stop">Stop here</button></div></section>
+<iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe>
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script>
+const $=i=>document.getElementById(i),now=()=>performance.now()/1000,get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const LAT=(+get('rider-lat',0)||0)/1000,FIRST=['rapture','know','pap','cure','internet','ritmo']; // the least certain songs come first, then the newest
+const STEP=.025; // one tap on Early or Late moves the beat by this much; a drop moves by a bar
+let ans=get('htb-check',{}),list=[],song=null,steps=[],k=0,shift=0,w=null,ready=false,loaded=null,want=false;
+let base=0,baseAt=0,run=false,lastRep=-1,lastMove=0,seekTo=null,askAt=0;
+const pos=()=>run?base+now()-baseAt:base,heard=()=>pos()-LAT;
+// ---- the player
+function report(ms){const r=ms/1000;if(seekTo!==null){if(Math.abs(r-seekTo)>2.5)return;if(!run&&r<=lastRep+.004){lastRep=r;return}if(lastRep<0){lastRep=r;return}seekTo=null}
+  if(!want)return;if(r>lastRep+.004){lastMove=now();const e=r-pos();if(!run||Math.abs(e)>.25){base=r;baseAt=now();run=true}else base+=e*.15}else if(run&&now()-lastMove>1.1){base=r;run=false}lastRep=r}
+function cue(t){want=true;run=false;seekTo=Math.max(0,t);base=seekTo;lastRep=-1;askAt=now();
+  if(!ready)return;if(loaded!==song.id){loaded=song.id;ready=false;w.load(song.url,{auto_play:true,show_artwork:false,visual:false,hide_related:true,show_comments:false,callback:()=>{ready=true;if(want)push()}});w.play();return}push()}
+function push(){w.play();if(seekTo!==null)w.seekTo(seekTo*1000)}
+function quiet(){want=run=false;if(w)w.pause()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet()});
+// a phone only lets sound start from a touch: any touch asks again while nothing sounds
+for(const e of['touchend','click'])document.addEventListener(e,()=>{if(want&&!run&&ready&&now()-askAt>.4){askAt=now();push()}},true);
+// ---- what to check
+function plan(s){const spb=60/s.bpm,bar=4*spb,free=t=>t>s.T0+bar&&t+18<s.dur-12&&!s.secs.some(q=>t<q.drop+.5&&t+18>q.a),spots=[];for(let t=s.T0;t<s.dur;t+=bar)if(free(t))spots.push(t);
+  const late=spots.filter(t=>t>s.dur*.5).pop()??spots[spots.length-1]??s.T0+8*bar,early=spots[0]??late,d=s.secs.filter(q=>q.kind!=='intro');
+  return {early,steps:[{kind:'beat',at:late},...d.map((q,i)=>({kind:'drop',at:q.drop,i:i+1,of:d.length}))]}}
+function open(){song=list.find(s=>!ans[s.id]);if(!song)return home();const p=plan(song);steps=p.steps;song.early=p.early;song.res=[];k=0;$('home').hidden=true;$('play').hidden=false;show()}
+const BAR=()=>240/song.bpm,startOf=q=>q.kind==='beat'?q.at:q.at+shift*BAR()-4*BAR();
+function show(){shift=0;const q=steps[k],n=Object.keys(ans).filter(i=>list.some(s=>s.id===i)).length;$('n').textContent=`Song ${n+1} of ${list.length}`;$('prog').style.width=100*n/list.length+'%';$('step').textContent=q.kind==='beat'?(q.again?'The beat, once more':'The beat'):q.of>1?`Drop ${q.i} of ${q.of}`:'The drop';$('title').textContent=song.title;$('by').textContent=song.artist;
+  $('q').textContent=q.kind==='beat'?'Does the circle flash on the kick drum?':'Does the music drop when it says DROP?';$('es').textContent=q.kind==='beat'?'flash comes first':'it says it too soon';$('ls').textContent=q.kind==='beat'?'kick comes first':'it says it too late';moved();wave();cue(startOf(q))}
+function moved(){const q=steps[k];$('moved').textContent=!shift?'':q.kind==='beat'?`Moved ${Math.abs(Math.round(shift*1000))} ms ${shift>0?'later':'earlier'}`:`Moved ${Math.abs(shift)} bar${Math.abs(shift)>1?'s':''} ${shift>0?'later':'earlier'}`}
+function nudge(d){const q=steps[k];if(q.kind==='beat'){const m=30/song.bpm;shift=Math.max(-m,Math.min(m,+(shift+d*STEP).toFixed(3)))}else{shift=Math.max(-16,Math.min(16,shift+d));wave();cue(startOf(q))}moved()}
+function answer(v){const q=steps[k];song.res.push([q.kind+(q.i||''),+q.at.toFixed(1),v]);
+  if(q.kind==='beat'&&v&&v!=='?'&&!q.again)steps.splice(k+1,0,{kind:'beat',at:song.early,again:true}); // off: listen once more early in the song, which tells a wrong start from a wrong tempo
+  if(++k<steps.length)return show();ans[song.id]=song.res;put('htb-check',ans);open()}
+function wave(){const q=steps[k],W=340,H=84,a=Math.max(0,q.at-28),b=Math.min(song.dur,q.at+20),v=song.wave,mx=Math.max(...v),i0=Math.floor(a/song.dur*v.length),i1=Math.ceil(b/song.dur*v.length),m=q.kind==='drop'?(q.at+shift*BAR()-a)/(b-a)*W:-9;let o='';for(let i=i0;i<i1;i++){const x=(i-i0)/(i1-i0)*W,h=Math.max(2,v[i]/mx*(H-6));o+=`<rect x="${x.toFixed(1)}" y="${((H-h)/2).toFixed(1)}" width="1.1" height="${h.toFixed(1)}" fill="${m>=0&&x<m?'#6d5a48':'#ff9a3c'}"/>`}
+  $('wave').innerHTML=o+(m>=0?`<rect x="${m-1}" y="0" width="2.4" height="${H}" fill="#fff"/>`:'')+'<rect id="head" y="0" width="1.6" height="84" fill="#ffe9a8" opacity=".9" x="-9"/>';song.win=[a,b]}
+function frame(){requestAnimationFrame(frame);if($('play').hidden)return;const q=steps[k],t=heard(),spb=60/song.bpm,D=q.kind==='drop'?q.at+shift*BAR():0,u=(t-song.T0-(q.kind==='beat'?shift:0))/spb,ph=u-Math.floor(u);let g=run?Math.exp(-ph*5):0,txt='';
+  if(!run)txt=now()-askAt>4?'▶ Play':'…';else if(q.kind==='drop'){const left=D-t;if(left<=0&&left>-2*spb){txt='DROP';g=1}else if(left>0){txt=String(Math.ceil(left/BAR()-1e-3));g*=.45}else g*=.45}
+  $('glow').style.opacity=g.toFixed(3);if($('word').textContent!==txt)$('word').textContent=txt;$('word').style.color=g>.5?'#1a0d02':'#f4e6d2';const h=$('head');if(h&&song.win)h.setAttribute('x',run?((t-song.win[0])/(song.win[1]-song.win[0])*340).toFixed(1):-9);
+  if(run&&(q.kind==='beat'?t>q.at+18:t>D+3.5*BAR()))cue(startOf(q))} // round again until answered
+const text=()=>'Song check, headphone delay '+Math.round(LAT*1000)+' ms\n'+Object.entries(ans).map(([i,r])=>i+': '+r.map(([n,a,v])=>`${n}@${a} ${v==='?'?'?':v===0?'ok':n.startsWith('beat')?(v>0?'+':'')+Math.round(v*1000)+'ms':(v>0?'+':'')+v+'bar'}`).join(', ')).join('\n');
+function home(){quiet();$('play').hidden=true;$('home').hidden=false;const n=Object.keys(ans).filter(i=>list.some(s=>s.id===i)).length,all=n>=list.length;$('done').innerHTML=n?`<b>${n} of ${list.length} songs checked.</b> ${all?'All done, thank you! ':''}Copy your answers and paste them to me in our chat.`:'';$('start').hidden=all;$('start').textContent=n?'▶ Go on':'▶ Start';$('copy').hidden=!n;$('out').hidden=true;$('copy').textContent='Copy my answers'}
+$('start').onclick=()=>open();$('stop').onclick=home;$('early').onclick=()=>nudge(1);$('late').onclick=()=>nudge(-1);$('ok').onclick=()=>answer(shift);$('skip').onclick=()=>answer('?');$('again').onclick=$('dot').onclick=()=>cue(startOf(steps[k]));
+$('copy').onclick=async()=>{const o=$('out');o.value=text();o.hidden=false;try{await navigator.clipboard.writeText(o.value);$('copy').textContent='Copied ✓'}catch(e){o.focus();o.select();$('copy').textContent='Select the text below and copy it'}};
+$('delay').textContent=LAT?`Your headphone delay from the game is used: ${Math.round(LAT*1000)} ms.`:'';$('start').disabled=true;$('start').textContent='Loading…';
+(async()=>{try{const all=await(await fetch('../data/songs.json')).json(),hid=get('htb-hidden',[]),rank=s=>{const i=FIRST.indexOf(s.id);return i<0?100-all.indexOf(s):i-50};list=all.filter(s=>!hid.includes(s.id)).sort((a,b)=>rank(a)-rank(b));await Promise.all(list.map(async s=>{s.wave=(await(await fetch(`../data/waves/${s.id}.txt`)).text()).trim().split(',').map(Number)}));
+  const s0=list.find(s=>!ans[s.id])||list[0];loaded=s0.id;$('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(s0.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
+  w.bind(E.READY,()=>{if(!ready){ready=true;if(want)push()}});w.bind(E.PLAY_PROGRESS,e=>report(e.currentPosition));w.bind(E.PAUSE,()=>{if(run){base=pos();run=false;lastRep=-1}});w.bind(E.PLAY,()=>{if(!want)w.pause()});
+  setInterval(()=>{if(want&&ready)w.getPosition(report)},150);$('start').disabled=false;home();frame()}catch(e){$('start').textContent='Could not load the songs. Reload the page.'}})();
+</script></body></html>
