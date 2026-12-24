@@ -19,7 +19,7 @@
     "kind": "break"
    }
   ],
-  "par": 76,
+  "par": 85,
   "world": 1
  },
  {
@@ -42,7 +42,7 @@
     "kind": "break"
    }
   ],
-  "par": 88,
+  "par": 85,
   "world": 0
  },
  {
@@ -70,7 +70,7 @@
     "kind": "lift"
    }
   ],
-  "par": 74,
+  "par": 70,
   "world": 2
  },
  {
@@ -98,7 +98,7 @@
     "kind": "break"
    }
   ],
-  "par": 82,
+  "par": 72,
   "world": 3
  },
  {
@@ -116,7 +116,7 @@
     "kind": "break"
    }
   ],
-  "par": 98,
+  "par": 111,
   "world": 0,
   "note": "Long and deep — beat sync is rougher; it auto-syncs as you play"
  },
@@ -140,7 +140,7 @@
     "kind": "break"
    }
   ],
-  "par": 94,
+  "par": 98,
   "world": 1
  },
  {
@@ -163,7 +163,7 @@
     "kind": "break"
    }
   ],
-  "par": 86,
+  "par": 74,
   "world": 2
  },
  {
@@ -181,7 +181,7 @@
     "kind": "lift"
    }
   ],
-  "par": 80,
+  "par": 77,
   "world": 4
  },
  {
@@ -204,7 +204,7 @@
     "kind": "break"
    }
   ],
-  "par": 90,
+  "par": 88,
   "world": 3
  },
  {
@@ -255,7 +255,7 @@
     "kind": "lift"
    }
   ],
-  "par": 80,
+  "par": 94,
   "world": 2
  },
  {
@@ -283,7 +283,7 @@
     "kind": "break"
    }
   ],
-  "par": 86,
+  "par": 73,
   "world": 1
  },
  {
@@ -306,7 +306,7 @@
     "kind": "lift"
    }
   ],
-  "par": 84,
+  "par": 98,
   "world": 3
  },
  {
@@ -334,7 +334,7 @@
     "kind": "break"
    }
   ],
-  "par": 90,
+  "par": 93,
   "world": 4
  },
  {
@@ -357,7 +357,7 @@
     "kind": "lift"
    }
   ],
-  "par": 82,
+  "par": 87,
   "world": 0
  },
  {
@@ -390,7 +390,7 @@
     "kind": "lift"
    }
   ],
-  "par": 86,
+  "par": 81,
   "world": 1
  },
  {
@@ -413,7 +413,7 @@
     "kind": "break"
    }
   ],
-  "par": 114,
+  "par": 113,
   "world": 3
  },
  {
@@ -464,7 +464,7 @@
     "kind": "break"
    }
   ],
-  "par": 99,
+  "par": 103,
   "world": 3
  },
  {
@@ -497,7 +497,7 @@
     "kind": "lift"
    }
   ],
-  "par": 85,
+  "par": 83,
   "world": 2
  },
  {
@@ -525,7 +525,7 @@
     "kind": "lift"
    }
   ],
-  "par": 83,
+  "par": 91,
   "world": 4
  },
  {
@@ -573,7 +573,7 @@
     "kind": "lift"
    }
   ],
-  "par": 91,
+  "par": 83,
   "world": 1
  },
  {
@@ -601,7 +601,7 @@
     "kind": "lift"
    }
   ],
-  "par": 94,
+  "par": 89,
   "world": 0
  },
  {
@@ -629,7 +629,7 @@
     "kind": "break"
    }
   ],
-  "par": 86,
+  "par": 89,
   "world": 3
  },
  {
@@ -652,7 +652,7 @@
     "kind": "break"
    }
   ],
-  "par": 83,
+  "par": 96,
   "world": 0
  }
 ]
