@@ -529,54 +529,6 @@
   "world": 4
  },
  {
-  "id": "wait",
-  "title": "Wait A Minute",
-  "artist": "Biscits",
-  "url": "https://soundcloud.com/solotoko/biscits-wait-a-minute",
-  "dur": 394.658,
-  "bpm": 126.0,
-  "T0": 0.27,
-  "secs": [
-   {
-    "a": 0.27,
-    "drop": 15.508,
-    "kind": "intro"
-   },
-   {
-    "a": 45.98,
-    "drop": 76.46,
-    "kind": "lift"
-   },
-   {
-    "a": 99.32,
-    "drop": 106.937,
-    "kind": "lift"
-   },
-   {
-    "a": 137.41,
-    "drop": 171.699,
-    "kind": "break"
-   },
-   {
-    "a": 198.37,
-    "drop": 270.746,
-    "kind": "break"
-   },
-   {
-    "a": 293.6,
-    "drop": 299.318,
-    "kind": "break"
-   },
-   {
-    "a": 343.13,
-    "drop": 358.365,
-    "kind": "lift"
-   }
-  ],
-  "par": 85,
-  "world": 1
- },
- {
   "id": "kingston",
   "title": "Kingston Groove (CASSIMM Remix)",
   "artist": "Nico De Andrea, Baron",
@@ -654,5 +606,171 @@
   ],
   "par": 104,
   "world": 0
+ },
+ {
+  "id": "know",
+  "title": "Want To Know",
+  "artist": "Rooléh",
+  "url": "https://soundcloud.com/rooleh/roole-h-want-to-know",
+  "dur": 182.441,
+  "bpm": 128.98,
+  "T0": 0.12,
+  "secs": [
+   {
+    "a": 46.64,
+    "drop": 54.082,
+    "kind": "lift"
+   },
+   {
+    "a": 85.71,
+    "drop": 124.79,
+    "kind": "break"
+   },
+   {
+    "a": 143.4,
+    "drop": 150.841,
+    "kind": "break"
+   }
+  ],
+  "par": 88,
+  "world": 2
+ },
+ {
+  "id": "feel",
+  "title": "Feel",
+  "artist": "Franky Rizardo",
+  "url": "https://soundcloud.com/frankyrizardo/feel",
+  "dur": 158.769,
+  "bpm": 129.98,
+  "T0": 1.841,
+  "secs": [
+   {
+    "a": 36.92,
+    "drop": 49.849,
+    "kind": "lift"
+   },
+   {
+    "a": 81.24,
+    "drop": 123.706,
+    "kind": "break"
+   }
+  ],
+  "par": 88,
+  "world": 1
+ },
+ {
+  "id": "girl",
+  "title": "4Get The Girl (Mellizos Remix)",
+  "artist": "Route 94",
+  "url": "https://soundcloud.com/defectedrecords/route-94-4get-the-girl",
+  "dur": 328.677,
+  "bpm": 129.98,
+  "T0": 0.042,
+  "secs": [
+   {
+    "a": 0.04,
+    "drop": 14.814,
+    "kind": "intro"
+   },
+   {
+    "a": 88.67,
+    "drop": 118.214,
+    "kind": "break"
+   },
+   {
+    "a": 175.45,
+    "drop": 210.536,
+    "kind": "break"
+   }
+  ],
+  "par": 88,
+  "world": 4
+ },
+ {
+  "id": "apologize",
+  "title": "Apologize",
+  "artist": "Alan Nieves",
+  "url": "https://soundcloud.com/alannieves/apologize-radio-edit",
+  "dur": 217.5,
+  "bpm": 127.98,
+  "T0": 1.861,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 29.991,
+    "kind": "intro"
+   },
+   {
+    "a": 105.0,
+    "drop": 135.007,
+    "kind": "lift"
+   }
+  ],
+  "par": 88,
+  "world": 0
+ },
+ {
+  "id": "cure",
+  "title": "The Cure & The Cause (Dennis Ferrer Mix)",
+  "artist": "Fish Go Deep",
+  "url": "https://soundcloud.com/fish-go-deep-official/the-cure-the-cause-dennis",
+  "dur": 378.384,
+  "bpm": 125.98,
+  "T0": 0.034,
+  "secs": [
+   {
+    "a": 259.12,
+    "drop": 274.363,
+    "kind": "lift"
+   }
+  ],
+  "par": 88,
+  "world": 3
+ },
+ {
+  "id": "pap",
+  "title": "P.A.P. (Pendiente Al Paso)",
+  "artist": "The Martinez Brothers, Fuego",
+  "url": "https://soundcloud.com/themartinezbros/the-martinez-brothers-feat-fuego-pap-pendiente-al-paso",
+  "dur": 164.284,
+  "bpm": 125.97,
+  "T0": 0.005,
+  "secs": [
+   {
+    "a": 60.97,
+    "drop": 76.214,
+    "kind": "lift"
+   },
+   {
+    "a": 121.94,
+    "drop": 129.56,
+    "kind": "lift"
+   }
+  ],
+  "par": 88,
+  "world": 2
+ },
+ {
+  "id": "love",
+  "title": "Don't You Want My Love",
+  "artist": "Franky Rizardo",
+  "url": "https://soundcloud.com/frankyrizardo/dont-you-want-my-love",
+  "dur": 258.795,
+  "bpm": 127.97,
+  "T0": 1.835,
+  "secs": [
+   {
+    "a": 14.96,
+    "drop": 59.974,
+    "kind": "break"
+   },
+   {
+    "a": 180.0,
+    "drop": 210.009,
+    "kind": "break"
+   }
+  ],
+  "par": 88,
+  "world": 1
  }
 ]
