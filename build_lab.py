@@ -62,7 +62,7 @@ CSS = """
 #plist>div:first-child{display:none!important}
 #panel.first .extra{display:none}
 #cuet{display:inline-block;background:#050302b8;border-radius:9px;padding:3px 10px}
-#hold{display:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,148px) + 3px);padding:8px 26px;border-radius:24px;background:#ffe08a;color:#1a0d02;font:800 17px/1.1 system-ui;white-space:nowrap;box-shadow:0 0 24px #ffc860aa;animation:hp 1s ease-in-out infinite;touch-action:none}#hold small{display:block;font:600 12px/1.2 system-ui}@keyframes hp{50%{box-shadow:0 0 6px #ffc86066}}
+#hold{display:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);padding:8px 26px;border-radius:24px;background:#ffe08a;color:#1a0d02;font:800 17px/1.1 system-ui;white-space:nowrap;box-shadow:0 0 24px #ffc860aa;animation:hp 1s ease-in-out infinite;touch-action:none}#hold small{display:block;font:600 12px/1.2 system-ui}@keyframes hp{50%{box-shadow:0 0 6px #ffc86066}}
 #coach{display:none;position:absolute;inset:0 0 var(--barh,148px) 0;padding-top:max(300px,46vh);z-index:3;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 10px #000,0 0 3px #000}
 #coach b{display:block;font:800 clamp(28px,8.6vw,44px)/1.1 system-ui}#coach span{display:block;font:600 17px/1.4 system-ui;margin-top:6px;padding:0 24px}
 #coach button{pointer-events:auto;position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 112px);font-size:14px;background:#0a0705cc;border:1px solid #ffffff44}#coach.s5 button{display:none}
