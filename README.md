@@ -4,5 +4,5 @@ A falling-block game for the phone where the music sets the pace, synced to hous
 
 Play the latest version: https://moose1979.github.io/drop-sync-test/v28/
 
-Build with `python build_lab.py 24`. See [CLAUDE.md](CLAUDE.md) for how it works and how to add songs.
+Build with `python build_lab.py N`. See [CLAUDE.md](CLAUDE.md) for how it works and how to add songs.
 Music streams from SoundCloud and belongs to its artists; no audio is stored here.
