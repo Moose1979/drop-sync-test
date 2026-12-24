@@ -4,12 +4,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v28 is the latest version, so the next is v29** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v29 is the latest version, so the next is v30** (v23 was never published). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 29                      # src/ + lab/ + data/ -> v29/index.html (also rebuilds lab/)
+python build_lab.py 30                      # src/ + lab/ + data/ -> v30/index.html (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -17,7 +17,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v28/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
+- To look at it by hand: `python -m http.server`, then open `/v29/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
 
 ## Files
 
@@ -67,7 +67,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
   - `spot` (×3) and `third` (a third colour): likelier in quieter slots.
   - **Blackout** (`darks`): the room goes dark for up to 7 bars before one or two drops.
 - **Stars:** points per second of song against that song's own target (`par` in `data/songs.json`, `starAt()`), set from bot runs of every song, not from people. If a rule changes scores, run them again.
-- **Race your best:** the score is stored every 2 seconds of the best run (`htb-line3-<song>`) and compared live. Scores before v28 used other rules and are kept apart (`htb-best2-`, `htb-best-`).
+- **Race your best:** the score is stored every 2 seconds of the best run (`htb-line3-<song>`) and compared live. Scores before v29 used other rules and are kept apart (`htb-best2-`, `htb-best-`).
 - **Calm lights** (`CALM`): same show without flashing. Any new flashing effect must respect it.
 - **Readable first:** the glass behind the blocks is darker in busy rooms (`BACK`), and takes the room's colour in breakdowns so bright things don't turn grey. In the red room the blocks are red and ice blue (never red and green) while the room stays red and amber (`rcols`). Messages (`show()`) are drawn behind the blocks, keep clear of the falling one, and never cover the top line.
 - **Smoothness:** v22 stuttered on a real iPhone. Everything is drawn once, unseen, at the end of `blocks.js`, because a phone stops to prepare an effect the first time it meets it. Add new effects before that point, or they will freeze the game mid-song. The falling-block build has no multisampling or motion blur, and its own detail steps (`LIGHTER` in `build_lab.py`), kept for three days on the phone. The settings panel shows the speed, hiccups and detail level.
