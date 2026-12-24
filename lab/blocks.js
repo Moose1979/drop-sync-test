@@ -58,7 +58,7 @@ const PARTY=[['WARM-UP',0],['GROOVE',3],['PEAK',7],['HANDS UP',12]],levelOf=n=>P
 // so the phone draws less, not more. Then the room settles at Peak and climbs again. Points and multiplier are untouched
 // the top level has to be earned: it opens at ×7 and closes after four sweeps under ×6
 const levelNow=()=>Math.min(topOpen?cap:2,levelOf(streak)),onStage=t=>t>=csA&&t<csA+8*BAR;
-function goodSweep(t){const m=mult();if(m>=7){topOpen=true;coldN=0}else if(m>=6)coldN=0;else if(topOpen&&++coldN>=4){topOpen=false;coldN=0}if(levelNow()===3){if(!onStage(t)&&++topN>=8&&!fuse){topN=0;csA=t;csN++;show('CENTRE STAGE','#ffe9a8',1500);cannons(t,1)}}else if(cap<3&&streak>=PARTY[3][1]&&++capN>=6)cap=3}
+function goodSweep(t){const m=mult();if(m>=7){topOpen=true;coldN=0}else if(m>=6)coldN=0;else if(topOpen&&++coldN>=4){topOpen=false;coldN=0}if(levelNow()===3){if(!onStage(t)&&++topN>=8&&!fuse&&!quietSoon(t)){topN=0;csA=t;csN++;show('CENTRE STAGE','#ffe9a8',1500);cannons(t,1)}}else if(cap<3&&streak>=PARTY[3][1]&&++capN>=6)cap=3}
 function party(t,dF,q){if(csA>0&&cap===3&&t>=csA+8*BAR){cap=2;capN=0;csA=-99;if(!q)cannons(t,2)}const on=onStage(t)&&!q;csK+=((on?1:0)-csK)*Math.min(1,dF*(on?1.6:3));const l=levelNow();partyK+=(l-partyK)*Math.min(1,dF*1.4);if(l<lastLv)lastLv=l;if(l>lastLv&&!q&&t-blastT>1.8&&playing){lastLv=l;show(PARTY[l][0],'#ffe9a8',1300);cannons(t,1);hits.push({t,c:1,k:1.4});pulse[1]=1;laserBoost=Math.max(laserBoost,.6);if(l===3)shower(70)}}
 const shower=n=>{for(let i=0;i<n;i++)bits.push({x:VW*Math.random(),y:-20-80*Math.random(),vx:(Math.random()-.5)*120,vy:60+Math.random()*120,c:i&1,life:2,conf:Math.random()*6})};
 let dropPts=0,topOpen=false,coldN=0,enc=0,encOn=false,encDone=false,passC=0,ruleW=-1,ruleT=-99,grace=0,csA=-99,csN=0,csK=0,topN=0,cap=3,capN=0,bestHold=0,bestMult=1,bestFree=0,fullBreak=0,goalDone=0,rel=null,dealt=0,climb=0,climbT=0,hold=0,held=null,fresh=false,bd=null,fuse=null,blastT=-99,blastK=0,dropHits=0,dropAll=0,growG=0;
@@ -157,7 +157,7 @@ function lock(hard){const b=cur2;let over2=false;b.k.forEach((o,i)=>{const x=b.c
 // ---- move sounds: a soft shaker on top of the track. Only filtered noise above 3 kHz: no notes, so it can't clash with a key, and nothing near the kick or the bass.
 // It falls on the song's own sixteenths, so nobody has to time anything. The music is never turned down or touched. Off in the settings panel
 let SND=store2.get('htb-sound',true),ac=null,acAt=0,acOut=null,noise=null,sndAt={};
-const VOICE={tick:[7000,.016,.022],land:[5200,.034,.04],clear:[3600,.07,.04]};
+const VOICE={tick:[7000,.016,.022],land:[5200,.034,.04],clear:[3600,.07,.034]};
 function voice(ctx,out,buf,when,kind,k){const [hz,len,g]=VOICE[kind],s=ctx.createBufferSource(),h=ctx.createBiquadFilter(),h2=ctx.createBiquadFilter(),v=ctx.createGain(),d=len*(1+(kind==='clear'?1.6*k:0)),top=g*(.6+.6*k);s.buffer=buf;for(const f of[h,h2]){f.type='highpass';f.frequency.value=hz*(1-.12*k)}v.gain.setValueAtTime(0,when);v.gain.linearRampToValueAtTime(top,when+.002);v.gain.exponentialRampToValueAtTime(.0002,when+d);s.connect(h);h.connect(h2);h2.connect(v);v.connect(out);s.start(when,Math.random()*.3,d+.02)}
 const noiseOf=ctx=>{const b=ctx.createBuffer(1,ctx.sampleRate*.7|0,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;return b};
 // how long to wait so that it is heard on a sixteenth. With slow headphones the sound is as late as the music is, and that is allowed for
