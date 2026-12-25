@@ -5,7 +5,7 @@ let chargeGlow=0,lastPh=-1,lastBeat=-1,lastHat=-1,lastNow=now(),fov=74,craftLat=
 const smooth01=sstep;const C=new THREE.Color(),C2=new THREE.Color();
 function frame(){
   const n0=now();pace(n0-lastNow);const dF=Math.min(0.05,(n0-lastNow)/1000);lastNow=n0;
-  const t=gt();if(lastT!==-1&&Math.abs(t-lastT)>0.5&&!over)clockJump(lastT,t);if(calibrating())graceT=t+2;if(lead){lead*=Math.exp(-dF);if(lead>-.03)lead=0}const camS=D(t)+lead;const br=inBreak(t),ns=nextSec(t);
+  const t=OPEN?OPEN.t():gt();if(lastT!==-1&&Math.abs(t-lastT)>0.5&&!over)clockJump(lastT,t);if(calibrating())graceT=t+2;if(lead){lead*=Math.exp(-dF);if(lead>-.03)lead=0}const camS=D(t)+lead;const br=inBreak(t),ns=nextSec(t);
   const climb=(ns&&t>=ns.a&&ns.drop-t<4*BAR&&ns.kind==='break')?1-(ns.drop-t)/(4*BAR):0;
   const bp=(((t-T0)/SPB)%1+1)%1;const kick=t<T0?0:(br&&!climb?0.15:1)*Math.exp(-bp*7);
   const sinceDrop=sinceDropF(t);const dropZone=sinceDrop<8*BAR;const ev=evAt(t);const wi=worldAt(t);

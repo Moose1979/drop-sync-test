@@ -38,9 +38,9 @@ PATCHES = [
     ("  comp.render();requestAnimationFrame(frame);", "  LAB.tick(t,dF,wi,!!(br&&!climb),kick);\n  comp.render();requestAnimationFrame(frame);"),
 ]
 # falling blocks opens on its own song list
-PICKER = ("if(!SONG){SONG=SONGS[0];showPicker()}", "const NOSONG=!SONG;if(!SONG)SONG=SONGS[0];")
+PICKER = ("if(!SONG){SONG=SONGS[0];showPicker()}", "SONG=SONGS.find(s=>s.id===INTRO.id)||SONGS[0];")
 # songs always run on here, also from a shared link that names one song
-RUN_ON = ("const SETMODE=qs.get('set')==='1'", "const SETMODE=qs.get('set')!=='0'")
+RUN_ON = ("const SETMODE=qs.get('set')==='1',SHUF=qs.get('shuf')==='1'", "const SETMODE=qs.get('set')!=='0',SHUF=qs.get('shuf')==='1'||!INTRO.asked")
 # the room sits behind dark glass and a wall of blocks: a tenth less detail each way, a fifth fewer pixels to draw
 LIGHTER = [("const DPR=Math.min(2,devicePixelRatio||1)*0.8;", "const DPR=Math.min(2,devicePixelRatio||1)*0.72;"),
     # smoothing over time already cleans the edges, and nothing here needs motion blur
@@ -78,13 +78,31 @@ CSS = """
 """
 
 
+# the loading page, and the opening screen that follows it (falling blocks only)
+OPENING = """
+#boot{position:absolute;inset:0;z-index:7;background:#030205;overflow:hidden;transition:opacity .3s}#boot.off{opacity:0;pointer-events:none}
+#boot .w{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d}#boot .b,#boot .f{position:absolute;width:0;height:0;transform-style:preserve-3d}#boot i{position:absolute;border-radius:13%;background-size:100%}
+#boot .f{animation:bf .62s both}@keyframes bf{0%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.4,0,1,.7)}55%{transform:none;animation-timing-function:ease-out}74%{transform:translateY(var(--o));animation-timing-function:ease-in}90%,100%{transform:none}}
+#boot p{position:absolute;left:0;right:0;bottom:90px;text-align:center;color:#ffffff99;font:600 15px system-ui;opacity:0;animation:bl .6s 4s forwards}@keyframes bl{to{opacity:1}}
+#bar,#lab,.layer{transition:opacity .45s}#game.opening :is(#bar,#lab,.layer){opacity:.01}#game.opening :is(#cue,#coach,#hold,#swipe){visibility:hidden}
+#labstart{inset:0;z-index:5;display:block;background:none;padding:0;opacity:0;pointer-events:none;transition:opacity .5s .55s}#labstart.on{opacity:1;pointer-events:auto}
+#labstart::before{content:"";position:absolute;inset:62% 0 0;background:linear-gradient(transparent,#05030acc)}
+#labstart .in{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom)*.6 + 12px);display:grid;justify-items:center;gap:2px}
+#labstart button{margin:0;background:none;color:#fff;font:600 16px system-ui;padding:8px 16px;min-height:40px}
+#labstart button.go{width:250px;padding:0;height:62px;margin-bottom:4px;border-radius:20px;background:#080510b0;border:3px solid var(--k);font:900 24px system-ui;letter-spacing:.14em;text-indent:.14em;box-shadow:0 0 26px var(--k),inset 0 0 22px var(--k)}#labstart button.go:active{transform:scale(.95)}
+#labstart .pick{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#labstart .row{display:flex;justify-content:center;flex-wrap:wrap}#labstart .row button{font:600 13px system-ui;color:#ffffffb0;padding:8px 9px}
+#labstart .rival{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 18px);margin:0 auto;padding:10px 16px;max-width:none;font-size:15px;color:#fff;text-shadow:0 1px 8px #000,0 0 3px #000}#labstart .rival b{font-size:20px;color:#ffe08a}
+"""
+
+
 SITE = "https://moose1979.github.io/drop-sync-test/"
 # what a chat app shows when the link is sent, and what the phone uses on the home screen
 SHARE = f"""<meta name="description" content="Falling blocks that move with house music. Free, on your phone.">
-<meta property="og:type" content="website"><meta property="og:title" content="Hit the Beat"><meta property="og:description" content="Falling blocks that move with house music. Free, on your phone.">
+<meta property="og:type" content="website"><meta property="og:title" content="Block Party"><meta property="og:description" content="Falling blocks that move with house music. Free, on your phone.">
 <meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="ROOTicon-192.png"><link rel="apple-touch-icon" href="ROOTicon-180.png"><link rel="manifest" href="ROOTmanifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hit the Beat"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050302">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Block Party"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#050302">
 """
 
 
@@ -99,35 +117,40 @@ def build(name, title, to=None):
     for a, b in ([PICKER, RUN_ON] + LIGHTER + PATCHES[1:] if name == "blocks" else PATCHES):
         js = swap(js, a, b)
     js = js.replace("__SONGS__", json.dumps(songs(), separators=(",", ":")), 1)
-    js += read("lab/shared.js") + "{" + read(f"lab/{name}.js") + "}\n"  # own block: names may repeat the engine's
-    head = read("src/head.html").replace("Hit the Beat v__VERSION__", title).replace("</style>", CSS + "</style>", 1)
+    js += read("lab/shared.js") + "{" + read(f"lab/{name}.js").replace("//__INTRO__", read("lab/intro.js") if name == "blocks" else "") + "}\n"  # own block: names may repeat the engine's
+    head = read("src/head.html").replace("Hit the Beat v__VERSION__", title).replace("Hit the Beat", "Block Party").replace("</style>", CSS + "</style>", 1)
     head = swap(head, "<p>Notes don't count while this is open.</p>", "")
     head = swap(head, '<div id="msg"></div>', '<canvas id="lab"></canvas><div id="msg"></div>')
     if name == "blocks":
-        head = head.replace("<style>", SHARE.replace("ROOT", "../" if to else "../../") + "<style>", 1)
+        head = head.replace("</style>", OPENING + "</style>", 1).replace("<style>", SHARE.replace("ROOT", "../" if to else "../../") + "<style>", 1)
+    first = ""
+    if name == "blocks":  # the loading page comes first, and the game lets it be seen before it starts its own work
+        head = swap(head, '<div id="load">loading…</div>', '<div id="load" style="display:none"></div>')
+        first = "<script>\n" + read("lab/boot.js").replace("__WORLDS__", json.dumps({s["id"]: s["world"] for s in songs()}, separators=(",", ":"))) + "</script>\n"
+        js = swap(js, "// ================= songs =================\n", "await INTRO.shown;\n// ================= songs =================\n")
     out = ROOT / (to or f"lab/{name}") / "index.html"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(head + '<script type="module">\n' + js + read("src/foot.html"), encoding="utf-8", newline="\n")
+    out.write_text(head + first + '<script type="module">\n' + js + read("src/foot.html"), encoding="utf-8", newline="\n")
     print("wrote", out.relative_to(ROOT), f"({out.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":
     build("puzzle", "Light puzzle")
     build("room", "Play the room")
-    build("blocks", "Hit the Beat")
+    build("blocks", "Block Party")
     if len(sys.argv) > 1:
         n = int(sys.argv[1])
-        build("blocks", f"Hit the Beat v{n}", f"v{n}")
+        build("blocks", f"Block Party v{n}", f"v{n}")
         # the front page: forwards to this version and keeps the rest of the link (a song, a score to beat)
         (ROOT / "index.html").write_text(f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hit the Beat</title>
+<title>Block Party</title>
 {SHARE.replace("ROOT", "")}<script>location.replace("v{n}/"+location.search)</script>
 <noscript><meta http-equiv="refresh" content="0;url=v{n}/"></noscript>
 </head>
-<body style="background:#0a0604;color:#fff3e2;font:18px system-ui;padding:24px"><a href="v{n}/" style="color:#ff9a3c">Play Hit the Beat</a></body>
+<body style="background:#0a0604;color:#fff3e2;font:18px system-ui;padding:24px"><a href="v{n}/" style="color:#ff9a3c">Play Block Party</a></body>
 </html>
 """, encoding="utf-8", newline="\n")

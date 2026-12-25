@@ -14,7 +14,7 @@ const glowOf=(()=>{const m=new Map();return key=>{key=key.replace(/\d+(?=,)/g,v=
   let c=m.get(key);if(!c){if(m.size>60)m.clear();c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);for(let i=0;i<=8;i++){const r=i/8;g.addColorStop(r,key.replace(/[\d.]+\)$/,(Math.exp(-r*r*4)*(1-r*r)).toFixed(3)+')'))}x.fillStyle=g;x.fillRect(0,0,64,64);m.set(key,c)}return c}})();
 const pill=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)};
 // a quiet part that ends in a drop, if we are in one
-const quietPart=t=>SECS.find(s=>t>=s.a&&t<s.drop);
+const quietPart=t=>OPEN?undefined:SECS.find(s=>t>=s.a&&t<s.drop);
 
 // ---- "Call it": hold when you feel the drop coming, let go when it lands
 const Call={on:false,id:null,at:0,res:null,pend:null,list:[],

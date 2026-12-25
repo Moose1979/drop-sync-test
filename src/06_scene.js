@@ -20,7 +20,7 @@ const NWORLD=5;
 const cur={fog:new THREE.Color(0x2a0800),bg:new THREE.Color(0x0a0200),hi:new THREE.Color(0xff7a2a),b:new THREE.Color(0xffd28a)};
 // rooms change on every drop, and once more after every 64 bars of groove without one, on an 8-bar line and well clear of the next quiet part
 let MOVEAT=[],roomsOf=null;function roomTurns(){if(roomsOf!==SECS){roomsOf=SECS;MOVEAT=[];for(const st of[T0,...SECS.map(x=>x.drop)]){const nx=SECS.find(x=>x.a>st+.5),end=Math.min(nx?nx.a:1e9,DUR)-16*BAR;if(SECS.some(x=>st>=x.a&&st<x.drop))continue;for(let t=st+64*BAR;t<=end;t+=64*BAR)MOVEAT.push(t)}}return MOVEAT}
-const worldAt=t=>(SONG.world+dropsBefore(t)+roomTurns().filter(x=>t>=x).length)%NWORLD;
+const worldAt=t=>OPEN?OPEN.w:(SONG.world+dropsBefore(t)+roomTurns().filter(x=>t>=x).length)%NWORLD;
 // ---- the path in distance s
 let dropS=SECS.map(b=>({s0:D(b.drop-8*BAR),s1:D(b.drop)}));
 function pathY(s){let y=Math.sin(s*0.006)*5;for(const d of dropS){if(s>d.s0&&s<=d.s1){const k=(s-d.s0)/(d.s1-d.s0);y+=k*k*18}else if(s>d.s1&&s<d.s1+90){const k=(s-d.s1)/90;y+=18*(1-k)*(1-k)*(1-k)}}return y}

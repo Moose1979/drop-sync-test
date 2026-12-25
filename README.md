@@ -1,4 +1,4 @@
-# Hit the Beat
+# Block Party
 
 A falling-block game for the phone where the music sets the pace, synced to house and tech house tracks on SoundCloud.
 

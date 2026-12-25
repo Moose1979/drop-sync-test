@@ -33,6 +33,7 @@ void main(){float la=asin(clamp(vO.y,-1.,1.))/3.14159+.5,R=30.,row=floor(la*R),l
  vec3 c=vec3(.02,.022,.03)+uB*(key*.42*(.35+.9*band)+spec*3.2)*(.7+.6*uKick)+uHi*back*(.9+.8*uKick)+uB*.07*band*h2(id+3.);
  float pa=smoothstep(.35,.75,sin(r.x*4.6+1.)*sin(r.y*5.3+.6)*.5+.5);c+=uB*pa*(.55+.5*uKick)*(.4+.9*h2(id+31.))+uHi*smoothstep(.55,.9,sin(r.x*7.+2.)*sin(r.y*8.+r.x*3.)*.5+.5)*(.4+.6*h2(id+5.));
  {float tp=smoothstep(-.15,.75,vO.y);vec3 g=vec3(1.,.66,.22)*(tp*tp*(1.6+1.6*uCharge)*(.6+.7*h2(id+3.))+.05)+vec3(1.,.9,.65)*pow(tp,5.)*2.+vec3(.9,.25,.08)*.35*step(.72,h2(id+17.))*(1.-tp)*band+vec3(.1,.12,.5)*.12*band;c=mix(c,g,uGold);}
+ {float l=.55*max(c.r,max(c.g,c.b))+.15*(c.r+c.g+c.b);c=vec3(.94,.975,1.03)*l*mix(1.,2.8,uGold);} // always silver: the lights around it carry the room's colours, the ball never does
  c+=vec3(1.)*3.5*step(.965,fract(h2(id+21.)+uT*.13))*key;
  float seam=(1.-smoothstep(.5-max(.07,w*.6),.5,max(fr.x,fr.y)));gl_FragColor=vec4(c*mix(.12,1.,seam)*mix(.25,1.,uLit),1.);}`});
 // smooth glow with no visible rim

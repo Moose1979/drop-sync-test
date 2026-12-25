@@ -1,4 +1,6 @@
-# Hit the Beat
+# Block Party
+
+(Called Hit the Beat up to v34. Stored scores, `htb-…`, and the address keep the old name on purpose.)
 
 A falling-block game for the phone, synced to house and tech house tracks streamed from SoundCloud, played inside rooms inspired by real clubs. Portrait, made for headphones.
 
@@ -41,12 +43,18 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 | `08_frame_loop.js` | `frame()`: everything that happens each frame, plus drops and cues |
 | `data/songs.json`, `data/waves/` | Tempo, bar line, sections, starting world; 1800-point waveforms |
 | `sandbox/worlds.html` | Still mock-ups of rooms, including the parked Space Miami one. Run `npm install`, serve the repo, open `/sandbox/worlds.html?w=space` |
+| `lab/boot.js`, `lab/intro.js` | The loading page and the opening (see below) |
 | `lab/`, `build_lab.py` | Prototypes of other ways to play (falling blocks, light puzzle, play the room), built from `src/` with the notes removed. See `lab/README.md` |
 | `check/index.html` | Song check: the user listens to a few seconds of each song and says if the beat and the drops are early, late or spot on. Reads `data/` directly, stands apart from the game. The user pastes the answers in the chat: `beat@450.8 +50ms` = the beat should come 50 ms later at that point in the song (two beat answers, late and early in the song, tell a wrong `T0` from a wrong `bpm`); `drop1@320.8 -1bar` = that drop is one bar earlier. The headphone delay is taken off already |
 | `tools/` | Add a song: follow the steps at the top of `tools/add_song.py` |
 
 ## Falling blocks: how it works
 
+- **Loading page and opening** (`lab/boot.js`, `lab/intro.js`): the name is built from falling blocks while the game loads, then the lights come up on the same blocks standing in a real room; PLAY makes the name burst and the board fades in.
+  - `boot.js` runs before everything else and is plain page elements with CSS animations: those keep moving on a phone while the game is busy starting. It also picks the room (the next one each time, `htb-room`) and a song that starts there, or takes the song from the link. The game waits for `INTRO.shown`, its first picture.
+  - `intro.js` draws the same list of blocks (`INTRO.B`) with the same camera, so the change-over can't be seen. Change positions or the camera only in `boot.js`. The picture is laid out 390 wide and held to the bottom of the screen.
+  - `OPEN` is the room's own clock while no music plays: `inBreak()`, `eAt()`, `worldAt()` and the like answer "steady groove" while it is set. It ends when the sound really moves, not on the tap. Nothing that scores runs before that.
+  - **Every room shows its own look here, exactly as in the game** (the user's rule): no extra shapes made up for the opening, and the mirror ball only in Stereo. The ball is always silver, also in play; the lights around it take the room's colours.
 - The sweep crosses 8 columns in 8 beats and clears single-colour squares. In a breakdown it stops and the stack is stored for the drop.
 - **Steady speed** (`rate()`): half a row a beat, a quarter in quiet parts, the same from the first bar to the last. Up to v29 it crept up by 70% through a song, against the user's rule, and relaxed players sank late.
 - **Tension and release** (`tense()`, `easy()`, `free()`): from 8 bars before a quiet part until its drop the pieces are mixed; for 8 bars after a drop or a new room they are mostly one colour, so big clears come easily while the music is at its fullest. The pieces waiting in line change on the drop itself. Never announced. This is how pacing changes here: by what you are dealt, not by speed.

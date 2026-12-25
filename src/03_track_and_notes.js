@@ -1,20 +1,21 @@
 // ================= track analysis (rebuilt for each song, so a set can flow from one track to the next) =================
-let DUR,END,BPM,T0,W,dt,SPB,BAR,HI,sm16,SECS=[],breaks=[],EVENTS=[],NS,Dist,TURNS=[],ORBS=[],LASTDROP=-999,DOFF=0;
+// OPEN: the opening screen's own clock (lab/intro.js). While it is set, every question about the song's time gets a steady groove as its answer
+let OPEN=null,DUR,END,BPM,T0,W,dt,SPB,BAR,HI,sm16,SECS=[],breaks=[],EVENTS=[],NS,Dist,TURNS=[],ORBS=[],LASTDROP=-999,DOFF=0;
 const TURNS_ALL=[],notes=[],PHSTAT={},HITZ=9,DSTEP=0.01;
-const eAt=t=>{const i=Math.max(0,Math.min(W.length-1,Math.round(t/dt)));return sm16[i]/HI};
-const inBreak=t=>breaks.find(b=>t>=b.a&&t<b.drop);
+const eAt=t=>{if(OPEN)return .92;const i=Math.max(0,Math.min(W.length-1,Math.round(t/dt)));return sm16[i]/HI};
+const inBreak=t=>OPEN?undefined:breaks.find(b=>t>=b.a&&t<b.drop);
 const inLift=t=>SECS.find(b=>b.kind!=='break'&&t>=b.a&&t<b.drop);
-const nextSec=t=>SECS.find(b=>b.drop>t-0.35);
+const nextSec=t=>OPEN?undefined:SECS.find(b=>b.drop>t-0.35);
 const dropsBefore=t=>SECS.filter(s=>t>=s.drop).length;
-const sinceDropF=t=>{let m=999;for(const s of SECS)if(t>=s.drop)m=Math.min(m,t-s.drop);return m};
-const hatsOn=t=>!inBreak(t)&&!inLift(t)&&t>T0+2*BAR&&eAt(t)>0.86;
-const evAt=t=>EVENTS.find(e=>t>=e.a&&t<e.b);
+const sinceDropF=t=>{if(OPEN)return 999;let m=999;for(const s of SECS)if(t>=s.drop)m=Math.min(m,t-s.drop);return m};
+const hatsOn=t=>!!OPEN||!inBreak(t)&&!inLift(t)&&t>T0+2*BAR&&eAt(t)>0.86;
+const evAt=t=>OPEN?undefined:EVENTS.find(e=>t>=e.a&&t<e.b);
 const baseSpeed=t=>{let s=40*(0.85+0.4*Math.min(1.2,Math.max(0,eAt(t)-0.6)));const b=inBreak(t);if(b){const k=Math.min(1,(t-b.a)/(2*BAR));s*=1-0.4*k}
   if(sinceDropF(t)<8*BAR)s*=1.3;const e=evAt(t);if(e&&e.type==='surge'){const k=Math.min(1,(t-e.a)/SPB,(e.b-t)/SPB);s*=1+0.9*Math.max(0,k)}if(t<T0)s*=0.6;return s};
 const D=t=>{if(t<=0)return DOFF+t*30;const f=t/DSTEP,i=Math.min(NS-1,Math.floor(f));return DOFF+Dist[i]+(Dist[i+1]-Dist[i])*(f-i)};
 const turnAt=t=>TURNS.find(T=>Math.abs(T.t-t)<0.01);
 const forkSpan=t=>TURNS.find(T=>T.fork&&t>=T.t+2*BAR&&t<T.t+8*BAR);
-const inFinale=t=>t>=LASTDROP&&t<LASTDROP+16*BAR;
+const inFinale=t=>!OPEN&&t>=LASTDROP&&t<LASTDROP+16*BAR;
 function loadSong(S,doff){SONG=S;DOFF=doff||0;
   DUR=S.dur;BPM=S.bpm;T0=S.T0;W=S.w;dt=DUR/W.length;SPB=60/BPM;BAR=4*SPB;
   HI=[...W].sort((a,b)=>a-b)[Math.floor(W.length*0.85)];
