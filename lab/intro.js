@@ -14,21 +14,20 @@ const {B:SB,COLS:SC2}=INTRO,sign=(()=>{const g=new THREE.Group();labRoot.add(g);
   const veil=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:0x020104,transparent:true,depthTest:false,depthWrite:false,fog:false}));veil.renderOrder=5.5;veil.frustumCulled=false;veil.position.z=-9.5;g.add(veil);
   const floor=SC2.map((h,i)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),addM({map:glowTex,depthTest:true}));o.renderOrder=5.7;o.position.set(0,.03+.01*i,i?-6.2:-8.5);o.scale.set(i?11:14,1,i?6:9);o.userData.c=new THREE.Color(h);o.frustumCulled=false;g.add(o);return o});
   g.visible=false;return {g,main,mir,veil,floor,aI}})();
-// The first tap lets the phone make sound: the song itself plays under the opening, from its first drop, where the room is at its fullest.
-// Play takes it back to the start, so every run of a song is the whole song. on: playing under the opening, from/to: the part that goes round
-const PRE={on:false,sought:false,...(()=>{const s=SECS.find(x=>x.kind!=='intro'),from=s?s.drop:T0+64*SPB,q=SECS.find(x=>x.a>from+8*BAR);return {from,to:Math.min(q?q.a:1e9,END-35)}})()};
-const seekPre=()=>{PRE.sought=true;w.seekTo(PRE.from*1000);basePos=PRE.from;baseNow=now()};
-const fromTop=()=>{stall();toStart();staleUntil=now()+8000;w.seekTo(0)}; // the player may still report the old place for a while
+// The first tap lets the phone make sound: the song starts, and simply plays on when the board comes up. Never skip around in it here:
+// SoundCloud answers a skip with seconds of silence, and each start is asked for once only (v41 did both, and the user heard gaps and jumps)
+const PRE={on:false,at:0},opened=x=>{if(PRE.at&&now()-PRE.at<30000)opLog+=(opLog?', ':'')+x+' '+((now()-PRE.at)/1000).toFixed(1)};let opLog='';
+w.bind(SC.Widget.Events.PLAY,()=>opened('play'));w.bind(SC.Widget.Events.PAUSE,()=>opened('pause'));
 const SKIP=()=>{try{sessionStorage.setItem('htb-skip','1')}catch(e){}}; // a song picked from the list goes straight to the name
 OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
   // the song's own tempo, somewhere in a steady part
   t(){if(this.wait&&playing&&!stalled){const a=this.last,b=gt();OPEN=null;blastT+=b-a;for(const j of jets2)j.t0+=b-a;for(const x of hits)x.t+=b-a;comp.cut();return b}
     const n=now(),free=this.last===undefined?T0+this.b0*SPB:this.last+(n-this.at)/1000;this.at=n;
-    if(PRE.on&&playing&&!stalled){if(!PRE.sought||gt()>=PRE.to)seekPre();const g=gt();if(this.sh===undefined||Math.abs(g+this.sh-free)>.5)this.sh=Math.round((free-g)/SPB)*SPB;return this.last=g+this.sh} // on the beat of the song you hear
+    if(PRE.on&&playing&&!stalled){if(!PRE.heard){PRE.heard=true;opened('sound')}if(gt()>END-35){toStart();w.seekTo(0)}const g=gt();if(this.sh===undefined||Math.abs(g+this.sh-free)>.5)this.sh=Math.round((free-g)/SPB)*SPB;return this.last=g+this.sh} // on the beat of the song you hear
     return this.last=free}};
 // the tap on the first screen
-function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;if(!playing)w.play();playSnd()}
-if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};if(ready)open();else{w.bind(SC.Widget.Events.READY,open);setTimeout(open,5000)}}
+function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();if(!playing&&ready)w.play()}
+if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};const soon=()=>setTimeout(open,600);if(ready)soon();else{w.bind(SC.Widget.Events.READY,soon);setTimeout(open,6000)}}
 const introEase=x=>x<=0?0:x>=1?1:x*x*(3-2*x),_iq=new THREE.Quaternion(),_ip=new THREE.Vector3(),_ie=new THREE.Euler();
 let introEnd=0; // when the last blocks of the name are gone
 function openShow(t,cols){const n=now(),O=OPEN;if(!O&&n>introEnd){sign.g.visible=false;return}

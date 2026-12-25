@@ -271,7 +271,7 @@ const loadUrl=s=>w.load(s.url,{...OPT,auto_play:true});
 setInterval(()=>{if(over||!stalled||(OPEN&&!OPEN.wait)||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
   $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
 $('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const c=coming;if(c&&c.at){if($('nextgo').textContent[0]==='S'){for(const y of c.ways)y.d.w.pause();setIdx++;coming=null;goNext()}else nudge();return}const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else goNext()};
-wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{ready=true;if(starting)w.play()});
+wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{const first=!ready;ready=true;if(first&&starting)w.play()});
 {const ask=()=>{const d=deck;d.w.getPosition(ms=>{if(mine(d))sync(ms)})};setInterval(()=>{if(ready&&playing&&!stalled)ask()},500);setInterval(()=>{if(ready&&playing&&stalled)ask()},120)}
 let lat=0,off=0;try{lat=+(localStorage.getItem('rider-lat')||0);off=+(localStorage.getItem('htb9-off-'+SONG.id)||0)}catch(e){}
 const setLat=(v,save=true)=>{v=Math.max(0,Math.min(500,v));lat=v;$('lat').value=v;$('latv').textContent=v+' ms';if(save)try{localStorage.setItem('rider-lat',v)}catch(e){}};setLat(lat,false);
