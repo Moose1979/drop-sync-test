@@ -41,4 +41,6 @@ const h1=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)},FLIP=n
 const introOn={lit:0,tap:0,off:false};
 // Play, or any other way the music starts
 function openGo(){if(introOn.tap||!OPEN)return;const t=OPEN.last||T0+64*SPB;introOn.tap=now();introEnd=introOn.tap+1300;OPEN.wait=true;streak=0;
-  blastT=t;blastK=CALM?.2:.6;throwCubes(CALM?.4:.7);cannons(t,2);hits.push({t,c:1,k:CALM?1:2.2});boom=CALM?.2:.5;setTimeout(()=>$('game').classList.remove('opening'),750)}
+  blastT=t;blastK=CALM?.2:.6;throwCubes(CALM?.4:.7);cannons(t,2);hits.push({t,c:1,k:CALM?1:2.2});boom=CALM?.2:.5;setTimeout(()=>$('game').classList.remove('opening'),750);playSnd()}
+// the name bursts with a rush of air: the first thing a phone lets us sound, while the song is still on its way
+function playSnd(n=0){if(!FXM)return;sndWake();if(!ac)return;if(ac.state!=='running'){if(n<16)setTimeout(()=>playSnd(n+1),40);return}const a=ac.currentTime+.01;sweep(ac,acOut,noise,a,a+.1,.5,SPB,true)}

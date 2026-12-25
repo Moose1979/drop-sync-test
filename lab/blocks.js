@@ -214,9 +214,12 @@ function turn(){if(fuse||(coach&&coach.i===0))return;if(coach&&coach.i===1)coach
   if(cellsOf(cur2).length<4){const z=[[0,0],[-1,0],[1,0],[0,-1],[-1,-1]].find(([c,r])=>!clash(cur2.c+c,cur2.r+r,k));if(!z)return;cur2.c+=z[0];cur2.r+=z[1]}cur2.k=k;cur2.spin=1;cur2.wait=Math.max(0,cur2.wait-1)}
 function fallTo(){let r=cur2.r;while(!clash(cur2.c,r+1))r++;return r}
 function hard(){if(fuse){fireFuse();return}if(coach&&coach.i<2)return;const r=fallTo();const [x]=cellXY(cur2.c+.5,0);for(let i=cur2.r;i<r;i+=2){const [,y]=cellXY(0,i+1);bits.push({x,y,vx:0,vy:0,c:cellsOf(cur2)[0].c,life:.5,trail:true})}cur2.r=r;lock(true)}
-// one step down per tick, on the eighth notes of the song
+// one step down per tick
 function step(){if(fuse||calibrating()||(coach&&coach.i<3))return;const b=cur2;if(!clash(b.c,b.r+1)){b.r++;b.wait=0}else if(++b.wait>=2)lock(false)}
-const rate=t=>calm(t)?.25:.5; // rows a beat. The same from the first bar to the last: never faster (the user's rule; up to v29 it crept up by 70%)
+// for eight bars after a real drop (the end of an opening is not one)
+const afterDrop=t=>!OPEN&&!calm(t)&&SECS.some(s=>s.kind!=='intro'&&t>=s.drop&&t-s.drop<8*BAR);
+// how fast blocks fall: it goes with the music and never creeps up through a song (up to v29 it did, by 70%; v30 to v39 were .5 throughout)
+const rate=t=>calm(t)?.25:afterDrop(t)?.8:.62;
 LAB.drop=s=>{if((s.kind==='intro'&&!mark.size)||gt()-s.drop>3)return;if(fuse&&fuse.s===s&&fuse.hit===null){fuse.wait=true;return}detonate(s)};
 function detonate(s){const f=fuse&&fuse.s===s?fuse:null,ql=f?f.hit||0:0,pw=bd&&bd.s===s?power():1,g=bd&&bd.s===s?bd.hits/bd.R.length:0;grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;scan();const n=sq.length+store,m=mult();
   jets2=[];cannons(gt(),2);hits.push({t:gt(),c:1,k:2.2});fire=1;fireN=Math.min(16,4+n);fireK=.8+Math.min(.7,n/40);boom=CALM?.35:1;wave=1;blastT=gt();blastK=.45+.25*g+.15*ql;throwCubes(blastK);
@@ -487,6 +490,8 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;vec3 c=vC.rgb;c=max(vec3(0),
  vec2 g=vec2(box(p+vec2(e,0))-box(p-vec2(e,0)),box(p+vec2(0,e))-box(p-vec2(0,e)))/(2.*e);
  // where slabs join, the block stops exactly at its own cell
  float cell=(st>.5)?step(max(abs(p.x),abs(p.y)),1.03):1.,in_=smoothstep(px,-px,d)*cell;
+ if(uPass<.5){float sq=max(abs(p.x),abs(p.y)),gk=st>1.5?.8:st>.5?.3+.5*uK:.05+.62*heat,glow=exp(-max(d,0.)*4.2)*gk*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);o=vec4(pow(max(1.-exp(-c*glow*1.2),0.),vec3(1./1.6))*(1.-in_)*al,0.);return;} // the glow around it, drawn first: nothing else is worked out for it
+ if(in_<=0.){o=vec4(0);return;}
  float h=smoothstep(0.,.36,-d);vec3 n=normalize(vec3(g*(1.-h)*1.25,.3+h));
  vec3 L=normalize(vec3(-.45,-.8,.6));float dif=max(dot(n,L),0.),sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);
  float sx=(uSw-w.x)/uS,sd=exp(-abs(sx)*.55)*step(0.,uSw);vec3 L2=normalize(vec3(sign(sx)*1.2,0.,.5));float sw=max(dot(n,L2),0.)*sd*(1.-h*.8);
@@ -519,10 +524,9 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;vec3 c=vC.rgb;c=max(vec3(0),
  col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*.7+uRoom*up*(.2+.8*uK);
  if(vM.y>1.5){float b=.5+.5*uK;col=mix(col,vec3(.015),smoothstep(.6,.54,r))+vec3(1.,.96,.88)*(smoothstep(.08,.03,abs(r-.57))*(.5+b)+exp(-r*r*55.)*(.8+2.2*b));} // bomb: a dark ball with a burning fuse, the block's colour stays in view around it
  else if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
- float gk=st>1.5?.8:st>.5?.3+.5*uK:.05+.62*heat;if(uPass>.5)gk=0.;float glow=exp(-max(d,0.)*4.2)*gk*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);
- col=1.-exp(-col*1.7);vec3 gc=1.-exp(-c*glow*1.2);
- vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_+pow(max(gc,0.),vec3(1./1.6))*(1.-in_);float shade=(ty<.5||st>.5)?.97:.8;
- o=uPass<.5?vec4(pow(max(gc,0.),vec3(1./1.6))*(1.-in_)*al,0.):vec4(rgb*al,in_*shade*al);}`));
+ col=1.-exp(-col*1.7);
+ vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_;float shade=(ty<.5||st>.5)?.97:.8;
+ o=vec4(rgb*al,in_*shade*al);}`));
 gl.linkProgram(p);gl.useProgram(p);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
 const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,tb.byteLength,gl.DYNAMIC_DRAW);[[1,4,0],[2,4,4],[3,4,8],[4,2,12]].forEach(([i,n,f])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,FL*4,f*4);gl.vertexAttribDivisor(i,1)});
 gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const U={};for(const k of['uR','uT','uK','uS','uSw','uTen','uPass','uPh','uAmp','uRoom','uLook'])U[k]=gl.getUniformLocation(p,k);return U})();
@@ -530,7 +534,38 @@ const fitTop=()=>{const d=Math.min(2,devicePixelRatio||1);glr=d;for(const c of[g
 // the board's jump and shake, applied to the blocks as well as to the canvases
 const TR={on:false,ox:0,oy:0,mx:0,my:0,sx:1,sy:1};const useTR=c=>{c.translate(TR.ox,TR.oy);c.translate(TR.mx,TR.my);c.scale(TR.sx,TR.sy);c.translate(-TR.mx,-TR.my)};
 function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],i=tn++*FL;tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,heat,hop,a,st,mask,o.bomb?2:o.spark?1:0],i)}
-function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn)return;gl.uniform1f(prog.uLook,look);gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0}
+// ---- the laser: light in haze, drawn on the blocks' own canvas. Smoke stands still in the room and shows only where a beam passes through it
+const blockP=gl.getParameter(gl.CURRENT_PROGRAM),lzP=(()=>{const sh=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error('error',gl.getShaderInfoLog(o));return o},p=gl.createProgram();
+gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec2 q;uniform vec2 uR;uniform vec4 uAB;uniform float uW,uE;out vec2 v,w;out float l;
+void main(){vec2 d=uAB.zw-uAB.xy;l=max(length(d),.001);d/=l;float a=mix(-uE,l+uE,q.x*.5+.5);v=vec2(a,q.y*uW);w=uAB.xy+d*a+vec2(-d.y,d.x)*v.y;gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`));
+gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec2 v,w;in float l;out vec4 o;uniform float uT,uK,uPh,uS,uW,uA,uTy;uniform vec3 uC;uniform vec2 uO;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+uniform sampler2D uN;float n(vec2 p){return texture(uN,p/16.).r;}
+void main(){vec2 s=w/uS;vec3 c=uC,hot=mix(c,vec3(1),.62),r=vec3(0);
+ if(uTy<.5){ // a beam: thin core, coloured sheath, smoke around it, and a pulse that runs down it on the beat
+  float x=abs(v.y)/uS,u=v.x/l,k=n(s*1.5+vec2(uT*.22,uT*.35))*.65+n(s*3.7-vec2(uT*.5,-uT*.3))*.35,e=smoothstep(0.,.02,u)*smoothstep(1.004,.985,u),pu=exp(-pow((u-uPh*1.5)*4.5,2.))*uK;
+  float wd=.6+.5*u;r=c*exp(-x/(.26*wd))*(.1+3.4*k*k*k)*(.8+.5*uK)+c*exp(-x*x/.0052)*(.75+.5*k+1.1*pu)+hot*exp(-x*x/.0009)*(1.15+1.3*pu);r*=e*smoothstep(uW,uW*.5,abs(v.y));
+ }else if(uTy<1.5){ // where it hits: a white-hot point, a long flat flare, a ring on the kick, sparks
+  vec2 p=vec2(v.x-l*.5,v.y)/uW,g=vec2(w.x-0.,w.y);float d=length(p);r=c*exp(-d*5.5)+hot*exp(-d*d*260.)*2.4;r+=(c*.8+.12)*exp(-abs(p.y)*34.)*exp(-abs(p.x)*3.2)*(1.+.8*uK);
+  r+=c*exp(-pow((d-.12-.6*uPh)*15.,2.))*(1.-uPh)*.55*uK;
+  if(d<.62&&uW>uS)for(int i=0;i<5;i++){float f=float(i),q=fract(uT*(1.5+.6*h(vec2(f,3.)))+h(vec2(f,1.))),a=-1.57+(h(vec2(f,floor(uT*1.5+f)))-.5)*2.5;vec2 z=vec2(cos(a),sin(a))*q*.55+vec2(0.,q*q*.5),e2=normalize(vec2(cos(a),sin(a)+1.5*q)),m=p-z;float b=dot(m,e2),y=dot(m,vec2(-e2.y,e2.x));r+=hot*exp(-y*y*9000.-b*b*420.)*(1.-q)*2.2;}
+  r*=smoothstep(1.,.6,d);
+ }else if(uTy<2.5){ // the cut through the column: a bright edge, and behind it heat that licks upwards and dies away
+  float b=v.y/uS+.36,u=v.x/l;float f=n(vec2(s.x*3.2,s.y*2.4+uT*3.4))*.6+n(vec2(s.x*7.,s.y*4.+uT*5.5))*.4;float edge=abs(b);
+  r=hot*exp(-b*b/.0011)*1.5+c*exp(-edge/.07)*.9;r+=step(0.,b)*c*exp(-b*1.9)*(.1+1.5*f*f)*(.85+.5*uK)*smoothstep(1.45,.9,b);r*=smoothstep(0.,.06,u+.03)*smoothstep(1.02,.98,u);
+ }else if(uTy>3.5){ // where it comes from: a half lamp set into the frame, the same ring of light as the lamp blocks. The frame itself glows hot around it
+  vec2 p=vec2(w.x-uO.x,w.y-uO.y)/uS;float d=length(p),dn=smoothstep(-.03,.03,p.y);
+  r=hot*exp(-p.y*p.y/.0011)*exp(-p.x*p.x/.55)*1.6+c*exp(-abs(p.y)*11.)*exp(-p.x*p.x/.5)*.9;
+  r+=dn*(c*exp(-abs(d-.36)*9.)*.9+hot*smoothstep(.055,.015,abs(d-.36))*(1.+.6*uK)+c*.35*smoothstep(.36,.3,d)+hot*exp(-d*d*38.)*(1.3+1.2*uK));r*=smoothstep(uW/uS,uW/uS*.6,d);
+ }else{ // a sheet of light that follows the beam: thin rays through smoke
+  float a=atan(v.y,v.x),m=atan(uW,l),z=a/m;float k=n(s*1.3+vec2(uT*.25,uT*.3)),y=n(vec2(z*16.+uT*.4,2.)),ray=pow(y,3.);r=c*(.16+2.4*ray)*(.3+2.2*k*k)*step(0.,z)*smoothstep(1.,.0,z)*step(0.,v.x)*smoothstep(1.,.55,v.x/l)*(.8+.5*uK);}
+ r=1.-exp(-r*uA*1.5);o=vec4(pow(r,vec3(1./1.7)),0.);}`));gl.linkProgram(p);{const Z=128,q=new Uint8Array(Z*Z),g=[...Array(256)].map((_,i)=>hash(i*1.7+3)),G=(x,y)=>g[(x&15)+(y&15)*16],m=(a,b,k)=>a+(b-a)*k;for(let y=0;y<Z;y++)for(let x=0;x<Z;x++){const X=x/8,Y=y/8,i=X|0,j=Y|0,e=v=>v*v*(3-2*v),u=e(X-i),v=e(Y-j);q[y*Z+x]=255*m(m(G(i,j),G(i+1,j),u),m(G(i,j+1),G(i+1,j+1),u),v)}gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,Z,Z,0,gl.RED,gl.UNSIGNED_BYTE,q);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)}
+ const U={p};for(const k of['uR','uAB','uW','uE','uT','uK','uPh','uS','uA','uTy','uC','uO'])U[k]=gl.getUniformLocation(p,k);return U})();
+let LZ=[];const lz=(ty,x0,y0,x1,y1,w,a=1,e=0)=>LZ.push([ty,x0,y0,x1,y1,w,a,e]),TRx=x=>(x-TR.mx)*TR.sx+TR.mx+TR.ox,TRy=y=>(y-TR.my)*TR.sy+TR.my+TR.oy;
+function drawLaser(t,kk,cols,ph,front){const L=LZ.filter(z=>(z[0]===1&&z[5]>S||z[0]===2||z[0]===4)===front);if(!L.length)return;const U=lzP;gl.useProgram(U.p);gl.uniform2f(U.uR,VW,gcv.height/glr);gl.uniform1f(U.uT,t%100);gl.uniform1f(U.uK,CALM?.25:Math.min(1,kk));gl.uniform1f(U.uPh,ph);gl.uniform1f(U.uS,S);gl.uniform3f(U.uC,cols[1].r,cols[1].g,cols[1].b);for(const [ty,a,b,c,d,w,k,e] of L){gl.uniform1f(U.uTy,ty);gl.uniform2f(U.uO,(a+c)/2,(b+d)/2);gl.uniform4f(U.uAB,a,b,c,d);gl.uniform1f(U.uW,w);gl.uniform1f(U.uA,k);gl.uniform1f(U.uE,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}if(front)LZ=[];gl.useProgram(blockP)}
+function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn){LZ=[];return}drawLaser(t,kk,cols,bph,false);gl.uniform1f(prog.uLook,look);gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0;drawLaser(t,kk,cols,bph,true)}
 // how the last song went: a card on the glass, behind the blocks, while the next song is already playing. Nothing waits for it and nothing has to be tapped
 const CARD=9;
 function drawCard(dF,cols){const c=card,x=c.x;c.age+=dF;if(c.age>CARD||!playing&&c.age>CARD-1){card=null;return}
@@ -545,18 +580,15 @@ let dying=[],bigMsg=null,card=null,darkA=0,lastMove=0;
 show=(text,color,ms=700)=>{if(text)msgN++;bigMsg=text?{text,color,len:Math.max(.9,ms/1000+.15),age:0}:null}; // drawn on the board, behind the blocks, so it never hides anything
 // where the light is, in columns. In double time it starts from the column it was at, and ends where normal time picks it up
 let laserY=null; // how high the laser hits, smoothed
-// the beam and the hot spot, painted once per colour and then only stretched and turned: drawing them as lines on every frame made v37 less smooth
-const beamC=document.createElement('canvas');beamC.width=80;beamC.height=64;const beamX=beamC.getContext('2d');let beamK='';
-function beamArt(col){const q=v=>Math.round(Math.min(1,Math.max(0,v))*20)/20,h=C.setRGB(q(col.r),q(col.g),q(col.b)).clone(),k=css(h);if(k===beamK)return beamC;beamK=k;const x=beamX,w=C.copy(h).lerp(WHITE,.8).clone();x.clearRect(0,0,80,64);
- let g=x.createLinearGradient(0,0,0,64);for(const [p,c,a] of[[0,h,0],[.06,h,.09],[.3,h,.12],[.33,h,.34],[.42,h,.42],[.45,w,1],[.55,w,1],[.58,h,.42],[.67,h,.34],[.7,h,.12],[.94,h,.09],[1,h,0]])g.addColorStop(p,css(c,a));x.fillStyle=g;x.fillRect(0,0,6,64);
- g=x.createRadialGradient(48,32,0,48,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,css(h,.7));g.addColorStop(1,css(h,0));x.fillStyle=g;x.fillRect(16,0,64,64);return beamC}
+let twoK=0; // 0: one lamp in the middle, 1: two that cross, while a drop is fresh
 const sweepAt=bt=>{if(held)return 0;const m=x=>((x%N)+N)%N;if(!dbl())return m(bt);const a=Math.round(beatAt(tw.a));return m(a+2*(bt-a))};
 LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   coachFrame(t,calm(t));if(RIVAL.n&&!RIVAL.won&&curSong===SONG&&SONG.id===RIVAL.id&&score>RIVAL.n){RIVAL.won=true;show('YOU BEAT THEM','#ffe9a8',2000);cannons(t,1);shower(50)}
   if(SONG!==curSong){const x=commit();songBegin();blastT=-99;lifts=[];lastE8=lastB=lastC=lastPh=null;fire=boom=0;jets2=[];hits=[];card=x?{x,age:0}:null} // the board and the streak carry over into the next song
   if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t);let cols=COL();shiftHue(t,dF);
   if(OPEN&&!OPEN.wait){streak=8;partyK=2}
-  if(playing&&!OPEN&&!over){const e8=Math.floor(bt*2);if(lastE8===null||e8<lastE8||e8>lastE8+8)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t);while(fallAcc>=1){fallAcc--;step()}}
+  if(playing&&!OPEN&&!over){const e8=Math.floor(bt*32);if(lastE8===null||e8<lastE8||e8>lastE8+128)lastE8=e8;while(lastE8<e8){lastE8++;fallAcc+=rate(t)/16;while(fallAcc>=1){fallAcc--;step()}} // counted in small slices of a beat, so the steps come evenly at any speed
+   
     if(q&&!wasQuiet){flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0}wasQuiet=!!q;
     encore(t);glowStep(t,q);const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);cannons(t,1);queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]]){const z=cellsOf(x);if(z.length>1)z[0].c=z[1].c=2}}}
     if(q)rounds(t,q);if(fuse&&(t<fuse.s.a||t>fuse.s.drop+DROP_WAIT)){if(fuse.wait)detonate(fuse.s);else endFuse()}
@@ -623,12 +655,14 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
     for(const side of[0,1]){const lo=b.k[2+side]?1:0;if(!b.k[lo*2+side])continue;let r=b.r+lo;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side];if(!o)continue;const w=r-(lo-up),[x,y]=cellXY(b.c+side,w);if(w>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
     b.x+=(b.c-b.x)*Math.min(1,dF*45);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(1e-8,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5),zs=cellsOf(b).length;cx.save();cx.translate(mx-(b.k[1]||b.k[3]?0:S*.5),my+(b.k[0]||b.k[1]?0:S*.5));if(zs<4)cx.scale(.6+.1*zs,.6+.1*zs);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{if(!o)return;const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
   cx.restore();
-  // the sweep: a club laser. The box stands still over the middle, its beam swings across in time and burns where it meets the stack; from there it goes straight down through the column it is on. Never straight down from the top: that is another game's line
-  if(playing&&!q&&t>T0){const x=BX+sx*S,yb=BY+S*M,lc=Math.max(0,Math.min(N-1,Math.floor(sx))),hot=cols[1],ox=BX+S*N/2,oy=BY-6;let tr=0;while(tr<M&&!at(lc,tr))tr++;const yt=BY+S*tr;laserY=laserY===null?yt:laserY+(yt-laserY)*Math.min(1,dF*16);const yh=Math.max(BY+S,laserY),art=beamArt(cols[1]),L=(x0,y0,X,Y,w,a)=>{const l=Math.hypot(X-x0,Y-y0);if(l<1)return;tx.save();tx.globalAlpha=Math.min(1,a);tx.translate(x0,y0);tx.rotate(Math.atan2(Y-y0,X-x0));tx.drawImage(art,0,0,4,64,0,-w*4,l,w*8);tx.restore()};tx.save();tx.globalCompositeOperation='lighter';
- for(let i=1;i<3;i++){const X=x-i*S*.8;if(X>BX)L(ox,oy,X,yb,1.1,(.46-.14*i)*(.6+.6*kk))}
- tx.fillStyle=css(hot,.3+.18*kk);tx.fillRect(BX+lc*S,yh,S,yb-yh);
- L(ox,oy,x,yh,2.6+1.6*kk,1);if(yh<yb-4)L(x,yh,x,yb,2.4+1.5*kk,.95);{const r=S*(.8+.35*kk);tx.drawImage(art,16,0,64,64,x-r,yh-r,2*r,2*r)}for(let i=0;i<7;i++){const u=(((t*3.1+i*.37)%1)+1)%1,a=-1.57+Math.sin(i*7.3)*1.1;tx.fillStyle='rgba(255,255,255,'+(1-u)+')';tx.fillRect(x+Math.cos(a)*S*1.3*u,yh+Math.sin(a)*S*1.1*u+S*.6*u*u,2.2,2.2)}tx.restore();
- tx.fillStyle='#15131c';tx.strokeStyle='rgba(255,255,255,.7)';tx.lineWidth=1.5;tx.beginPath();tx.roundRect(ox-17,BY-17,34,14,4);tx.fill();tx.stroke();tx.fillStyle=css(hot);tx.beginPath();tx.arc(ox,BY-7,4+1.5*kk,0,7);tx.fill();if(sweepN+(grid.lit||0)){tx.font='800 17px system-ui';tx.textAlign='center';tx.textBaseline='alphabetic';tx.lineWidth=4;tx.strokeStyle='rgba(4,3,7,.8)';const nx=Math.max(BX+14,Math.min(BX+S*N-14,x)),ny=Math.max(BY+20,yh-S*.62);tx.fillStyle='#fff';tx.strokeText(sweepN+(grid.lit||0),nx,ny);tx.fillText(sweepN+(grid.lit||0),nx,ny)}}
+  // the sweep: a club laser. Its lamp is set into the frame, the beam swings across in time and burns where it meets the stack; from there it cuts straight down through the column it is on. Never straight down from the top: that is another game's line
+  if(playing&&!q&&t>T0){const x=BX+sx*S,yb=BY+S*M,lc=Math.max(0,Math.min(N-1,Math.floor(sx))),hot=cols[1],oy=BY;let tr=0;while(tr<M&&!at(lc,tr))tr++;const yt=BY+S*tr;laserY=laserY===null?yt:laserY+(yt-laserY)*Math.min(1,dF*16);const yh=Math.max(BY+S*1.4,Math.min(laserY,yb-3));
+ twoK+=((afterDrop(t)?1:0)-twoK)*Math.min(1,dF*7);
+ for(const [ox,k] of[[BX+S*N/2,1-twoK],[BX+S*.55,twoK],[BX+S*(N-.55),twoK]])if(k>.02){const an=Math.atan2(yh-oy,x-ox),lx=ox+Math.cos(an)*S*.34,ly=oy+Math.sin(an)*S*.34;
+  lz(0,TRx(lx),TRy(ly),TRx(x),TRy(yh),S*.6,k*(1-.2*twoK));
+  lz(4,TRx(ox)-.5,TRy(BY),TRx(ox)+.5,TRy(BY),S*1.7,k,S*1.7)}
+ lz(2,TRx(x-S*.36),TRy(yh),TRx(x-S*.36),TRy(yb),S*1.15);lz(1,TRx(x)-.5,TRy(yh),TRx(x)+.5,TRy(yh),S*1.35,1,S*1.35);
+ if(sweepN+(grid.lit||0)){tx.font='800 17px system-ui';tx.textAlign='center';tx.textBaseline='alphabetic';tx.lineWidth=4;tx.strokeStyle='rgba(4,3,7,.8)';const nx=Math.max(BX+14,Math.min(BX+S*N-14,x)),ny=Math.max(BY+20,yh-S*.62);tx.fillStyle='#fff';tx.strokeText(sweepN+(grid.lit||0),nx,ny);tx.fillText(sweepN+(grid.lit||0),nx,ny)}}
   if(ahead.length&&playing&&!q&&!coach){tx.strokeStyle='#ffe08a';tx.lineWidth=3;tx.setLineDash([S*.2,S*.12]);tx.lineDashOffset=CALM?0:-t*14;for(const k of ahead){const o=grid[k];if(!o||o.dy>.3)continue;const [x,y]=cellXY(k%N,(k/N)|0);tx.strokeRect(x-S*.46,y-S*.46,S*.92,S*.92)}tx.setLineDash([]);tx.lineDashOffset=0}
   if(glowB){const u=Math.min(1,(t-glowB.t)/SPB),x=BX+S*N*(1-u),g=tx.createLinearGradient(x,0,x+S*2.4,0);for(const s of chained(glowB.g))for(const o of quadAt(s))o.hot=Math.max(o.hot,u);g.addColorStop(0,'rgba(255,224,138,.6)');g.addColorStop(1,'rgba(255,224,138,0)');tx.fillStyle=g;tx.fillRect(x,BY,Math.min(S*2.4,BX+S*N-x),S*M);tx.fillStyle='#ffe08a';tx.fillRect(x-1.5,BY,3,S*M);for(const s of chained(glowB.g)){const [a,b]=cellXY(s[0]+.5,s[1]+.5);tx.strokeStyle=`rgba(255,240,200,${.4+.6*u})`;tx.lineWidth=3;tx.strokeRect(a-S,b-S,S*2,S*2)}}
   // the hold meter under the board, and the time left while the light is parked
@@ -656,7 +690,8 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
 // draw everything once, unseen, before play: the first time a phone meets an effect it stops to prepare it, and that must not happen on a drop
 {const was=[];scene.traverse(o=>{was.push([o,o.visible,o.frustumCulled,o.count]);if(o.isMesh||o.isPoints||o.isLine||o.isSprite){o.frustumCulled=false;if(o.isInstancedMesh&&!o.count)o.count=1}});
   ROOMS.forEach((R,i)=>{for(const [o] of was)if(!ROOMS.some(x=>x.root===o))o.visible=true;ROOMS.forEach((x,j)=>x.root.visible=i===j);scene.environment=PROBESB[i]||PROBES[i];comp.render();scene.environment=PROBES[i];comp.render()});
-  for(const [o,v,f,n] of was){o.visible=v;o.frustumCulled=f;if(o.isInstancedMesh)o.count=n}scene.environment=PROBES[0];comp.cut()}
+  for(const [o,v,f,n] of was){o.visible=v;o.frustumCulled=f;if(o.isInstancedMesh)o.count=n}scene.environment=PROBES[0];comp.cut();
+  for(const c of[0,1,2])tile(50,50,20,{c},[WHITE,WHITE,WHITE],0);for(const ty of[0,1,2,4])lz(ty,40,40,60,60,ty===1?S*2:9);drawTiles(0,0,0,-1e4,[WHITE,WHITE,WHITE],0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
 // how it runs on this phone, in the settings panel
 const speed=document.createElement('p');$('panel').appendChild(speed);setInterval(()=>{if($('panel').style.display!=='none')speed.textContent=(PACE.n?`Speed: ${Math.round(1000/PACE.avg)} pictures a second · ${PACE.slow} hiccups in the last minute · detail level ${5-slowStep} of 5`:'Speed: play for a moment to measure it')+(chLog?' · last song change: '+chLog:'')},1000);
 // how to play: new players are shown in the song itself, everyone else gets one tip
