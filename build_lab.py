@@ -84,6 +84,10 @@ OPENING = """
 #boot .w{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d}#boot .b,#boot .f{position:absolute;width:0;height:0;transform-style:preserve-3d}#boot i{position:absolute;border-radius:13%;background-size:100%}
 #boot .f{animation:bf .62s both}@keyframes bf{0%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.4,0,1,.7)}55%{transform:none;animation-timing-function:ease-out}74%{transform:translateY(var(--o));animation-timing-function:ease-in}90%,100%{transform:none}}
 #boot p{position:absolute;left:0;right:0;bottom:90px;text-align:center;color:#ffffff99;font:600 15px system-ui;opacity:0;animation:bl .6s 4s forwards}@keyframes bl{to{opacity:1}}
+#boot .g{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:34px;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.5,0,1,.6);transform:translateY(30vh);pointer-events:none}#boot.gate .g{display:grid;opacity:1;transform:none}#boot.gate :is(.w,p){display:none}#boot.ready{cursor:pointer}
+#boot .g i{position:relative;width:132px;height:132px;border-radius:19px;animation:gp .48s linear infinite}@keyframes gp{0%{transform:scale(1.07);box-shadow:0 0 70px var(--k)}70%,100%{transform:none;box-shadow:0 0 26px var(--k)}}
+#boot .g b{color:#ffffff80;font:800 15px system-ui;letter-spacing:.2em;text-indent:.2em}#boot.ready .g b{color:#fff;font-size:22px;text-shadow:0 0 18px var(--j)}
+#bar,#bar *{touch-action:none}#bar.through iframe{pointer-events:none}
 #bar,#lab,.layer{transition:opacity .45s}#game.opening :is(#bar,#lab,.layer){opacity:.01}#game.opening :is(#cue,#coach,#hold,#swipe){visibility:hidden}
 #labstart{inset:0;z-index:5;display:block;background:none;padding:0;opacity:0;pointer-events:none;transition:opacity .5s .55s}#labstart.on{opacity:1;pointer-events:auto}
 #labstart::before{content:"";position:absolute;inset:62% 0 0;background:linear-gradient(transparent,#05030acc)}

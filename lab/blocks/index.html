@@ -61,6 +61,10 @@ input[type=range]{width:200px}
 #boot .w{position:absolute;left:50%;width:0;height:0;transform-style:preserve-3d}#boot .b,#boot .f{position:absolute;width:0;height:0;transform-style:preserve-3d}#boot i{position:absolute;border-radius:13%;background-size:100%}
 #boot .f{animation:bf .62s both}@keyframes bf{0%{transform:translateY(var(--h));animation-timing-function:cubic-bezier(.4,0,1,.7)}55%{transform:none;animation-timing-function:ease-out}74%{transform:translateY(var(--o));animation-timing-function:ease-in}90%,100%{transform:none}}
 #boot p{position:absolute;left:0;right:0;bottom:90px;text-align:center;color:#ffffff99;font:600 15px system-ui;opacity:0;animation:bl .6s 4s forwards}@keyframes bl{to{opacity:1}}
+#boot .g{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:34px;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.5,0,1,.6);transform:translateY(30vh);pointer-events:none}#boot.gate .g{display:grid;opacity:1;transform:none}#boot.gate :is(.w,p){display:none}#boot.ready{cursor:pointer}
+#boot .g i{position:relative;width:132px;height:132px;border-radius:19px;animation:gp .48s linear infinite}@keyframes gp{0%{transform:scale(1.07);box-shadow:0 0 70px var(--k)}70%,100%{transform:none;box-shadow:0 0 26px var(--k)}}
+#boot .g b{color:#ffffff80;font:800 15px system-ui;letter-spacing:.2em;text-indent:.2em}#boot.ready .g b{color:#fff;font-size:22px;text-shadow:0 0 18px var(--j)}
+#bar,#bar *{touch-action:none}#bar.through iframe{pointer-events:none}
 #bar,#lab,.layer{transition:opacity .45s}#game.opening :is(#bar,#lab,.layer){opacity:.01}#game.opening :is(#cue,#coach,#hold,#swipe){visibility:hidden}
 #labstart{inset:0;z-index:5;display:block;background:none;padding:0;opacity:0;pointer-events:none;transition:opacity .5s .55s}#labstart.on{opacity:1;pointer-events:auto}
 #labstart::before{content:"";position:absolute;inset:62% 0 0;background:linear-gradient(transparent,#05030acc)}
@@ -134,16 +138,16 @@ for(const sd of[-1,1])for(const [x,z,n] of[[3.4,-8.3,2],[4.45,-9,4],[3.9,-10.6,3
 for(let i=0;i<18;i++){add(-1,i&1,0,6.1,-11,.4+.42*h(i+11),'air',.5+h(i+.3)*.5);Object.assign(B[B.length-1],{a:i/18*6.283,R:3.3+1.5*h(i+3)})}
 // ---- the picture is laid out on a sheet 390 wide, held to the bottom of the screen, whatever the phone's shape
 const CAM=[0,2.7,2.4],AIM=[0,3.4,-7],F=560,TALL=844;let sab=0;const size=()=>{const W=innerWidth,H=innerHeight,s=Math.min(W/390,H/640);return {W,H,s,cy:H-sab-(TALL/2)*s}};
-const el=document.createElement('div');el.id='boot';document.getElementById('game').appendChild(el);
+const el=document.createElement('div');el.id='boot';let gate=true;try{gate=!sessionStorage.getItem('htb-skip');sessionStorage.removeItem('htb-skip')}catch(e){}if(gate)el.className='gate';document.getElementById('game').appendChild(el);
 {const p=document.createElement('div');p.style.cssText='position:absolute;height:env(safe-area-inset-bottom);width:0';el.append(p);sab=p.offsetHeight*.6;p.remove()}
 const pic=[...Array(12)].map((_,i)=>{const c=document.createElement('canvas');c.width=c.height=CELL;const [x,y]=at(i);c.getContext('2d').drawImage(atlas,x,y,CELL,CELL,0,0,CELL,CELL);return c.toDataURL()});
 const G=size(),P=F*G.s,U=P/9.4,tilt=Math.atan2(AIM[1]-CAM[1],CAM[2]-AIM[2]),css=(...a)=>a.join(';');
 el.style.cssText+=css(`perspective:${P}px`,`perspective-origin:50% ${G.cy}px`);
 el.innerHTML=`<div class="w" style="top:${G.cy}px;transform:translateZ(${P}px) rotateX(${tilt}rad) translate3d(${-CAM[0]*U}px,${CAM[1]*U}px,${-CAM[2]*U}px)">`+B.slice(0,NBOOT).map(b=>{const z=U*b.s,o=`width:${z}px;height:${z}px;margin:${-z/2}px`,sd=b.x>0?-1:1;
- return `<div class="b" style="transform:translate3d(${b.x*U}px,${-b.y*U}px,${b.z*U}px)"><div class="f" style="--h:${-11*U}px;--o:${-.13*U}px;animation-delay:${b.d}s"><div class="b" style="transform:rotateY(${b.ry}rad) rotateZ(${-b.rz}rad)"><i style="${o};transform:rotateY(${sd*90}deg) translateZ(${z/2-1}px);background-image:url(${pic[b.ring]});filter:brightness(.5)"></i><i style="${o};transform:translateZ(${z/2}px);background-image:url(${pic[b.cell]})"></i></div></div></div>`}).join('')+'</div><p>loading…</p>';
+ return `<div class="b" style="transform:translate3d(${b.x*U}px,${-b.y*U}px,${b.z*U}px)"><div class="f" style="--h:${-11*U}px;--o:${-.13*U}px;animation-delay:${b.d}s"><div class="b" style="transform:rotateY(${b.ry}rad) rotateZ(${-b.rz}rad)"><i style="${o};transform:rotateY(${sd*90}deg) translateZ(${z/2-1}px);background-image:url(${pic[b.ring]});filter:brightness(.5)"></i><i style="${o};transform:translateZ(${z/2}px);background-image:url(${pic[b.cell]})"></i></div></div></div>`}).join('')+`</div><p>loading…</p><div class="g" style="--k:${COLS[0]};--j:${COLS[1]}"><i style="background-image:url(${pic[0]})"></i><b>LOADING</b></div>`;
 // the game waits for the first picture of this page, or a phone that has everything stored would freeze on a black screen
 let seen;const shown=new Promise(r=>seen=r);el.addEventListener('animationstart',()=>{const c=new MessageChannel();c.port1.onmessage=()=>seen();c.port2.postMessage(0)},{once:true});setTimeout(()=>seen(),700);
-return {id,w,asked,COLS,B,NBOOT,atlas,CAM,AIM,F,TALL,size,el,shown,t0:performance.now(),BUILT:1750}})();
+return {id,w,asked,COLS,B,NBOOT,atlas,CAM,AIM,F,TALL,size,el,shown,gate,t0:gate?Infinity:performance.now(),BUILT:1750}})();
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -335,7 +339,7 @@ const resume=()=>{userPaused=false;if(coming&&coming.held)goNext();else w.play()
 function hush(){userPaused=true;starting=false;if(limp){limp=0;basePos=pos();playing=false}if(!coming||!coming.at){w.pause();return}basePos=pos();playing=false;w.pause();for(const y of coming.ways)y.d.w.pause();coming.at=0;coming.held=true;$('nextbtn').style.display='none';$('play').textContent='▶ Play'}
 const loadUrl=s=>w.load(s.url,{...OPT,auto_play:true});
 // no sound for a while: offer a button. First tap restarts the player, the second loads the song again, the third moves on
-setInterval(()=>{if(over||!stalled||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
+setInterval(()=>{if(over||!stalled||(OPEN&&!OPEN.wait)||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
   $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
 $('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const c=coming;if(c&&c.at){if($('nextgo').textContent[0]==='S'){for(const y of c.ways)y.d.w.pause();setIdx++;coming=null;goNext()}else nudge();return}const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else goNext()};
 wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{ready=true;if(starting)w.play()});
@@ -1548,6 +1552,8 @@ document.addEventListener('click',sndWake,true);document.addEventListener('point
 {const d0=deck;d0.w.bind(SC.Widget.Events.PAUSE,()=>{if(mine(d0)&&ac&&FXM&&!userPaused&&!over&&now()-acAt<2500){sndOff();w.play()}})}
 const sndOff=()=>{FXM=0;store2.set('htb-fx',0);if(ac){ac.close();ac=null}document.querySelectorAll('button.snd').forEach(x=>x.sync())};
 const sndBtn=()=>{const b=document.createElement('button');b.className='snd';b.sync=()=>{b.innerHTML=`Sounds: <b>${FXM?'on':'off'}</b>`};b.sync();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 8px 0';b.onclick=()=>{if(FXM)sndOff();else{FXM=1;store2.set('htb-fx',1);sndWake();b.sync()}};return b};
+// a block that can't go there leans a little instead, so every slide is answered
+const lean=d=>{cur2.lean=d*.3};
 function move(d){if(fuse)return false;const b=cur2;if(!clash(b.c+d,b.r)){b.c+=d;b.wait=Math.max(0,b.wait-1);if(coach&&coach.i===0)coachStep(1);return true}return false}
 function turn(){if(fuse||(coach&&coach.i===0))return;if(coach&&coach.i===1)coachStep(2);const o=cur2.k;let k=[o[2],o[0],o[3],o[1]];
   // a small piece stays at the bottom left of its square, and steps aside when a wall or the stack is in the way
@@ -1760,18 +1766,27 @@ const cellXY=(c,r)=>[BX+(c+.5)*S,BY+(r+.5)*S];
 // ---- touch: slide to move, tap to turn, flick down to drop, drag down slowly to lower
 // every finger is followed on its own, so a resting thumb or a lift the phone never reported can't block the others
 const fingers=new Map();
-cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}if(over||!playing||e.clientY>VH)return;
-  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:now(),moved:false,b:cur2,vy:0,ly:e.clientY,lt:now()})});
-cv.addEventListener('pointermove',e=>{const tc=fingers.get(e.pointerId);if(!tc||over||!playing)return;const x=e.clientX,y=e.clientY,q=S*(tc.moved?.72:.5),n=now(); // the first step comes at half a column, so a slide answers at once
- if(n>tc.lt){tc.vy=tc.vy*.4+.6*(y-tc.ly)/(n-tc.lt);tc.ly=y;tc.lt=n}
+// The strip with the buttons counts too: that is where a thumb rests. A slide may even begin on a button; then the button is not pressed
+const bar=$('bar');let eat=0;
+const down=e=>{const btn=!!(e.target.closest&&e.target.closest('button'));if(e.currentTarget===cv)try{cv.setPointerCapture(e.pointerId)}catch(x){}if(over||!playing||OPEN)return;
+  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:now(),moved:false,btn,b:cur2,vy:0,ly:e.clientY,lt:now()})};
+// the first step comes at half a column, so a slide answers at once. A quick swipe can cross several columns between two pictures: all of them count
+const slide=(tc,x,y)=>{let q;while(Math.abs(x-tc.x)>(q=S*(tc.moved?.72:.5))){const d=Math.sign(x-tc.x);tc.moved=true;tc.x+=d*q;tc.y=y;if(!move(d)){lean(d);tc.x=x;break}}};
+const drag=e=>{const tc=fingers.get(e.pointerId);if(!tc||over||!playing)return;const x=e.clientX,y=e.clientY,n=now();
+  if(n>tc.lt){tc.vy=tc.vy*.4+.6*(y-tc.ly)/(n-tc.lt);tc.ly=y;tc.lt=n}
   if(tc.b!==cur2){tc.b=cur2;tc.y=y;tc.used=true} // a new block never inherits the push that dropped the last one
   const down=y-tc.y,side=x-tc.x;if(!tc.used&&down>S*.7&&down>Math.abs(side)*1.4&&tc.vy>.55){tc.moved=true;hard();tc.b=cur2;tc.used=true;tc.y=y;tc.x=x;return}
   if(tc.used&&tc.vy<.15){tc.used=false;tc.y=y}
-  if(Math.abs(side)>q){tc.moved=true;const d=Math.sign(side);tc.x+=d*q;if(!move(d))tc.x=x;tc.y=y}
-  else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!fuse&&!(coach&&coach.i<3)&&!clash(cur2.c,cur2.r+1))cur2.r++}});
+  if(Math.abs(side)>S*(tc.moved?.72:.5))slide(tc,x,y);
+  else if(!tc.used&&down>S*.9&&down>Math.abs(side)){tc.moved=true;tc.y+=S*.9;if(!fuse&&!(coach&&coach.i<3)&&!clash(cur2.c,cur2.r+1))cur2.r++}};
 // a tap may wobble or linger a little: up to the first step of a slide it still turns, so no touch is lost in between
-const lift=e=>{const p=fingers.get(e.pointerId);if(!p)return;fingers.delete(e.pointerId);if(e.type==='pointerup'&&!over&&playing&&!p.moved&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<S*.5&&now()-p.t0<500)turn()};
-cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+const lift=e=>{const p=fingers.get(e.pointerId);if(!p)return;fingers.delete(e.pointerId);if(e.type==='pointerup'&&!over&&playing){
+  if(Math.abs(e.clientX-p.x)>Math.abs(e.clientY-p.y))slide(p,e.clientX,e.clientY); // the last bit of a quick swipe may come only with the lift
+  if(!p.moved&&!p.btn&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<S*.5&&now()-p.t0<500)turn()}if(p.moved&&p.btn)eat=now()};
+for(const el of[cv,bar]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',drag);el.addEventListener('pointerup',lift);el.addEventListener('pointercancel',lift)}
+bar.addEventListener('click',e=>{if(now()-eat<400){eat=0;e.stopPropagation();e.preventDefault()}},true);
+// SoundCloud's own player swallows every touch on it: while the music plays it lets them through to the game
+setInterval(()=>bar.classList.toggle('through',playing&&!over),200);
 addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventListener('blur',()=>fingers.clear());
 addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowUp:turn,ArrowDown:hard}[e.key];if(f){e.preventDefault();f()}});
 // ---- the room follows the board
@@ -1793,7 +1808,7 @@ const calmBtn=()=>{const b=document.createElement('button');b.className='calm';c
 showPicker=()=>{const len=s=>Math.floor(s.dur/60)+':'+String(Math.floor(s.dur%60)).padStart(2,'0');
   $('plist').innerHTML=`<button data-q="shuf" style="display:block;width:100%;text-align:left;margin:0 0 14px;padding:16px;background:#ff9a3c;color:#1a0d02;border-radius:12px"><span style="font:800 18px system-ui;display:block">▶ Shuffle everything</span><span style="font-weight:600;font-size:14px">${shown().length} tracks, one after another</span></button><button data-add="1" style="display:block;width:100%;text-align:left;margin:0 0 14px;padding:14px 16px;background:#1c140e;color:#fff3e2;border:1px solid #ff9a3c88;border-radius:12px"><span style="font:800 17px system-ui;display:block">+ Add a song from SoundCloud</span></button><div style="font:600 14px system-ui;color:#ffe08a;margin:0 2px 14px">◆ ${goalAll()} of ${SONGS.length*9} goals</div>`+shown().map(s=>{const b=bestOf(s);return `<button data-q="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;background:#1c140e;border:1px solid #3a2c20;border-radius:12px"><span><span style="font:800 17px system-ui;color:#fff3e2;display:block">${s.title}</span><span style="font:600 13px system-ui;color:#b9a994">${s.artist} · ${len(s)}</span></span><span style="text-align:right;white-space:nowrap"><span style="font-size:18px;color:#ffe08a;display:block">${starRow(b?starsFor(b,s):0)}</span><span style="font-size:12px;color:#ffe08a;display:block;letter-spacing:.02em">${goalRow(goalSum(s))}</span><span style="font:600 13px system-ui;color:#b9a994">${b||'not played'}</span></span></button>`}).join('');
   {const h=hiddenIds().map(id=>SONGS.find(s=>s.id===id)).filter(Boolean);if(h.length&&shown().length<SONGS.length)$('plist').innerHTML+='<div style="margin:26px 0 10px;font:700 14px/1.35 system-ui;color:#b9a994">Put away</div>'+h.map(s=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 10px;padding:8px 8px 8px 16px;border:1px solid #3a2c20;border-radius:12px"><span style="font:600 15px system-ui;color:#b9a994">${s.title}</span><button data-back="${s.id}" style="background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:14px;padding:9px 14px;white-space:nowrap">Bring back</button></div>`).join('')}
-  $('plist').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.add){location.href='../add/';return}if(b.dataset.back){store2.set('htb-hidden',hiddenIds().filter(x=>x!==b.dataset.back));const y=$('pick').scrollTop;showPicker();$('pick').scrollTop=y;return}location.search=b.dataset.q==='shuf'?shufQ():'?s='+b.dataset.q+'&set=1'});{const c=calmBtn();c.style.margin='0 0 14px';$('plist').insertBefore(c,$('plist').children[2])}$('pick').style.display='block'};
+  $('plist').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.add){location.href='../add/';return}if(b.dataset.back){store2.set('htb-hidden',hiddenIds().filter(x=>x!==b.dataset.back));const y=$('pick').scrollTop;showPicker();$('pick').scrollTop=y;return}SKIP();location.search=b.dataset.q==='shuf'?shufQ():'?s='+b.dataset.q+'&set=1'});{const c=calmBtn();c.style.margin='0 0 14px';$('plist').insertBefore(c,$('plist').children[2])}$('pick').style.display='block'};
 $('nexttrk').onclick=()=>{const v=SONGS.filter(s=>s===SONG||shown().includes(s));location.search='?s='+v[(v.indexOf(SONG)+1)%v.length].id+'&set=1'};
 // skip a song, or put it away for good (the list can bring it back)
 const skipSong=()=>{if(over)return;userPaused=false;if(SETMODE)goNext();else{w.pause();playing=false;endSet(true)}};
@@ -1994,7 +2009,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
     if(F2.hit===null||left2>.1){const rr=S*(1.75+1.7*Math.min(1,Math.max(0,left2)/(2*BAR)));tx.lineWidth=3;tx.strokeStyle='rgba(255,255,255,.45)';tx.beginPath();tx.arc(mx,my,S*1.75,0,7);tx.stroke();tx.lineWidth=5+3*pop;tx.strokeStyle=left2<=.1?'#fff':'#ffe08a';tx.beginPath();tx.arc(mx,my,rr,0,7);tx.stroke()}
   }else if(!over){if(coach&&coach.i===3){const [x]=cellXY(coach.c,0),p=.5+.5*Math.sin(t*7);cx.fillStyle=`rgba(255,240,200,${.1+.12*p})`;cx.fillRect(x-S*.5,BY,S*2,S*M);cx.strokeStyle=`rgba(255,240,200,${.5+.4*p})`;cx.lineWidth=2;cx.strokeRect(x-S*.5,BY,S*2,S*M)}
     for(const side of[0,1]){const lo=b.k[2+side]?1:0;if(!b.k[lo*2+side])continue;let r=b.r+lo;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side];if(!o)continue;const w=r-(lo-up),[x,y]=cellXY(b.c+side,w);if(w>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
-    b.x+=(b.c-b.x)*Math.min(1,dF*45);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(1e-8,dF);const [mx,my]=cellXY(b.x+.5,b.y+.5),zs=cellsOf(b).length;cx.save();cx.translate(mx-(b.k[1]||b.k[3]?0:S*.5),my+(b.k[0]||b.k[1]?0:S*.5));if(zs<4)cx.scale(.6+.1*zs,.6+.1*zs);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{if(!o)return;const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
+    b.x+=(b.c-b.x)*Math.min(1,dF*45);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(1e-8,dF);b.lean=(b.lean||0)*Math.exp(-dF*14);const [mx,my]=cellXY(b.x+b.lean+.5,b.y+.5),zs=cellsOf(b).length;cx.save();cx.translate(mx-(b.k[1]||b.k[3]?0:S*.5),my+(b.k[0]||b.k[1]?0:S*.5));if(zs<4)cx.scale(.6+.1*zs,.6+.1*zs);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{if(!o)return;const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
   cx.restore();
   // the sweep: a club laser. Its lamp is set into the frame, the beam swings across in time and burns where it meets the stack; from there it cuts straight down through the column it is on. Never straight down from the top: that is another game's line
   if(playing&&!q&&t>T0){const x=BX+sx*S,yb=BY+S*M,lc=Math.max(0,Math.min(N-1,Math.floor(sx))),hot=cols[1],oy=BY;let tr=0;while(tr<M&&!at(lc,tr))tr++;const yt=BY+S*tr;laserY=laserY===null?yt:laserY+(yt-laserY)*Math.min(1,dF*16);const yh=Math.max(BY+S*1.4,Math.min(laserY,yb-3));
@@ -2043,9 +2058,21 @@ const {B:SB,COLS:SC2}=INTRO,sign=(()=>{const g=new THREE.Group();labRoot.add(g);
   const veil=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({color:0x020104,transparent:true,depthTest:false,depthWrite:false,fog:false}));veil.renderOrder=5.5;veil.frustumCulled=false;veil.position.z=-9.5;g.add(veil);
   const floor=SC2.map((h,i)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),addM({map:glowTex,depthTest:true}));o.renderOrder=5.7;o.position.set(0,.03+.01*i,i?-6.2:-8.5);o.scale.set(i?11:14,1,i?6:9);o.userData.c=new THREE.Color(h);o.frustumCulled=false;g.add(o);return o});
   g.visible=false;return {g,main,mir,veil,floor,aI}})();
+// The first tap lets the phone make sound: the song itself plays under the opening, from its first drop, where the room is at its fullest.
+// Play takes it back to the start, so every run of a song is the whole song. on: playing under the opening, from/to: the part that goes round
+const PRE={on:false,sought:false,...(()=>{const s=SECS.find(x=>x.kind!=='intro'),from=s?s.drop:T0+64*SPB,q=SECS.find(x=>x.a>from+8*BAR);return {from,to:Math.min(q?q.a:1e9,END-35)}})()};
+const seekPre=()=>{PRE.sought=true;w.seekTo(PRE.from*1000);basePos=PRE.from;baseNow=now()};
+const fromTop=()=>{stall();toStart();staleUntil=now()+8000;w.seekTo(0)}; // the player may still report the old place for a while
+const SKIP=()=>{try{sessionStorage.setItem('htb-skip','1')}catch(e){}}; // a song picked from the list goes straight to the name
 OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
   // the song's own tempo, somewhere in a steady part
-  t(){if(this.wait&&playing&&!stalled){const a=this.last,b=gt();OPEN=null;blastT+=b-a;for(const j of jets2)j.t0+=b-a;for(const x of hits)x.t+=b-a;comp.cut();return b}return this.last=T0+this.b0*SPB+(now()-this.at)/1000}};
+  t(){if(this.wait&&playing&&!stalled){const a=this.last,b=gt();OPEN=null;blastT+=b-a;for(const j of jets2)j.t0+=b-a;for(const x of hits)x.t+=b-a;comp.cut();return b}
+    const n=now(),free=this.last===undefined?T0+this.b0*SPB:this.last+(n-this.at)/1000;this.at=n;
+    if(PRE.on&&playing&&!stalled){if(!PRE.sought||gt()>=PRE.to)seekPre();const g=gt();if(this.sh===undefined||Math.abs(g+this.sh-free)>.5)this.sh=Math.round((free-g)/SPB)*SPB;return this.last=g+this.sh} // on the beat of the song you hear
+    return this.last=free}};
+// the tap on the first screen
+function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;if(!playing)w.play();playSnd()}
+if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};if(ready)open();else{w.bind(SC.Widget.Events.READY,open);setTimeout(open,5000)}}
 const introEase=x=>x<=0?0:x>=1?1:x*x*(3-2*x),_iq=new THREE.Quaternion(),_ip=new THREE.Vector3(),_ie=new THREE.Euler();
 let introEnd=0; // when the last blocks of the name are gone
 function openShow(t,cols){const n=now(),O=OPEN;if(!O&&n>introEnd){sign.g.visible=false;return}
@@ -2084,10 +2111,10 @@ const speed=document.createElement('p');$('panel').appendChild(speed);setInterva
 // how to play: new players are shown in the song itself, everyone else gets one tip
 const TIPS=['Bigger patches of one colour pay more. The more the light clears in one pass, the better.','In a breakdown the light stops. Fill the bar to make the drop stronger, then swipe the glowing block down to blow up the whole board on the drop.','Climb past ×4 with big clears. What each step asks for follows your own pace, so take your time.','Dashed blocks will fall together into a new square. A gold glow comes back for it and pays three times.','Good play fills the line under the board. When it is full, you can hold the light and build one huge clear.','A ✦ takes every block of its colour that it touches.','Every song brings different surprises each time you play it.'];
 // the way in: Play starts the song that was picked, or any song that opens in this room
-const learnBtn=()=>{const b=document.createElement('button');b.textContent='How to play';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const z=new URLSearchParams(location.search);z.set('s',SONG.id);z.set('learn','1');location.search=z.toString()};return b};
+const learnBtn=()=>{const b=document.createElement('button');b.textContent='How to play';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const z=new URLSearchParams(location.search);z.set('s',SONG.id);z.set('learn','1');SKIP();location.search=z.toString()};return b};
 {const d=document.createElement('div');d.id='labstart';d.style.setProperty('--k',INTRO.COLS[1]);d.innerHTML=(RIVAL.n?`<p class="rival"><b>Your friend scored ${plain(RIVAL.n)}. Beat it!</b>${RIVAL.seed?'<br>You get the same blocks.':''}</p>`:'')+'<div class="in"><button class="go">PLAY</button><button class="pick"></button><div class="row"></div></div>';$('game').append(d);$('game').classList.add('opening');
-  const row=d.querySelector('.row'),pk=d.querySelector('.pick'),go=()=>{d.remove();openGo()};pk.textContent=INTRO.asked?'♫ '+SONG.title:'Choose a song';pk.onclick=()=>{showPicker();$('pickclose').style.display='block'};
-  d.querySelector('.go').onclick=()=>{go();starting=true;if(!playing)w.play()};w.bind(SC.Widget.Events.PLAY,go);
+  const row=d.querySelector('.row'),pk=d.querySelector('.pick'),go=()=>{if(PRE.on)return;d.remove();openGo()};pk.textContent=INTRO.asked?'♫ '+SONG.title:'Choose a song';pk.onclick=()=>{showPicker();$('pickclose').style.display='block'};
+  d.querySelector('.go').onclick=()=>{const p=PRE.on;PRE.on=false;go();if(p)fromTop();starting=true;if(!playing)w.play()};w.bind(SC.Widget.Events.PLAY,go);
   if(!coach){const b=learnBtn();b.style.cssText='';row.append(b)}if(!lat){const b=document.createElement('button');b.id='hpbtn';b.textContent='Wireless headphones?';b.onclick=()=>{d.querySelector('.go').click();$('panel').classList.add('on')};row.append(b)}const c=calmBtn();c.style.cssText='';row.append(c)}
 {const z=learnBtn();z.classList.add('extra');$('putaway').classList.add('extra');$('putaway').before(z);if(coach){$('close').addEventListener('click',()=>$('panel').classList.remove('first'))}}
 $('pickclose').nextElementSibling.nextElementSibling.textContent=TIPS[Math.floor(Math.random()*TIPS.length)];

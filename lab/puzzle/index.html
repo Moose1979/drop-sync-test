@@ -268,7 +268,7 @@ const resume=()=>{userPaused=false;if(coming&&coming.held)goNext();else w.play()
 function hush(){userPaused=true;starting=false;if(limp){limp=0;basePos=pos();playing=false}if(!coming||!coming.at){w.pause();return}basePos=pos();playing=false;w.pause();for(const y of coming.ways)y.d.w.pause();coming.at=0;coming.held=true;$('nextbtn').style.display='none';$('play').textContent='▶ Play'}
 const loadUrl=s=>w.load(s.url,{...OPT,auto_play:true});
 // no sound for a while: offer a button. First tap restarts the player, the second loads the song again, the third moves on
-setInterval(()=>{if(over||!stalled||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
+setInterval(()=>{if(over||!stalled||(OPEN&&!OPEN.wait)||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
   $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
 $('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const c=coming;if(c&&c.at){if($('nextgo').textContent[0]==='S'){for(const y of c.ways)y.d.w.pause();setIdx++;coming=null;goNext()}else nudge();return}const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else goNext()};
 wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{ready=true;if(starting)w.play()});
