@@ -99,7 +99,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - **The lesson** (`coach`): a new player learns in the first song (slide, tap, flick, make a square, the light clears it). The block waits until each move is made. Shown once (`htb-learned`), never to someone with scores; "How to play" brings it back.
 - **Nothing opens by itself:** settings and sharing only on request (the user's choice). "Wireless headphones?" on the start card opens the delay setting.
 - **Sharing** (`share()`): the end card and the settings panel share a link with `&beat=`: the friend gets the same song and a score to beat (`RIVAL`). `SHARE` in `build_lab.py` holds the link preview (`share.jpg`) and home screen icon.
-- **Touch:** each finger is followed on its own (`fingers`). Never let one finger's state block another: phones sometimes don't report a lift, and that once left players only able to rotate.
+- **Touch:** each finger is followed on its own (`fingers`). Since v39 the first step of a slide comes at half a column (then 0.72 each), and anything short of that is a tap, up to half a second long: before, a touch that moved 14 to 31 pixels did nothing at all. The picture follows a slide in about 30 ms and a turn in about 130. Never let one finger's state block another: phones sometimes don't report a lift, and that once left players only able to rotate.
 
 ## The engine: how it works
 
