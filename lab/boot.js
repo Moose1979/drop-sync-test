@@ -15,7 +15,10 @@ const face=(x,Z,ch,ring,col)=>{const [H,St]=hsl(col),C=(l,a=1)=>`hsla(${H},${St}
  const box=(o,r)=>{x.beginPath();x.roundRect?x.roundRect(o,o,512-2*o,512-2*o,r):x.rect(o,o,512-2*o,512-2*o)};
  if(ring){x.shadowColor=C(55);x.shadowBlur=44*k;x.lineWidth=24;x.strokeStyle=C(62);box(50,66);x.stroke();x.shadowBlur=0;x.lineWidth=7;x.strokeStyle=C(92);x.stroke()}else{x.lineWidth=9;x.strokeStyle=C(72,.8);box(48,66);x.stroke()}
  if(ch){x.font='900 345px system-ui,-apple-system,sans-serif';x.textAlign='center';x.shadowColor=ring?C(60):C(12,.9);x.shadowBlur=(ring?46:30)*k;x.fillStyle='#fff';x.fillText(ch,256,380);x.shadowBlur=0;x.fillText(ch,256,380)}
- else if(ring){x.lineWidth=22;x.strokeStyle=C(60);box(190,24);x.stroke()}else{x.fillStyle=C(80);x.shadowColor=C(80);x.shadowBlur=50*k;box(196,24);x.fill()}x.restore()};
+ // without a letter: a speaker or a round lamp, as in the game
+ else{const o=(r,c,w)=>{x.beginPath();x.arc(256,256,r,0,7);if(w){x.lineWidth=w;x.strokeStyle=c;x.stroke()}else{x.fillStyle=c;x.fill()}};
+ if(ring){x.fillStyle=gr;x.fillRect(0,0,512,512);x.lineWidth=8;x.strokeStyle=C(45,.55);box(34,62);x.stroke();x.shadowColor=C(55);x.shadowBlur=44*k;o(146,C(62),26);x.shadowBlur=0;o(146,C(92),8);x.shadowColor=C(70);x.shadowBlur=30*k;o(26,C(80))}
+ else{const g=x.createRadialGradient(256,256,60,256,256,186);g.addColorStop(0,C(5));g.addColorStop(1,C(22));o(190,g);for(const r of[108,134,160])o(r,C(30,.7),5);x.shadowColor=C(60);x.shadowBlur=26*k;o(190,C(70),13);x.shadowBlur=34*k;const h=x.createRadialGradient(236,230,6,256,256,84);h.addColorStop(0,C(90));h.addColorStop(1,C(52));o(80,h)}}x.restore()};
 const LET='BLOCKPARTY',CELL=256,atlas=document.createElement('canvas');atlas.width=atlas.height=CELL*4;const ax=atlas.getContext('2d'),at=i=>[(i%4)*CELL,(i>>2)*CELL];
 for(let i=0;i<12;i++){const [x,y]=at(i),ring=i===1||i>6?1:0;ax.save();ax.translate(x,y);ax.beginPath();ax.rect(0,0,CELL,CELL);ax.clip();face(ax,CELL,i>1?LET[i-2]:'',ring,COLS[ring]);ax.restore()}
 // ---- where every block stands, in the room's own measure. d = when it starts to fall
