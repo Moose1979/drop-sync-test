@@ -440,8 +440,13 @@ const lift=e=>{const p=fingers.get(e.pointerId);if(!p)return;fingers.delete(e.po
   if(!p.moved&&!p.btn&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<S*.5&&now()-p.t0<500)turn()}if(p.moved&&p.btn)eat=now()};
 for(const el of[cv,bar]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',drag);el.addEventListener('pointerup',lift);el.addEventListener('pointercancel',lift)}
 bar.addEventListener('click',e=>{if(now()-eat<400){eat=0;e.stopPropagation();e.preventDefault()}},true);
-// SoundCloud's own player swallows every touch on it: while the music plays it lets them through to the game
-setInterval(()=>bar.classList.toggle('through',playing&&!over),200);
+// While the music plays only Pause and Next are there; restart, songs and settings come with Pause, where a thumb can't hit them by mistake.
+// SoundCloud's player works out of sight. Its rules ask for this line: who uploaded the song, their logo, and a link to it
+const credit=document.createElement('a');credit.id='credit';credit.target='_blank';credit.rel='noopener';credit.innerHTML='<span></span><i role="img" aria-label="SoundCloud"></i>';bar.append(credit);
+let credOf=null,credAt=0,credOk=false;const credSay=(title,by,url)=>{credit.firstChild.textContent=title+' · '+by;credit.href=/^https:\/\/(www\.|m\.)?soundcloud\.com\//.test(url||'')?url:'https://soundcloud.com'};
+setInterval(()=>{const on=playing&&!over;if(on!==bar.classList.contains('through'))bar.classList.toggle('through',on);
+  if(credOf!==SONG){credOf=SONG;credOk=false;credAt=now();credSay(SONG.title,SONG.artist,SONG.url)}
+  if(!credOk&&playing&&!stalled&&!(coming&&coming.at)&&now()-credAt>1500&&w.getCurrentSound){credAt=now();const s=SONG,d=deck;w.getCurrentSound(x=>{if(!x||!x.user||s!==SONG||d!==deck)return;credOk=true;credSay(SONG.title,x.user.username||SONG.artist,x.permalink_url)})}},200);
 addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventListener('blur',()=>fingers.clear());
 addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowUp:turn,ArrowDown:hard}[e.key];if(f){e.preventDefault();f()}});
 // ---- the room follows the board

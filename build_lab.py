@@ -3,6 +3,7 @@
   python build_lab.py      -> lab/puzzle/, lab/room/ and lab/blocks/
   python build_lab.py 21   -> also v21/index.html: falling blocks, the main game since v21
 """
+import base64
 import json, sys
 from build import ROOT, read, songs
 
@@ -87,7 +88,8 @@ OPENING = """
 #boot .g{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:34px;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.5,0,1,.6);transform:translateY(30vh);pointer-events:none}#boot.gate .g{display:grid;opacity:1;transform:none}#boot.gate :is(.w,p){display:none}#boot.ready{cursor:pointer}
 #boot .g i{position:relative;width:132px;height:132px;border-radius:19px;animation:gp .48s linear infinite}@keyframes gp{0%{transform:scale(1.07);box-shadow:0 0 70px var(--k)}70%,100%{transform:none;box-shadow:0 0 26px var(--k)}}
 #boot .g b{color:#ffffff80;font:800 15px system-ui;letter-spacing:.2em;text-indent:.2em}#boot.ready .g b{color:#fff;font-size:22px;text-shadow:0 0 18px var(--j)}
-#bar,#bar *{touch-action:none}#bar.through iframe{pointer-events:none}
+#bar,#bar *{touch-action:none}#bar iframe{position:absolute;left:10px;bottom:8px;width:300px;height:80px;flex:none;opacity:.01;pointer-events:none;z-index:-1}#bar.through :is(#restart,#pickbtn,#set){display:none!important}#bar button{min-width:52px}
+#credit{flex:1 1 100%;display:flex;align-items:center;gap:9px;height:20px;overflow:hidden;color:#cbbca6;font:500 12px/20px system-ui;text-decoration:none}#credit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#credit i{flex:none;width:108px;height:13px;background:url(SCLOGO) left center/contain no-repeat}#bar.through #credit{pointer-events:none}
 #bar,#lab,.layer{transition:opacity .45s}#game.opening :is(#bar,#lab,.layer){opacity:.01}#game.opening :is(#cue,#coach,#hold,#swipe){visibility:hidden}
 #labstart{inset:0;z-index:5;display:block;background:none;padding:0;opacity:0;pointer-events:none;transition:opacity .5s .55s}#labstart.on{opacity:1;pointer-events:auto}
 #labstart::before{content:"";position:absolute;inset:62% 0 0;background:linear-gradient(transparent,#05030acc)}
@@ -126,7 +128,7 @@ def build(name, title, to=None):
     head = swap(head, "<p>Notes don't count while this is open.</p>", "")
     head = swap(head, '<div id="msg"></div>', '<canvas id="lab"></canvas><div id="msg"></div>')
     if name == "blocks":
-        head = head.replace("</style>", OPENING + "</style>", 1).replace("<style>", SHARE.replace("ROOT", "../" if to else "../../") + "<style>", 1)
+        head = head.replace("</style>", OPENING.replace("SCLOGO", "data:image/png;base64," + base64.b64encode((ROOT / "lab/soundcloud.png").read_bytes()).decode()) + "</style>", 1).replace("<style>", SHARE.replace("ROOT", "../" if to else "../../") + "<style>", 1)
     first = ""
     if name == "blocks":  # the loading page comes first, and the game lets it be seen before it starts its own work
         head = swap(head, '<div id="load">loading…</div>', '<div id="load" style="display:none"></div>')
