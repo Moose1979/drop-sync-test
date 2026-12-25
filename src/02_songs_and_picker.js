@@ -1,5 +1,8 @@
 // ================= songs =================
 const SONGS=__SONGS__;
+// songs the player added on the page add/: kept on the phone, first in the list. Anything odd in there is left out
+{let l=[];try{l=JSON.parse(localStorage.getItem('htb-mine')||'[]')}catch(e){}const T=x=>String(x||'').replace(/[<>]/g,''),n=(...v)=>v.every(Number.isFinite);
+if(Array.isArray(l))SONGS.unshift(...l.filter(s=>s&&/^u\d+$/.test(s.id)&&/^https:\/\/(api\.)?soundcloud\.com\//.test(s.url)&&n(s.dur,s.bpm,s.T0,s.par)&&s.bpm>60&&s.bpm<200&&s.dur>60&&typeof s.w==='string'&&s.w.length>500&&Array.isArray(s.secs)&&s.secs.every(q=>n(q.a,q.drop)&&q.drop>q.a)).map(s=>({...s,title:T(s.title),artist:T(s.artist),world:[0,1,2,3,4].includes(s.world)?s.world:0,mine:true,w:[...s.w].map(c=>c.charCodeAt(0)-35)})))}
 const qs=new URLSearchParams(location.search);
 let SONG=SONGS.find(s=>s.id===qs.get('s'));
 let DIFF=qs.get('d')||(()=>{try{return localStorage.getItem('htb-diff')}catch(e){return null}})()||'club';if(!['chill','club','peak'].includes(DIFF))DIFF='club';

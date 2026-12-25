@@ -3,6 +3,7 @@
 // phone's own animations, so they keep falling even while the game itself is busy getting ready. lab/intro.js then takes over, in the
 // same spot, with the same blocks in the real room.
 window.INTRO=(()=>{const WORLDS=__WORLDS__,q=new URLSearchParams(location.search),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+try{for(const s of get('htb-mine',[]))if(/^u\d+$/.test(s.id))WORLDS[s.id]=[0,1,2,3,4].includes(s.world)?s.world:0}catch(e){} // songs the player added
 // which room, and with it which song: the one asked for, or any song that starts in the next room
 let id=q.get('s'),w=WORLDS[id];const asked=w!==undefined;if(!asked){const away=get('htb-hidden',[]),last=get('htb-room',1);for(let i=1;i<6&&w===undefined;i++){const r=(last+2*i)%5,l=Object.keys(WORLDS).filter(k=>WORLDS[k]===r&&!away.includes(k));if(l.length){w=r;id=l[Math.floor(Math.random()*l.length)]}}if(w===undefined){id=Object.keys(WORLDS)[0];w=WORLDS[id]}}
 try{localStorage.setItem('htb-room',w)}catch(e){}
