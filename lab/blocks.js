@@ -215,7 +215,7 @@ function sweep(ctx,out,buf,from,to,len,beat,big){const s=ctx.createBufferSource(
   s.connect(h);h.connect(f);f.connect(v);v.connect(g);g.connect(out);s.start(from,Math.random()*.3);s.stop(to+.02);
   const c=ctx.createBufferSource(),ch=ctx.createBiquadFilter(),cl=ctx.createBiquadFilter(),cg=ctx.createGain(),d=big?1.5:.7;c.buffer=buf;c.loop=true;ch.type='highpass';ch.frequency.value=2400;cl.type='lowpass';cl.frequency.setValueAtTime(14000,to);cl.frequency.exponentialRampToValueAtTime(4500,to+d);cg.gain.setValueAtTime(0,to);cg.gain.linearRampToValueAtTime(big?.2:.17,to+.003);cg.gain.exponentialRampToValueAtTime(.0003,to+d);c.connect(ch);ch.connect(cl);cl.connect(cg);cg.connect(out);c.start(to,Math.random()*.3);c.stop(to+d+.02)}
 // the short ones, worked out once from filtered noise and kept: a tick, a flick, the burst of a ring, the release of a bomb, the shot of the lasers. No tones, nothing below 300 Hz
-const KIT={co2:[2.3,t=>450+2100*Math.min(1,t/.95)**1.3*Math.exp(-Math.max(0,t-1.15)*1.6),.75,2,t=>Math.min(1,t*30)*(t<1.2?.3+.7*Math.min(1,t/.95)**1.4:Math.exp(-(t-1.2)*3.4))*(1+.12*Math.sin(t*61)+.08*Math.sin(t*97+1)),2.6], // a deep, wide whoosh that opens at once, swells as the smoke comes closer, and dies away
+const KIT={co2:[3,t=>450+2100*Math.min(1,t/.95)**1.3*Math.exp(-Math.max(0,t-1.15)*1.6),.75,2,t=>Math.min(1,t*30)*(t<1.2?.3+.7*Math.min(1,t/.95)**1.4:Math.exp(-(t-1.2)*2))*(1+.12*Math.sin(t*61)+.08*Math.sin(t*97+1)),2.6], // a deep, wide whoosh that opens at once, swells as the smoke comes closer, and dies away
  tick:[.04,(t,u)=>2600,6,1,t=>Math.exp(-t*150)],flick:[.13,(t,u)=>2600*(1+1.2*u),8,1,(t,u)=>Math.pow(Math.sin(Math.PI*u),1.5)],burst:[.7,t=>2600*Math.exp(-t*5)+350,.9,2,t=>Math.exp(-t*6.5)],release:[.8,t=>7000*Math.exp(-t*3)+700,2,1,t=>Math.exp(-t*5)],air:[.6,()=>3000,.7,0,t=>Math.exp(-t*7)],
   shot:[.5,t=>3000+5500*Math.exp(-t*9),1.1,1,t=>Math.min(1,t*700)*Math.exp(-t*8)*(.35+.65*(t<.02?1:Math.pow(.5+.5*Math.cos(6.283*88*t),2)))]};
 function render([len,f,q,kind,env,drive],R){const n=len*R|0,x=new Float32Array(n);let lo=0,bp=0,l3=0,pk=0;for(let i=0;i<n;i++){const t=i/R,u=i/n,g=2*Math.sin(Math.PI*Math.min(9500,f(t,u))/R);lo+=g*bp;const hi=Math.random()*2-1-lo-bp/q;bp+=g*hi;let v=kind===1?bp:kind?lo:hi;l3+=.0427*(v-l3);v-=l3;x[i]=v*env(t,u);pk=Math.max(pk,Math.abs(x[i]))}for(let i=0;i<n;i++){x[i]/=pk;if(drive)x[i]=Math.tanh(x[i]*drive)}return x}
@@ -322,8 +322,8 @@ function holdShow(t,dF,cols,kick){const v=held?.15+.85*Math.min(1,sq.length/24):
   const n=2*Math.ceil(holdG*5);for(let i=0;i<n;i++){const s=i&1?1:-1,j=(i>>1)+1;beam(s*(j-.5)*2.6,0,-44,s*j*.09*(1+.12*Math.sin(beatAt(t)*PI/4+j)),1,.12,40,2.2,cols[(i>>1)&1],Math.min(1,holdG*10-(i>>1)*2)*(1.1+(CALM?.4:1.5)*kick))}glowAt(0,3,-46,14+34*holdG,cols[1],.12+.3*holdG)}
 // The cannon stands at the stage and fires straight at the screen, at you on the dancefloor (the user's wish, after the one in Amnesia): out of the room, over the board and into your face, while fog fills the screen
 let nozY=9;
-function jetShow(t,cols){jetsF=jetsF.filter(j=>t-j.t0<2.3&&t-j.t0>-1);let big=null;for(const j of jetsF){const a=t-j.t0;if(a<=0)continue;lz(6,VW/2,-S,VW/2,VH+S,VW*.6,CALM?.5:1,a,cols[1]);big=a}
-  if(big!==null&&big>.15&&big<1.55)lz(7,VW/2,-S,VW/2,VH+S,VW*.6,CALM?.5:1,big,cols[1])}
+function jetShow(t,cols){jetsF=jetsF.filter(j=>t-j.t0<3.3&&t-j.t0>-1);let big=null;for(const j of jetsF){const a=t-j.t0;if(a<=0)continue;lz(6,VW/2,-S,VW/2,VH+S,VW*.6,CALM?.5:1,a,cols[1]);big=a}
+  if(big!==null&&big>.55&&big<3.3)lz(7,VW/2,-S,VW/2,VH+S,VW*.6,CALM?.5:1,big,cols[1])}
 // CO2 cannons: white plumes blasted up from both sides of the track
 const CP=26,CJ=8,co2=lights(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{uTop:{value:99},tN:{value:CLOUD.value||CLOUD},uTint:{value:new THREE.Color(1,1,1)}},
   vertexShader:'varying vec2 vU;varying vec3 vC;varying float vY,vX;void main(){vU=uv;vC=instanceColor;vec4 q=instanceMatrix*vec4(position,1.);vY=q.y;gl_Position=projectionMatrix*modelViewMatrix*q;vX=gl_Position.x/gl_Position.w;}',
@@ -601,15 +601,16 @@ float n3(vec2 p,float z){float f=floor(z),g=z-f;g=g*g*(3.-2.*g);return mix(n(p+m
 void main(){vec2 s=w/uS;vec3 c=uC,hot=mix(c,vec3(1),.62),r=vec3(0);
  if(uTy>7.5){o=texture(uF,vec2(w.x/uZ.x,1.-w.y/uZ.y));return;} // the smoke, drawn small, laid over the board
  if(uTy>6.5){ // the fog the jets leave: it builds up from the middle while they blow, thin enough that the blocks show through, and drifts apart after them
-  float t=uE;vec2 p=vec2(v.y,v.x-l*.36)/uS,q=p*.95/(.7+t*.9)+40.;float dd=length(p),ld=log(dd+.6);vec2 dr=p/(dd+.01)*2.6+vec2(ld*1.5-t*6.,ld*1.1-t*4.4);float rush=n(dr)*.6+n(dr*2.3+4.)*.4;q+=(vec2(n(q*1.3+3.),n(q*1.3+9.))-.5)*.35;float k=n(q)*.55+n(q*2.1+5.)*.28+n(q*4.4)*.17,li=(n(q)-n(q+vec2(.3,.45)))*.42+(n(q*2.1+5.)-n(q*2.1+5.+vec2(.3,.4)))*.16,th=-.6+max(0.,t-1.2)*2.1;
-  float a7=smoothstep(.6+.04*dd,1.05+.04*dd,t)*smoothstep(th,th+.6,k)*mix(.26,.64,smoothstep(.25,.72,k))*mix(1.,.45+1.1*rush,smoothstep(1.7,1.2,t)*smoothstep(.3,2.5,dd))*mix(.35,1.,smoothstep(1.1,2.4,length((w-uO)/uS)))*uA;o=vec4(clamp(mix(c,vec3(1.),.86)*(.9+.4*li+.15*k),0.,1.)*a7,a7);return;
+  float t=uE;vec2 p=vec2(v.y,v.x-l*.36)/uS,q=p*.95/(.7+t*.9)+40.;float dd=length(p),ld=log(dd+.6);vec2 dr=p/(dd+.01)*2.6+vec2(ld*1.5-t*6.,ld*1.1-t*4.4);float rush=n(dr)*.6+n(dr*2.3+4.)*.4;q+=(vec2(n(q*1.3+3.),n(q*1.3+9.))-.5)*.35;float k=n(q)*.55+n(q*2.1+5.)*.28+n(q*4.4)*.17,li=(n(q)-n(q+vec2(.3,.45)))*.42+(n(q*2.1+5.)-n(q*2.1+5.+vec2(.3,.4)))*.16,th=-.6+max(0.,t-1.4)*.88;
+  float a7=smoothstep(.6+.04*dd,1.05+.04*dd,t)*smoothstep(th,th+.6,k)*mix(.26,.68,smoothstep(.25,.72,k))*smoothstep(3.25,1.6,t)*mix(1.,.45+1.1*rush,smoothstep(1.7,1.2,t)*smoothstep(.3,2.5,dd))*mix(.35,1.,smoothstep(1.1,2.4,length((w-uO)/uS)))*uA;o=vec4(clamp(mix(c,vec3(1.),.86)*(.9+.4*li+.15*k),0.,1.)*a7,a7);return;
  }
- if(uTy>5.5){ // the CO2 cannon, seen from the front: it stands at the stage, a little above your eyes, and fires straight at you. It starts small and grows steadily, about a second until it fills the screen (the user's wish: at a third of a second it was over before you saw it). m = how many times bigger than at the cannon. When it shuts off, the middle opens first and the rest rushes past. uE = how old it is
+ if(uTy>5.5){ // the CO2 cannon, seen from the front: it stands at the stage, a little above your eyes, and fires straight at you. It starts small and grows steadily, about a second until it fills the screen (the user's wish: at a third of a second it was over before you saw it). m = how many times bigger than at the cannon. When it shuts off it thins out and leaves its fog, which drifts apart for two seconds. uE = how old it is
   float t=uE,on=1.15,r0=uS*.3;vec2 p=vec2(v.y,v.x-l*.36),D=vec2(0.,r0*.22);float m=length(p)/r0;for(int i=0;i<3;i++)m=length(p-D*m)/r0;
-  vec2 dr=normalize(p-D*m+vec2(.01));float mf=.75*exp(t*4.),mo=t>on?1./max(1.-(t-on)/.42,.004)-1.:0.,L=log(m+.6),z=L*1.8-t*9.;
+  vec2 dr=normalize(p-D*m+vec2(.01));float mf=.75*exp(t*4.),mo=t>on?1./max(1.-(t-on)/1.2,.004)-1.:0.,L=log(m+.6),z=L*1.8-t*9.;
   float k1=n3(dr*1.5,z),k2=n3(dr*4.2+20.,z*1.6),k3=n3(dr*10.+50.,z*2.2),k=k1*.48+k2*.33+k3*.19,li=(k1-n3(dr*1.5+vec2(.25,.3),z+.35))*.6+(k2-n3(dr*4.2+20.+vec2(.25,.3),z*1.6+.35))*.35;
-  float e=m*(1.+(k-.5)*.7),d=smoothstep(mf,mf*.72,e)*smoothstep(mo*.8,mo*1.25+.01,e),far=smoothstep(15.,2.,m*(1.+(k-.5)*1.2));
-  d*=mix(smoothstep(.2,.62,k)*.95,1.,far*.8)*(t>on?exp(-(t-on)*1.5):1.);d*=mix(.25,1.,smoothstep(1.1,2.4,length((w-uO)/uS)));
+  float fg=n3(dr*1.7+70.,t*2.)*.7+n3(dr*5.+90.,t*3.)*.3;mf*=.75+.75*smoothstep(.2,.8,fg); // the front comes in tongues, some far ahead of others: with an even edge it was a round ball
+  float e=m*(1.+(k-.5)*1.3),d=smoothstep(mf,mf*.35,e)*smoothstep(mo*.8,mo*1.25+.01,e),far=smoothstep(15.,2.,m*(1.+(k-.5)*1.2));
+  d*=mix(smoothstep(.2,.62,k)*.95,1.,far*.8)*(t>on?exp(-(t-on)*2.6):1.);d*=mix(.25,1.,smoothstep(1.1,2.4,length((w-uO)/uS)));
   float a6=clamp(d*uA*mix(.74,.95,far),0.,.9);o=vec4(clamp(mix(c,vec3(1.),.85)*(.68+1.*li+.42*k+.25*far),0.,1.)*a6,a6);return;
  }
  if(uTy>4.5){ // one beam of the fan: no smoke, so that thirteen of them stay cheap
