@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 2</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 3</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -10,7 +10,7 @@ iframe{border:0;width:100%;height:80px;border-radius:8px;margin:8px 0 0;display:
 #msg{margin:8px 0 10px;min-height:44px;color:#ffd1f6}
 button{font:700 16px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:2px solid #6b3f8c;background:#24103a;color:#f6ecff;padding:6px 10px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}#tabs button{padding:6px 2px}#tabs button.done::after{content:" ✓"}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}#tabs button{padding:6px 2px}#tabs button.done::after{content:" ✓"}
 #tabs [aria-selected=true]{background:#f6ecff;color:#22031d;border-color:#f6ecff}
 #body{display:grid;grid-template-columns:38% 1fr;gap:12px;align-items:start}
 video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{display:none}
@@ -20,7 +20,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 #when{margin:0 0 10px;color:#d5c0e6}.v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 #none,#copy{width:100%;margin-top:10px}#copy{background:#ff35dc;border-color:#ff35dc;color:#22031d;font-size:18px;min-height:52px}#copy:disabled{opacity:.45}
 #out{white-space:pre-wrap;margin:14px 0;user-select:all;-webkit-user-select:all}small{font-size:13px;color:#b79cca}
-</style></head><body><main><h1>New sounds, round 2</h1>
+</style></head><body><main><h1>New sounds, round 3</h1>
 <select id="song" aria-label="Song"></select><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe>
 <p id="msg" aria-live="polite">Press play on the song, then tap a sound below. Silent mode off.</p>
 <div id="tabs" role="tablist"></div><p id="when"></p><div id="body"><div id="vids"></div><div id="opts"></div></div>
@@ -30,11 +30,10 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // at: when the sound starts in the film; spb: seconds per beat in the film, which the sound was cut for
-const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Gas release','High-pressure air let go'],['Truck brakes','Sharp hiss of air brakes'],['Big blast','Air brakes, a deep boom, a cymbal'],['Gas and steam','Two blasts of gas together']]],
-['laser','Lasers','The lights go out for two beats, the lasers open, then the lights slam back on.',{at:1.4,spb:.46522},[['Cymbal swell','A swell that lands on a crash'],['Clap and crash','A big clap, then a crash'],['Snare roll','A quick roll into a crash'],['Pumping crash','A swell, then a crash that pumps']]],
-['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161},[['Snare build','Faster and faster, then a crash'],['Clap build','The same with claps and a swell'],['Stopwatch','A real one speeds up, then a crash'],['Heartbeat','Then the air is let out']]],
-['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['Hand-crank siren','Cranked faster at each step'],['Siren whoops','One whoop per step, each higher'],['Big siren','Deeper and further away'],['Air horn','Two short, then a long one']]]];
-const NAMES={cannon:'CO2 cannon'},K='bp-sounds-46b',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
+const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Siren and woosh','Both at the same time'],['Siren and gas','With a hard blast of gas'],['Siren and deep woosh','Heavier, with more bass'],['Quick siren','A short siren, then the blast']]],
+['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161},[['Snare, echo','The last hit echoes away'],['Snare, deep hit','Ends on one deep boom'],['Clap, woosh','Ends on a woosh'],['Clap, crowd','Ends on a cheering crowd']]],
+['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['Air raid siren','One long wail, in a big room'],['Siren and crowd','The crowd cheers and whistles'],['Siren in steps','Climbs at ×3, ×4 and ×5'],['From the dancefloor','More echo, siren further away']]]];
+const NAMES={cannon:'CO2 cannon'},K='bp-sounds-46c',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let a=lsGet(K,{}),cur=S[0];const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('tabs').innerHTML=S.map(x=>`<button role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');
@@ -58,11 +57,11 @@ function fire(k,p,b){wake();stop();const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),mu
  let end=t0+F.at/r+.15;if(music){const q=pos()+lat+F.at/r+.15;end=t0+(song.T0+Math.ceil((q-song.T0)/s)*s)-pos()-lat}
  const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap the sound once more.'});
  msg.textContent=music?'Playing. Tap a sound.':run?'Moving to the best part of the song. Tap again in a second.':'No music yet: press play on the song above to hear it together.';
- const steer=()=>{if(film!==f)return;const T=now(),left=end+lat-T;let x=r;if(!v.paused&&v.readyState>1){if(left>.08)x=(F.at-v.currentTime)/left;else x=r*(1+Math.max(-.15,Math.min(.15,(F.at+(T-end-lat)*r-v.currentTime)*1.5)))}v.playbackRate=Math.max(.35,Math.min(2.5,x));if(v.ended||T>f.off)stop()};
+ const steer=()=>{if(film!==f)return;const T=now(),left=end+lat-T;let x=r;if(!v.paused&&v.readyState>1){if(left>.08)x=(F.at-v.currentTime)/left;else x=r*(1+Math.max(-.15,Math.min(.15,(F.at+(T-end-lat)*r-v.currentTime)*1.5)))}v.playbackRate=Math.max(.35,Math.min(2.5,x));if(T>f.off)stop()};
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
  load(k+'-'+p).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(k);src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.6;window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const text=()=>'New sounds, round 2\n'+S.map(([k,t,,,O])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':n+' ('+O['ABCD'.indexOf(n)][0]+')')+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
+const text=()=>'New sounds, round 3\n'+S.map(([k,t,,,O])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':n+' ('+O['ABCD'.indexOf(n)][0]+')')+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
 function draw(){const k=cur[0],x=a[k]||{};for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===k);b.classList.toggle('done',!!(a[b.dataset.t]||{}).c)}for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;$('when').textContent=cur[2];
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',x.c===b.dataset.c);$('none').setAttribute('aria-pressed',x.c==='none');for(const b of $('vol').children)b.setAttribute('aria-pressed',x.l===b.dataset.l);
  const n=S.filter(q=>(a[q[0]]||{}).c).length;$('copy').disabled=!n;$('copy').textContent=n&&n<S.length?`Copy my answers (${n} of ${S.length})`:'Copy my answers'}
