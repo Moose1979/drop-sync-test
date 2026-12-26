@@ -472,7 +472,7 @@ float up=max(R.y,0.);vec3 c=vec3(0.);
 const tileM=metalMat({}),floorR_M=metalMat({FLOOR:1});
 // ================= shared finishes: hot light bars, soft beams, note cores, tap targets, mirror ball =================
 // Most patch a plain MeshBasicMaterial, so .color and .opacity keep working the way the rest of the code uses them.
-const FX={uHi:{value:new THREE.Color()},uB:{value:new THREE.Color()},uKick:{value:0},uBeat:{value:0},uBob:{value:0},uT:{value:0},uLit:{value:1},uPunch:{value:0}};
+const FX={uHi:{value:new THREE.Color()},uB:{value:new THREE.Color()},uKick:{value:0},uBeat:{value:0},uBob:{value:0},uJump:{value:0},uT:{value:0},uLit:{value:1},uPunch:{value:0}};
 const patch=(m,vPars,vMain,fPars,fMain)=>{m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);
   sh.vertexShader=vPars+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vMain);
   sh.fragmentShader=fPars+'\n'+sh.fragmentShader.replace('#include <opaque_fragment>',fMain+'\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>vPars+vMain+fPars+fMain;return m};
@@ -641,7 +641,7 @@ const ASIDE=BEND+`uniform float uFork,uWall,uScroll;vec3 aside(vec3 p,vec3 at){f
 // people: cloth, lit by the room probe, edged by the stage light behind them, sunk in floor haze, moving with the kick
 function crowdMat(col,o={}){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env:1.5});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX,RM);sh.uniforms.uRoom=metalU.uRoom;boxUV(sh,1.6);for(const k of['uBend','uFork','uWall','uScroll'])sh.uniforms[k]=metalU[k];
-  sh.vertexShader=ASIDE+'uniform float uBeat,uBob;varying float vH,vRnd;\n'+sh.vertexShader.replace('#include <project_vertex>',`float h0=fract(sin(instanceMatrix[3].x*12.9898)*43758.5),h1=fract(h0*37.7);vRnd=h0;
+  sh.vertexShader=ASIDE+'uniform float uBeat,uBob,uJump;varying float vH,vRnd;\n'+sh.vertexShader.replace('#include <project_vertex>',`float h0=fract(sin(instanceMatrix[3].x*12.9898)*43758.5),h1=fract(h0*37.7);vRnd=h0;
  // dancing, in the body's own space: feet stay down, everything above follows the kick with its own timing and style
  {vec3 q=transformed;float ph=(uBeat+(h0-.5)*.22)*3.14159,dn=pow(abs(cos(ph)),1.6)*uBob,sw=sin(ph+(h1-.5))*uBob,up=smoothstep(-.35,.45,q.y),ax=abs(q.x),sd=sign(q.x);
   float raised=smoothstep(1.12,1.3,q.y)*smoothstep(.17,.26,ax),hang=(1.-smoothstep(.95,1.08,q.y))*smoothstep(.2,.25,ax)*step(.35,q.y);
@@ -652,6 +652,7 @@ function crowdMat(col,o={}){const m=pbr('cloth',{color:col,scale:1.6,bump:.8,env
   float ft=(1.-smoothstep(.1,.5,q.y))*step(.03,ax);q.y+=ft*max(0.,sd*sw)*.12;q.z-=ft*max(0.,sd*sw)*.05;    // stepping foot to foot
   q.x+=sw*(.05+.07*h1)*up;q.z+=dn*.04*up;q.y-=dn*(.07+.07*h1)*up;                                          // knees give on the beat
   q.y+=max(0.,uBob-.95)*.9*step(.6,h1)*(1.-pow(abs(cos(ph)),1.6));                                         // at the drop some of them jump
+  q.y+=uJump*(.55+.6*h1)*(1.-pow(abs(cos(ph)),1.6));                                                       // a chain: everybody jumps
   transformed=q;}
  vec4 mvPosition=instanceMatrix*vec4(transformed,1.);vH=mvPosition.y;${o.free?'':'mvPosition.xyz=aside(mvPosition.xyz,instanceMatrix[3].xyz);'}${o.flecks?'vRm=(uRoom*modelMatrix*mvPosition).xyz;':''}mvPosition=modelViewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;`);if(o.flecks)sh.vertexShader='uniform mat4 uRoom;varying vec3 vRm;\n'+sh.vertexShader;
   sh.fragmentShader='uniform vec3 uHi,uB;uniform float uKick,uLit,uBeat;varying float vH,vRnd;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.33))),diffuseColor.rgb,.2+.6*fract(vRnd*7.3))*(.12+.6*vRnd*vRnd);diffuseColor.rgb*=(.25+.75*smoothstep(-.45,.7,vH))*(.22+.78*smoothstep(7.,22.,length(vViewPosition)));')

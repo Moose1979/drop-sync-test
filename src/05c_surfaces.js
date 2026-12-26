@@ -1,6 +1,6 @@
 // ================= shared finishes: hot light bars, soft beams, note cores, tap targets, mirror ball =================
 // Most patch a plain MeshBasicMaterial, so .color and .opacity keep working the way the rest of the code uses them.
-const FX={uHi:{value:new THREE.Color()},uB:{value:new THREE.Color()},uKick:{value:0},uBeat:{value:0},uBob:{value:0},uT:{value:0},uLit:{value:1},uPunch:{value:0}};
+const FX={uHi:{value:new THREE.Color()},uB:{value:new THREE.Color()},uKick:{value:0},uBeat:{value:0},uBob:{value:0},uJump:{value:0},uT:{value:0},uLit:{value:1},uPunch:{value:0}};
 const patch=(m,vPars,vMain,fPars,fMain)=>{m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,FX);
   sh.vertexShader=vPars+'\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vMain);
   sh.fragmentShader=fPars+'\n'+sh.fragmentShader.replace('#include <opaque_fragment>',fMain+'\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>vPars+vMain+fPars+fMain;return m};
