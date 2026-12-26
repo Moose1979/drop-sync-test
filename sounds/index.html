@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 13</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 14</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -20,22 +20,22 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 #when{margin:0 0 10px;color:#d5c0e6}.v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 #none,#copy{width:100%;margin-top:10px}#copy{background:#ff35dc;border-color:#ff35dc;color:#22031d;font-size:18px;min-height:52px}#copy:disabled{opacity:.45}
 #out{white-space:pre-wrap;margin:14px 0;user-select:all;-webkit-user-select:all}small{font-size:13px;color:#b79cca}
-</style></head><body><main><h1>New sounds, round 13</h1>
+</style></head><body><main><h1>New sounds, round 14</h1>
 <select id="song" aria-label="Song"></select><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe>
 <p id="msg" aria-live="polite">Press play on the song, then tap a sound below. Silent mode off.</p>
 <div id="tabs" role="tablist"></div><p id="when"></p><div id="body"><div id="vids"></div><div id="opts"></div></div>
 <button id="none">No sound here</button><div class="v" id="vol"></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 17. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<small>The music plays from SoundCloud. Version 18. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
 // at: when the sound starts in the film; spb: seconds per beat in the film, which the sound was cut for
 const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Smoke, medium','Smoke machine only'],['Smoke, deep','The same, lower'],['Smoke, deepest','The same, lowest'],['Flame, light','Flame only, a higher tone'],['Flame, full','Flame only, deep'],['Half and half','Smoke and flame together'],['Smoke into flame','Opens as smoke, turns into flame'],['Both, deep and long','Low tones in a huge hall']]],
-['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['End of the bomb','Its last three beats, as they are'],['One, two, four','One snare, then two, then four'],['Rising build','A quick roll, higher at each step'],['Fast roll','Doubles in speed at each step']]]];
-const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?17',K='bp-sounds-46m',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
+['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['Snare','One, two, four, then stops'],['Clap','The same with claps'],['Snare and clap','Both at once'],['Short snare','Two beats instead of three'],['Short clap','Two beats, with claps'],['Short, both','Two beats, both at once']]]];
+const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?18',K='bp-sounds-46n',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let a=lsGet(K,0)||{cannon:lsGet('bp-sounds-46l',{}).cannon},cur=S[0];const lat=(+lsGet('rider-lat',0)||0)/1000;
+let a=lsGet(K,0)||{cannon:lsGet('bp-sounds-46m',lsGet('bp-sounds-46l',{})).cannon},cur=S[0];const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('tabs').innerHTML=S.map(x=>`<button role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4" hidden></video>`).join('');
 $('vol').innerHTML=['Quieter','Volume is right','Louder'].map(x=>`<button data-l="${x}">${x==='Volume is right'?'Volume OK':x}</button>`).join('');
@@ -61,7 +61,7 @@ function fire(k,p,b){wake();stop();const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),mu
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
  load(k+'-'+p).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(k);src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.6;window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const text=()=>'New sounds, round 13\n'+S.map(([k,t,,,O])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':n+' ('+O['ABCDEFGH'.indexOf(n)][0]+')')+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
+const text=()=>'New sounds, round 14\n'+S.map(([k,t,,,O])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':n+' ('+O['ABCDEFGH'.indexOf(n)][0]+')')+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
 function draw(){const k=cur[0],x=a[k]||{};for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===k);b.classList.toggle('done',!!(a[b.dataset.t]||{}).c)}for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;$('when').textContent=cur[2];
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',x.c===b.dataset.c);$('none').setAttribute('aria-pressed',x.c==='none');for(const b of $('vol').children)b.setAttribute('aria-pressed',x.l===b.dataset.l);
  const n=S.filter(q=>(a[q[0]]||{}).c).length;$('copy').disabled=!n;$('copy').textContent=n&&n<S.length?`Copy my answers (${n} of ${S.length})`:'Copy my answers'}
