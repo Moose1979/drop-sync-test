@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 3</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 4</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -14,13 +14,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tabs [aria-selected=true]{background:#f6ecff;color:#22031d;border-color:#f6ecff}
 #body{display:grid;grid-template-columns:38% 1fr;gap:12px;align-items:start}
 video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{display:none}
-#opts{display:grid;gap:8px}.o{display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid #43245c}.o span{font-size:14px;color:#d5c0e6}
+#vids{position:sticky;top:10px}#opts{display:grid;gap:8px}.o{display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid #43245c}.o span{font-size:14px;color:#d5c0e6}
 .o div{display:grid;grid-template-columns:1fr 62px;gap:6px}.o .on{background:#4d0a45;border-color:#ff7fe6}
 [aria-pressed=true]{background:#2a9cff!important;border-color:#2a9cff!important;color:#04111f}
 #when{margin:0 0 10px;color:#d5c0e6}.v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 #none,#copy{width:100%;margin-top:10px}#copy{background:#ff35dc;border-color:#ff35dc;color:#22031d;font-size:18px;min-height:52px}#copy:disabled{opacity:.45}
 #out{white-space:pre-wrap;margin:14px 0;user-select:all;-webkit-user-select:all}small{font-size:13px;color:#b79cca}
-</style></head><body><main><h1>New sounds, round 3</h1>
+</style></head><body><main><h1>New sounds, round 4</h1>
 <select id="song" aria-label="Song"></select><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe>
 <p id="msg" aria-live="polite">Press play on the song, then tap a sound below. Silent mode off.</p>
 <div id="tabs" role="tablist"></div><p id="when"></p><div id="body"><div id="vids"></div><div id="opts"></div></div>
@@ -30,10 +30,10 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // at: when the sound starts in the film; spb: seconds per beat in the film, which the sound was cut for
-const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Siren and woosh','Both at the same time'],['Siren and gas','With a hard blast of gas'],['Siren and deep woosh','Heavier, with more bass'],['Quick siren','A short siren, then the blast']]],
-['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161},[['Snare, echo','The last hit echoes away'],['Snare, deep hit','Ends on one deep boom'],['Clap, woosh','Ends on a woosh'],['Clap, crowd','Ends on a cheering crowd']]],
-['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['Air raid siren','One long wail, in a big room'],['Siren and crowd','The crowd cheers and whistles'],['Siren in steps','Climbs at ×3, ×4 and ×5'],['From the dancefloor','More echo, siren further away']]]];
-const NAMES={cannon:'CO2 cannon'},K='bp-sounds-46c',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
+const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Woosh into gas','Comes at you, then the gas opens'],['Long jet','Full blast at once, then shut off'],['Two puffs, long jet','Short, short, long, on the beat'],['Deep jet','Woosh and gas with heavy bass']]],
+['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161},[['Snare, stops dead','Silence: only the music is left'],['Clap, one last clap','Ends dry, on the beat'],['Snare, winds down','Like a record being stopped'],['Clap, fades out','Gets thinner and is gone']]],
+['chain','Siren','For a chain: ×3, ×4, ×5. Which kind is closest?',{at:1.9,spb:.46522},[['Reggae siren','Falling sweeps with echo'],['Old police siren','Hand-turned, one note, up and down'],['Rave siren','Three blasts, each higher'],['Fog horn','One huge, low blast'],['Deep alarm','Dark, heavy, electronic'],['Whooping alarm','Fast rising whoops']]]];
+const NAMES={cannon:'CO2 cannon',chain:'Chain'},K='bp-sounds-46d',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let a=lsGet(K,{}),cur=S[0];const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('tabs').innerHTML=S.map(x=>`<button role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');
@@ -61,17 +61,17 @@ function fire(k,p,b){wake();stop();const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),mu
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
  load(k+'-'+p).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(k);src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.6;window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const text=()=>'New sounds, round 3\n'+S.map(([k,t,,,O])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':n+' ('+O['ABCD'.indexOf(n)][0]+')')+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
+const text=()=>'New sounds, round 4\n'+S.map(([k,t,,,O])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':n+' ('+O['ABCDEF'.indexOf(n)][0]+')')+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
 function draw(){const k=cur[0],x=a[k]||{};for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===k);b.classList.toggle('done',!!(a[b.dataset.t]||{}).c)}for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;$('when').textContent=cur[2];
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',x.c===b.dataset.c);$('none').setAttribute('aria-pressed',x.c==='none');for(const b of $('vol').children)b.setAttribute('aria-pressed',x.l===b.dataset.l);
  const n=S.filter(q=>(a[q[0]]||{}).c).length;$('copy').disabled=!n;$('copy').textContent=n&&n<S.length?`Copy my answers (${n} of ${S.length})`:'Copy my answers'}
-function show(k){stop();cur=S.find(x=>x[0]===k);$('opts').innerHTML=cur[4].map(([n,d],i)=>['ABCD'[i],n,d]).map(([o,n,d])=>`<div class="o"><span>${d}</span><div><button data-p="${o}">▶ ${n}</button><button data-c="${o}" aria-label="Pick ${n}">Pick</button></div></div>`).join('');draw()}
+function show(k){stop();cur=S.find(x=>x[0]===k);$('opts').innerHTML=cur[4].map(([n,d],i)=>['ABCDEF'[i],n,d]).map(([o,n,d])=>`<div class="o"><span>${d}</span><div><button data-p="${o}">▶ ${n}</button><button data-c="${o}" aria-label="Pick ${n}">Pick</button></div></div>`).join('');draw()}
 const set=o=>{a[cur[0]]={...a[cur[0]],...o};lsSet(K,a);$('out').textContent='';draw()};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p)fire(cur[0],b.dataset.p,b);else set({c:b.dataset.c})};
 $('none').onclick=()=>set({c:'none'});$('vol').onclick=e=>{const b=e.target.closest('button');if(b)set({l:b.dataset.l})};
 $('copy').onclick=()=>{const t=text(),o=$('out'),ok=()=>o.textContent='Copied. Paste it in our chat:\n\n'+t,no=()=>o.textContent=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
-show('cannon');for(const x of S)for(const p of 'ABCD'){const n=x[0]+'-'+p;raw[n]=fetch(n+'.wav').then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
+show('cannon');for(const x of S)for(const p of 'ABCDEF'.slice(0,x[4].length)){const n=x[0]+'-'+p;raw[n]=fetch(n+'.wav').then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
 sel.onchange=()=>{song=songs.find(x=>x.id===sel.value);lsSet('bp-sounds-song',song.id);stop();run=false;last=-1;skipped=false;msg.textContent='Loading the song. If it stays quiet, press play on it.';w.load(song.url,{auto_play:true,show_artwork:false,visual:false,hide_related:true,show_comments:false})};
 (async()=>{try{const hid=lsGet('htb-hidden',[]);songs=(await(await fetch('../data/songs.json')).json()).filter(x=>!hid.includes(x.id));songs.forEach(x=>{x.part=part(x);sel.add(new Option(x.title+' · '+x.artist,x.id))});song=songs.find(x=>x.id===(new URLSearchParams(location.search).get('s')||lsGet('bp-sounds-song','')))||songs[0];sel.value=song.id;
  $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(song.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
