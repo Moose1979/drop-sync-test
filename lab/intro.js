@@ -26,12 +26,7 @@ OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
     if(PRE.on&&playing&&!stalled){if(!PRE.heard){PRE.heard=true;opened('sound')}if(gt()>END-35){toStart();w.seekTo(0)}const g=gt();if(this.sh===undefined||Math.abs(g+this.sh-free)>.5)this.sh=Math.round((free-g)/SPB)*SPB;return this.last=g+this.sh} // on the beat of the song you hear
     return this.last=free}};
 // the tap on the first screen
-function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();priming=false;if(!playing&&ready)w.play();thumps()}
-// each block of the name lands with a thump, speakers deeper than lamps. Only here: in the game the user turned landing sounds down
-function thumps(n=0){if(!FXM)return;sndWake();if(!ac)return;if(ac.state!=='running'){if(n<25)setTimeout(()=>thumps(n+1),40);return}const t0=ac.currentTime+(INTRO.t0-now())/1000;for(const b of SB.slice(0,INTRO.NBOOT)){const t=t0+b.d+.34;if(t>ac.currentTime)thump(ac,acOut,noise,t,b.ring,b.k==='name'?1:.5)}}
-function thump(c,out,buf,t,ring,k){const o=c.createOscillator(),g=c.createGain(),s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();
-  o.frequency.setValueAtTime(ring?300:190,t);o.frequency.exponentialRampToValueAtTime(ring?95:52,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((ring?.3:.5)*k,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+(ring?.13:.2));o.connect(g);g.connect(out);o.start(t);o.stop(t+.22);
-  s.buffer=buf;f.type='bandpass';f.Q.value=.8;f.frequency.value=ring?3200:1500;v.gain.setValueAtTime(.22*k,t);v.gain.exponentialRampToValueAtTime(.001,t+.035);s.connect(f);f.connect(v);v.connect(out);s.start(t,(t*7)%1);s.stop(t+.05)}
+function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();priming=false;if(!playing&&ready)w.play()}
 if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};const soon=()=>setTimeout(open,1000);if(ready)soon();else{w.bind(SC.Widget.Events.READY,soon);setTimeout(open,12000)}}
 const introEase=x=>x<=0?0:x>=1?1:x*x*(3-2*x),_iq=new THREE.Quaternion(),_ip=new THREE.Vector3(),_ie=new THREE.Euler();
 let introEnd=0; // when the last blocks of the name are gone
@@ -57,6 +52,4 @@ const h1=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)},FLIP=n
 const introOn={lit:0,tap:0,off:false};
 // Play, or any other way the music starts
 function openGo(){if(introOn.tap||!OPEN)return;const t=OPEN.last||T0+64*SPB;introOn.tap=now();introEnd=introOn.tap+1300;OPEN.wait=true;streak=0;
-  blastT=t;blastK=CALM?.2:.6;throwCubes(CALM?.4:.7);cannons(t,2);hits.push({t,c:1,k:CALM?1:2.2});boom=CALM?.2:.5;setTimeout(()=>$('game').classList.remove('opening'),750);playSnd()}
-// the name bursts with a rush of air: the first thing a phone lets us sound, while the song is still on its way
-function playSnd(n=0){if(!FXM)return;sndWake();if(!ac)return;if(ac.state!=='running'){if(n<16)setTimeout(()=>playSnd(n+1),40);return}const a=ac.currentTime+.01;sweep(ac,acOut,noise,a,a+.1,.5,SPB,true)}
+  blastT=t;blastK=CALM?.2:.6;throwCubes(CALM?.4:.7);cannons(t,2);hits.push({t,c:1,k:CALM?1:2.2});boom=CALM?.2:.5;setTimeout(()=>$('game').classList.remove('opening'),750)}
