@@ -26,14 +26,14 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <div id="tabs" role="tablist"></div><p id="when"></p><div id="body"><div id="vids"></div><div id="opts"></div></div>
 <button id="none">No sound here</button><div class="v" id="vol"></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 11. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<small>The music plays from SoundCloud. Version 12. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
 // at: when the sound starts in the film; spb: seconds per beat in the film, which the sound was cut for
-const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Bright burst','The lightest of the four'],['Clear burst','One step lower'],['Full burst','Two steps lower'],['Dark burst','The lowest, without the rumble']]],
+const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Bright burst','The lightest of the four'],['Clear burst','One step lower'],['Full burst','Two steps lower'],['Dark burst','The lowest, with a little rumble']]],
 ['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['Rising sweep','A rush of air that jumps up at each step'],['Open hi-hats','One, two, four, then a big one'],['Glass','Small, bigger, then it shatters'],['Electricity','Sparks that grow into a discharge']]]];
-const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?11',K='bp-sounds-46h',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
+const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?12',K='bp-sounds-46h',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let a=lsGet(K,0)||{},cur=S[0];const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('tabs').innerHTML=S.map(x=>`<button role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');
