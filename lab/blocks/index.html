@@ -289,10 +289,13 @@ function sync(ms){if(limp){if(limpAt>=0&&ms>limpAt+4){limp=0;basePos=ms/1000;bas
 const mine=d=>d===deck&&!(coming&&coming.at);
 let starting=false; // the player pressed Play and nothing has sounded yet: the tap may have come before SoundCloud was ready
 let limp=0,limpAt=-1,tookAt=-1e9; // limp = the game runs on without sound since then
+// A phone only allows sound within a second of a touch, and SoundCloud first has to fetch a song: about 0.7 s, more on a slow line. So the first song is
+// fetched before the tap: play and pause in one breath makes no sound and leaves it ready. `priming` = the answers to that are not the player's doing
+let priming=false;const prime=()=>{priming=true;w.play();w.pause();setTimeout(()=>priming=false,1500)};
 function wire(d){const E=SC.Widget.Events,on=(e,f)=>d.w.bind(e,x=>{if(mine(d))f(x)});
-  on(E.PLAY,()=>{userPaused=false;if(!playing){baseNow=now();playing=true;lastRep=-1;if(stalled)stuckFrom=now();graceT=Math.max(graceT,gt()+1)}d.w.getPosition(ms=>{if(mine(d))sync(ms)});$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,9000)});
+  on(E.PLAY,()=>{if(priming)return;userPaused=false;if(!playing){baseNow=now();playing=true;lastRep=-1;if(stalled)stuckFrom=now();graceT=Math.max(graceT,gt()+1)}d.w.getPosition(ms=>{if(mine(d))sync(ms)});$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,9000)});
   // a phone may stop a new song it did not want to start by itself: the game goes on, and the next touch brings the sound back
-  on(E.PAUSE,()=>{if(playing&&!userPaused&&!document.hidden&&(limp||now()-tookAt<8000)){if(!limp){limp=now();limpAt=-1;d.w.play()}return}basePos=pos();playing=false;$('play').textContent='▶ Play'});
+  on(E.PAUSE,()=>{if(priming){priming=false;return}if(playing&&!userPaused&&!document.hidden&&(limp||now()-tookAt<8000)){if(!limp){limp=now();limpAt=-1;d.w.play()}return}basePos=pos();playing=false;$('play').textContent='▶ Play'});
   on(E.FINISH,()=>{if(over||(setPlayed>1&&(stalled||pos()<10)))return;if(SETMODE)goNext();else{playing=false;$('play').textContent='▶ Play';endSet(true)}}); // SoundCloud can say "finished" twice, which skipped a song
   on(E.SEEK,e=>{basePos=e.currentPosition/1000;baseNow=now()});
   on(E.PLAY_PROGRESS,e=>sync(e.currentPosition))}
@@ -322,7 +325,7 @@ function goNext(){if(!SETMODE||over||(coming&&coming.at))return;prep();const c=c
 function ownDeck(c){const d=deck,y={d,ready:false,last:-1};if(c.own)c.ways.splice(c.ways.indexOf(c.own),1);c.own=y;c.ways.push(y);d.w.load(c.s.url,{...OPT,auto_play:true,callback:()=>{y.ready=true;if(coming===c){if(!c.at)d.w.pause()}else if(d!==deck)d.w.pause()}})}
 function nudge(){touchAt=now();if(over)return;const c=coming;
   if(c&&c.at){c.taps++;for(const y of c.ways)if(y.ready){y.d.w.play();break}if(c.late){c.late=false;c.since=now();if(!playing){baseNow=now();playing=true}}}
-  else if(limp||(starting&&ready&&!playing))w.play();
+  else if(limp||(starting&&ready&&(!playing||stalled&&now()-stuckFrom>1500)))w.play();
   else if(c===null||!c.held){if(SETMODE&&playing&&!stalled&&!userPaused&&pos()>END-.9)goNext()}} // a touch just before the end: the best moment to ask
 document.addEventListener('touchend',nudge,true);document.addEventListener('mouseup',nudge,true);document.addEventListener('keydown',nudge,true);
 setInterval(()=>{if(!SETMODE||over)return;const c=coming;
@@ -343,7 +346,7 @@ const loadUrl=s=>w.load(s.url,{...OPT,auto_play:true});
 setInterval(()=>{if(over||!stalled||(OPEN&&!OPEN.wait)||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
   $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
 $('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const c=coming;if(c&&c.at){if($('nextgo').textContent[0]==='S'){for(const y of c.ways)y.d.w.pause();setIdx++;coming=null;goNext()}else nudge();return}const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else goNext()};
-wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{const first=!ready;ready=true;if(first&&starting)w.play()});
+wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{const first=!ready;ready=true;if(!first)return;if(starting)w.play();else if(!playing)prime()});
 {const ask=()=>{const d=deck;d.w.getPosition(ms=>{if(mine(d))sync(ms)})};setInterval(()=>{if(ready&&playing&&!stalled)ask()},500);setInterval(()=>{if(ready&&playing&&stalled)ask()},120)}
 let lat=0,off=0;try{lat=+(localStorage.getItem('rider-lat')||0);off=+(localStorage.getItem('htb9-off-'+SONG.id)||0)}catch(e){}
 const setLat=(v,save=true)=>{v=Math.max(0,Math.min(500,v));lat=v;$('lat').value=v;$('latv').textContent=v+' ms';if(save)try{localStorage.setItem('rider-lat',v)}catch(e){}};setLat(lat,false);
@@ -1542,22 +1545,22 @@ function lock(hard){const b=cur2;let over2=false;b.k.forEach((o,i)=>{if(!o)retur
   if(calm(gt())){let g=0;while((top()<5||over2)&&g++<3){if(patch.ks.length>=8&&bd)liftPatch();else sink();over2=false}}else if(over2||top()<1){overflow();next();fallAcc-=1;return}next()}
 // ---- sounds: a sweep that rises through a bigger clear and lands on the beat (see `djGo`).
 // Only filtered noise above 1.5 kHz: no notes, so it can't clash with a key, and nothing near the kick or the bass. The music is never turned down or touched. FXM: 0 off, 1 on
-let FXM=Math.min(1,store2.get('htb-fx',1)),ac=null,acAt=0,acOut=null,noise=null;
+let FXM=Math.min(1,store2.get('htb-fx2',1)),ac=null,acAt=0,acOut=null,noise=null;
 // `to` = when it lands, `len` = how long the whole rise is, `beat` in seconds. Begun late (slow headphones), it is joined part of the way up, so it still lands on the beat
-function sweep(ctx,out,buf,from,to,len,beat,big){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),h=ctx.createBiquadFilter(),v=ctx.createGain(),g=ctx.createGain(),u0=Math.max(0,1-(to-from)/len),top=big?.3:.2;s.buffer=buf;s.loop=true;
+function sweep(ctx,out,buf,from,to,len,beat,big){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),h=ctx.createBiquadFilter(),v=ctx.createGain(),g=ctx.createGain(),u0=Math.max(0,1-(to-from)/len),top=big?.34:.32;s.buffer=buf;s.loop=true;
   h.type='highpass';h.frequency.value=1700;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(1800*Math.pow(5,u0),from);f.frequency.exponentialRampToValueAtTime(9000,to);
   v.gain.setValueAtTime(Math.max(.0005,top*Math.pow(u0,1.7)),from);for(let i=1;i<=8;i++){const u=u0+(1-u0)*i/8;v.gain.linearRampToValueAtTime(top*Math.pow(u,1.7),from+(to-from)*i/8)}v.gain.linearRampToValueAtTime(0,to+.006);
   g.gain.setValueAtTime(1,from);for(let t=to-len;t<to-.01;){const d=(to-t>beat*1.01?.25:.125)*beat;if(t>from)g.gain.setTargetAtTime(1,t,.002);if(t+d*.6>from)g.gain.setTargetAtTime(big?.3:.5,t+d*.6,.003);t+=d}
   s.connect(h);h.connect(f);f.connect(v);v.connect(g);g.connect(out);s.start(from,Math.random()*.3);s.stop(to+.02);
-  const c=ctx.createBufferSource(),ch=ctx.createBiquadFilter(),cl=ctx.createBiquadFilter(),cg=ctx.createGain(),d=big?1.5:.7;c.buffer=buf;c.loop=true;ch.type='highpass';ch.frequency.value=2400;cl.type='lowpass';cl.frequency.setValueAtTime(14000,to);cl.frequency.exponentialRampToValueAtTime(4500,to+d);cg.gain.setValueAtTime(0,to);cg.gain.linearRampToValueAtTime(big?.17:.1,to+.003);cg.gain.exponentialRampToValueAtTime(.0003,to+d);c.connect(ch);ch.connect(cl);cl.connect(cg);cg.connect(out);c.start(to,Math.random()*.3);c.stop(to+d+.02)}
+  const c=ctx.createBufferSource(),ch=ctx.createBiquadFilter(),cl=ctx.createBiquadFilter(),cg=ctx.createGain(),d=big?1.5:.7;c.buffer=buf;c.loop=true;ch.type='highpass';ch.frequency.value=2400;cl.type='lowpass';cl.frequency.setValueAtTime(14000,to);cl.frequency.exponentialRampToValueAtTime(4500,to+d);cg.gain.setValueAtTime(0,to);cg.gain.linearRampToValueAtTime(big?.2:.17,to+.003);cg.gain.exponentialRampToValueAtTime(.0003,to+d);c.connect(ch);ch.connect(cl);cl.connect(cg);cg.connect(out);c.start(to,Math.random()*.3);c.stop(to+d+.02)}
 const canSnd=()=>FXM&&ac&&ac.state==='running'&&playing&&!over;
 const noiseOf=ctx=>{const b=ctx.createBuffer(2,ctx.sampleRate*1.5|0,ctx.sampleRate);for(const c of[0,1]){const a=b.getChannelData(c);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}return b};
 const sndWake=()=>{if(!FXM)return;try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A({latencyHint:'interactive'});acAt=now();acOut=ac.createGain();acOut.connect(ac.destination);noise=noiseOf(ac)}else if(ac.state!=='running')ac.resume()}catch(e){FXM=0}};
 document.addEventListener('click',sndWake,true);document.addEventListener('pointerup',sndWake,true);document.addEventListener('visibilitychange',()=>{if(ac&&document.hidden)ac.suspend()});
 // if a phone stops the music when the sounds start, the sounds go and the music comes back
-{const d0=deck;d0.w.bind(SC.Widget.Events.PAUSE,()=>{if(mine(d0)&&ac&&FXM&&!userPaused&&!over&&now()-acAt<2500){sndOff();w.play()}})}
-const sndOff=()=>{FXM=0;store2.set('htb-fx',0);if(ac){ac.close();ac=null}document.querySelectorAll('button.snd').forEach(x=>x.sync())};
-const sndBtn=()=>{const b=document.createElement('button');b.className='snd';b.sync=()=>{b.innerHTML=`Sounds: <b>${FXM?'on':'off'}</b>`};b.sync();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 8px 0';b.onclick=()=>{if(FXM)sndOff();else{FXM=1;store2.set('htb-fx',1);sndWake();b.sync()}};return b};
+{const d0=deck;d0.w.bind(SC.Widget.Events.PAUSE,()=>{if(mine(d0)&&!priming&&!stalled&&ac&&FXM&&!userPaused&&!over&&now()-acAt<2500){sndOff();w.play()}})}
+const sndOff=keep=>{FXM=0;if(keep)store2.set('htb-fx2',0);if(ac){ac.close();ac=null}document.querySelectorAll('button.snd').forEach(x=>x.sync())};
+const sndBtn=()=>{const b=document.createElement('button');b.className='snd';b.sync=()=>{b.innerHTML=`Sounds: <b>${FXM?'on':'off'}</b>`};b.sync();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 8px 0';b.onclick=()=>{if(FXM)sndOff(true);else{FXM=1;store2.set('htb-fx2',1);sndWake();b.sync()}};return b};
 // a block that can't go there leans a little instead, so every slide is answered
 const lean=d=>{cur2.lean=d*.3};
 function move(d){if(fuse)return false;const b=cur2;if(!clash(b.c+d,b.r)){b.c+=d;b.wait=Math.max(0,b.wait-1);if(coach&&coach.i===0)coachStep(1);return true}return false}
@@ -1802,7 +1805,7 @@ addEventListener('touchend',e=>{if(!e.touches.length)fingers.clear()});addEventL
 addEventListener('keydown',e=>{if(!playing||over)return;const f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowUp:turn,ArrowDown:hard}[e.key];if(f){e.preventDefault();f()}});
 // ---- the room follows the board
 LAB.k=(l,kick)=>(CALM?.4:1)*Math.min(1.7,kick*(.95+.09*Math.min(5,streak)+.35*fire)+.6*pulse[l]);
-LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(fuse||coach)return '';if(encOn)return 'WHAT YOU CLEAR NOW PAYS AGAIN AT THE END';if(held){const n=sq.length,b=store2.get('htb-hold-'+SONG.id,0);const nx=PAY.find(x=>n<x[0]);return n+(n===1?' SQUARE · ':' SQUARES · ')+(nx?nx[0]+' PAYS ×'+nx[1]:'PAYS ×2')+(b>=5?' · RECORD '+b:'')}if(landed<3)return 'SLIDE · TAP TO TURN · SWIPE DOWN';if(calm(t)&&bd&&bd.k<bd.R.length){const R=bd.R[bd.k],n=bd.R.length>1?`ROUND ${bd.k+1} OF ${bd.R.length} · `:'';return R.lv===3?n+'KEEP GOING, IT ALL GOES UP':n+shapeCue(R)}if(rule()===2&&grid.some(o=>o&&o.bomb))return 'CLEAR THE BOMB BEFORE IT REACHES ZERO';if(t-goalMsg<4)return '◆ GOAL REACHED';if(canHold()&&store2.get('htb-holds',0)<4)return 'PRESS HOLD, THEN BUILD';if(results.length&&t<T0+13*BAR&&t>T0+BAR)return '◇ '+(()=>{const i=Math.min(2,Math.floor((t-T0-BAR)/(4*BAR))),G=GOAL[goalsOf(SONG)[i]];return G[0](G[1][Math.min(2,goalGot(SONG)[i])]).toUpperCase()})();if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
+LAB.cue=t=>{if(!playing)return '';if(tw&&t-tw.a<5*BAR)return TWN[tw.k][1];if(fuse||coach)return '';if(encOn)return 'WHAT YOU CLEAR NOW PAYS AGAIN AT THE END';if(held){const n=sq.length,b=store2.get('htb-hold-'+SONG.id,0);const nx=PAY.find(x=>n<x[0]);return n+(n===1?' SQUARE · ':' SQUARES · ')+(nx?nx[0]+' PAYS ×'+nx[1]:'PAYS ×2')+(b>=5?' · RECORD '+b:'')}if(landed<3)return 'SLIDE · TAP TO TURN · SWIPE DOWN';if(calm(t)&&bd&&bd.k<bd.R.length){const R=bd.R[bd.k],n=bd.R.length>1?`ROUND ${bd.k+1} OF ${bd.R.length} · `:'';return R.lv===3?n+'KEEP GOING, IT ALL GOES UP':n+shapeCue(R)}if(rule()===2&&grid.some(o=>o&&o.bomb))return 'CLEAR THE BOMB BEFORE IT REACHES ZERO';if(t-goalMsg<4)return '◆ GOAL REACHED';if(canHold()&&store2.get('htb-holds',0)<4)return 'PRESS HOLD, THEN BUILD';if(results.length&&t<T0+7*BAR&&t>T0+BAR)return '◇ '+(()=>{const i=Math.min(2,Math.floor((t-T0-BAR)/(2*BAR))),G=GOAL[goalsOf(SONG)[i]];return G[0](G[1][Math.min(2,goalGot(SONG)[i])]).toUpperCase()})();if(!cleared)return sq.length?'NOW THE LIGHT CLEARS IT':'MAKE 2×2 SQUARES OF ONE COLOUR';return ''};
 // share a score: the link opens the same song with this score to beat
 const plain=n=>Math.round(n).toLocaleString('en-US');
 async function share(text,query,btn){const url=new URL('../',location.href.split('?')[0]).href+query,was=btn.textContent;try{if(navigator.share)await navigator.share({title:'Block Party',text,url});else{await navigator.clipboard.writeText(text+' '+url);btn.textContent='Link copied'}}catch(e){if(e&&e.name==='AbortError')return;btn.textContent='Could not share'}if(btn.textContent!==was)setTimeout(()=>btn.textContent=was,2500)}
@@ -1936,7 +1939,7 @@ let LZ=[];const lz=(ty,x0,y0,x1,y1,w,a=1,e=0,cl=null)=>LZ.push([ty,x0,y0,x1,y1,w
 function drawLaser(t,kk,cols,ph,front){const L=LZ.filter(z=>(z[0]===1&&z[5]>S||z[0]===2||z[0]===4)===front);if(!L.length)return;const U=lzP;gl.useProgram(U.p);gl.uniform2f(U.uR,VW,gcv.height/glr);gl.uniform1f(U.uT,t%100);gl.uniform1f(U.uK,CALM?.25:Math.min(1,kk));gl.uniform1f(U.uPh,ph);gl.uniform1f(U.uS,S);for(const [ty,a,b,c,d,w,k,e,cl] of L){const cc=cl||cols[1];gl.uniform3f(U.uC,cc.r,cc.g,cc.b);gl.uniform1f(U.uTy,ty);gl.uniform2f(U.uO,(a+c)/2,(b+d)/2);gl.uniform4f(U.uAB,a,b,c,d);gl.uniform1f(U.uW,w);gl.uniform1f(U.uA,k);gl.uniform1f(U.uE,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}if(front)LZ=[];gl.useProgram(blockP)}
 function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn){LZ=[];return}drawLaser(t,kk,cols,bph,false);gl.uniform1f(prog.uLook,look);gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0;drawLaser(t,kk,cols,bph,true)}
 // how the last song went: a card on the glass, behind the blocks, while the next song is already playing. Nothing waits for it and nothing has to be tapped
-const CARD=9;
+const CARD=4.5;
 function drawCard(dF,cols){const c=card,x=c.x;c.age+=dF;if(c.age>CARD||!playing&&c.age>CARD-1){card=null;return}
   const a=Math.min(1,c.age*3)*Math.min(1,(CARD-c.age)*1.6)*(bigMsg?.12:1),mx=BX+S*N/2,w=S*(N-.7),h=S*5.1,y=BY+S*2.6+(1-Math.min(1,c.age*3))*S*.5,fit=(l,z,wt)=>{cx.font=wt+' 100px system-ui';const k=Math.min(z,100*(w-S*.5)/cx.measureText(l).width);cx.font=wt+' '+k+'px system-ui'},ride=RIVAL.n&&RIVAL.id===x.s.id;
   cx.save();cx.globalAlpha=a;cx.fillStyle='rgba(6,4,10,.8)';pill(mx-w/2,y,w,h,S*.3);cx.fill();cx.strokeStyle=css(cols[1],.6);cx.lineWidth=1.5;cx.stroke();cx.textAlign='center';cx.textBaseline='middle';
@@ -2075,7 +2078,7 @@ const {B:SB,COLS:SC2}=INTRO,sign=(()=>{const g=new THREE.Group();labRoot.add(g);
 // The first tap lets the phone make sound: the song starts, and simply plays on when the board comes up. Never skip around in it here:
 // SoundCloud answers a skip with seconds of silence, and each start is asked for once only (v41 did both, and the user heard gaps and jumps)
 const PRE={on:false,at:0},opened=x=>{if(PRE.at&&now()-PRE.at<30000)opLog+=(opLog?', ':'')+x+' '+((now()-PRE.at)/1000).toFixed(1)};let opLog='';
-w.bind(SC.Widget.Events.PLAY,()=>opened('play'));w.bind(SC.Widget.Events.PAUSE,()=>opened('pause'));
+w.bind(SC.Widget.Events.PLAY,()=>{if(!priming)opened('play')});w.bind(SC.Widget.Events.PAUSE,()=>opened('pause'));
 const SKIP=()=>{try{sessionStorage.setItem('htb-skip','1')}catch(e){}}; // a song picked from the list goes straight to the name
 OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
   // the song's own tempo, somewhere in a steady part
@@ -2084,8 +2087,13 @@ OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
     if(PRE.on&&playing&&!stalled){if(!PRE.heard){PRE.heard=true;opened('sound')}if(gt()>END-35){toStart();w.seekTo(0)}const g=gt();if(this.sh===undefined||Math.abs(g+this.sh-free)>.5)this.sh=Math.round((free-g)/SPB)*SPB;return this.last=g+this.sh} // on the beat of the song you hear
     return this.last=free}};
 // the tap on the first screen
-function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();if(!playing&&ready)w.play()}
-if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};const soon=()=>setTimeout(open,600);if(ready)soon();else{w.bind(SC.Widget.Events.READY,soon);setTimeout(open,6000)}}
+function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();priming=false;if(!playing&&ready)w.play();thumps()}
+// each block of the name lands with a thump, speakers deeper than lamps. Only here: in the game the user turned landing sounds down
+function thumps(n=0){if(!FXM)return;sndWake();if(!ac)return;if(ac.state!=='running'){if(n<25)setTimeout(()=>thumps(n+1),40);return}const t0=ac.currentTime+(INTRO.t0-now())/1000;for(const b of SB.slice(0,INTRO.NBOOT)){const t=t0+b.d+.34;if(t>ac.currentTime)thump(ac,acOut,noise,t,b.ring,b.k==='name'?1:.5)}}
+function thump(c,out,buf,t,ring,k){const o=c.createOscillator(),g=c.createGain(),s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();
+  o.frequency.setValueAtTime(ring?300:190,t);o.frequency.exponentialRampToValueAtTime(ring?95:52,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((ring?.3:.5)*k,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+(ring?.13:.2));o.connect(g);g.connect(out);o.start(t);o.stop(t+.22);
+  s.buffer=buf;f.type='bandpass';f.Q.value=.8;f.frequency.value=ring?3200:1500;v.gain.setValueAtTime(.22*k,t);v.gain.exponentialRampToValueAtTime(.001,t+.035);s.connect(f);f.connect(v);v.connect(out);s.start(t,(t*7)%1);s.stop(t+.05)}
+if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};const soon=()=>setTimeout(open,1000);if(ready)soon();else{w.bind(SC.Widget.Events.READY,soon);setTimeout(open,12000)}}
 const introEase=x=>x<=0?0:x>=1?1:x*x*(3-2*x),_iq=new THREE.Quaternion(),_ip=new THREE.Vector3(),_ie=new THREE.Euler();
 let introEnd=0; // when the last blocks of the name are gone
 function openShow(t,cols){const n=now(),O=OPEN;if(!O&&n>introEnd){sign.g.visible=false;return}
@@ -2126,7 +2134,7 @@ const TIPS=['Bigger patches of one colour pay more. The more the light clears in
 // the way in: Play starts the song that was picked, or any song that opens in this room
 const learnBtn=()=>{const b=document.createElement('button');b.textContent='How to play';b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px;margin:0 8px 0 0';b.onclick=()=>{const z=new URLSearchParams(location.search);z.set('s',SONG.id);z.set('learn','1');SKIP();location.search=z.toString()};return b};
 {const d=document.createElement('div');d.id='labstart';d.style.setProperty('--k',INTRO.COLS[1]);d.innerHTML=(RIVAL.n?`<p class="rival"><b>Your friend scored ${plain(RIVAL.n)}. Beat it!</b>${RIVAL.seed?'<br>You get the same blocks.':''}</p>`:'')+'<div class="in"><button class="go">PLAY</button><button class="pick"></button><div class="row"></div></div>';$('game').append(d);$('game').classList.add('opening');
-  const row=d.querySelector('.row'),pk=d.querySelector('.pick'),go=()=>{if(PRE.on)return;d.remove();openGo()};pk.textContent=INTRO.asked?'♫ '+SONG.title:'Choose a song';pk.onclick=()=>{showPicker();$('pickclose').style.display='block'};
+  const row=d.querySelector('.row'),pk=d.querySelector('.pick'),go=()=>{if(PRE.on||priming)return;d.remove();openGo()};pk.textContent=INTRO.asked?'♫ '+SONG.title:'Choose a song';pk.onclick=()=>{showPicker();$('pickclose').style.display='block'};
   d.querySelector('.go').onclick=()=>{const quiet=!playing||stalled&&now()-PRE.at>1500;PRE.on=false;opened('Play');go();if(stalled)starting=true;if(quiet)w.play()};w.bind(SC.Widget.Events.PLAY,go);
   if(!coach){const b=learnBtn();b.style.cssText='';row.append(b)}if(!lat){const b=document.createElement('button');b.id='hpbtn';b.textContent='Wireless headphones?';b.onclick=()=>{d.querySelector('.go').click();$('panel').classList.add('on')};row.append(b)}const c=calmBtn();c.style.cssText='';row.append(c)}
 {const z=learnBtn();z.classList.add('extra');$('putaway').classList.add('extra');$('putaway').before(z);if(coach){$('close').addEventListener('click',()=>$('panel').classList.remove('first'))}}

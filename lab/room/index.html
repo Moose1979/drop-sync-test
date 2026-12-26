@@ -217,10 +217,13 @@ function sync(ms){if(limp){if(limpAt>=0&&ms>limpAt+4){limp=0;basePos=ms/1000;bas
 const mine=d=>d===deck&&!(coming&&coming.at);
 let starting=false; // the player pressed Play and nothing has sounded yet: the tap may have come before SoundCloud was ready
 let limp=0,limpAt=-1,tookAt=-1e9; // limp = the game runs on without sound since then
+// A phone only allows sound within a second of a touch, and SoundCloud first has to fetch a song: about 0.7 s, more on a slow line. So the first song is
+// fetched before the tap: play and pause in one breath makes no sound and leaves it ready. `priming` = the answers to that are not the player's doing
+let priming=false;const prime=()=>{priming=true;w.play();w.pause();setTimeout(()=>priming=false,1500)};
 function wire(d){const E=SC.Widget.Events,on=(e,f)=>d.w.bind(e,x=>{if(mine(d))f(x)});
-  on(E.PLAY,()=>{userPaused=false;if(!playing){baseNow=now();playing=true;lastRep=-1;if(stalled)stuckFrom=now();graceT=Math.max(graceT,gt()+1)}d.w.getPosition(ms=>{if(mine(d))sync(ms)});$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,9000)});
+  on(E.PLAY,()=>{if(priming)return;userPaused=false;if(!playing){baseNow=now();playing=true;lastRep=-1;if(stalled)stuckFrom=now();graceT=Math.max(graceT,gt()+1)}d.w.getPosition(ms=>{if(mine(d))sync(ms)});$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,9000)});
   // a phone may stop a new song it did not want to start by itself: the game goes on, and the next touch brings the sound back
-  on(E.PAUSE,()=>{if(playing&&!userPaused&&!document.hidden&&(limp||now()-tookAt<8000)){if(!limp){limp=now();limpAt=-1;d.w.play()}return}basePos=pos();playing=false;$('play').textContent='▶ Play'});
+  on(E.PAUSE,()=>{if(priming){priming=false;return}if(playing&&!userPaused&&!document.hidden&&(limp||now()-tookAt<8000)){if(!limp){limp=now();limpAt=-1;d.w.play()}return}basePos=pos();playing=false;$('play').textContent='▶ Play'});
   on(E.FINISH,()=>{if(over||(setPlayed>1&&(stalled||pos()<10)))return;if(SETMODE)goNext();else{playing=false;$('play').textContent='▶ Play';endSet(true)}}); // SoundCloud can say "finished" twice, which skipped a song
   on(E.SEEK,e=>{basePos=e.currentPosition/1000;baseNow=now()});
   on(E.PLAY_PROGRESS,e=>sync(e.currentPosition))}
@@ -250,7 +253,7 @@ function goNext(){if(!SETMODE||over||(coming&&coming.at))return;prep();const c=c
 function ownDeck(c){const d=deck,y={d,ready:false,last:-1};if(c.own)c.ways.splice(c.ways.indexOf(c.own),1);c.own=y;c.ways.push(y);d.w.load(c.s.url,{...OPT,auto_play:true,callback:()=>{y.ready=true;if(coming===c){if(!c.at)d.w.pause()}else if(d!==deck)d.w.pause()}})}
 function nudge(){touchAt=now();if(over)return;const c=coming;
   if(c&&c.at){c.taps++;for(const y of c.ways)if(y.ready){y.d.w.play();break}if(c.late){c.late=false;c.since=now();if(!playing){baseNow=now();playing=true}}}
-  else if(limp||(starting&&ready&&!playing))w.play();
+  else if(limp||(starting&&ready&&(!playing||stalled&&now()-stuckFrom>1500)))w.play();
   else if(c===null||!c.held){if(SETMODE&&playing&&!stalled&&!userPaused&&pos()>END-.9)goNext()}} // a touch just before the end: the best moment to ask
 document.addEventListener('touchend',nudge,true);document.addEventListener('mouseup',nudge,true);document.addEventListener('keydown',nudge,true);
 setInterval(()=>{if(!SETMODE||over)return;const c=coming;
@@ -271,7 +274,7 @@ const loadUrl=s=>w.load(s.url,{...OPT,auto_play:true});
 setInterval(()=>{if(over||!stalled||(OPEN&&!OPEN.wait)||(coming&&coming.at)||document.hidden||$('nextbtn').style.display==='grid'||!(playing||setPlayed>1)||userPaused)return;if(now()-stuckFrom<(playing?4000:3000))return;
   $('nexttitle').textContent=SONG.title+' — '+SONG.artist;$('nextgo').textContent=tries>1&&SETMODE?'Skip this one ▶':'Drop it ▶';$('nextbtn').style.display='grid'},250);
 $('nextgo').onclick=()=>{$('nextbtn').style.display='none';stuckFrom=now();const c=coming;if(c&&c.at){if($('nextgo').textContent[0]==='S'){for(const y of c.ways)y.d.w.pause();setIdx++;coming=null;goNext()}else nudge();return}const n=tries++;if(n===0){if(playing)w.pause();w.play()}else if(n===1||!SETMODE){const p=basePos;playing=false;stall();loadUrl(SONG);if(p>3)setTimeout(()=>w.seekTo(p*1000),2500)}else goNext()};
-wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{const first=!ready;ready=true;if(first&&starting)w.play()});
+wire(deck);deck.w.bind(SC.Widget.Events.READY,()=>{const first=!ready;ready=true;if(!first)return;if(starting)w.play();else if(!playing)prime()});
 {const ask=()=>{const d=deck;d.w.getPosition(ms=>{if(mine(d))sync(ms)})};setInterval(()=>{if(ready&&playing&&!stalled)ask()},500);setInterval(()=>{if(ready&&playing&&stalled)ask()},120)}
 let lat=0,off=0;try{lat=+(localStorage.getItem('rider-lat')||0);off=+(localStorage.getItem('htb9-off-'+SONG.id)||0)}catch(e){}
 const setLat=(v,save=true)=>{v=Math.max(0,Math.min(500,v));lat=v;$('lat').value=v;$('latv').textContent=v+' ms';if(save)try{localStorage.setItem('rider-lat',v)}catch(e){}};setLat(lat,false);

@@ -17,7 +17,7 @@ const {B:SB,COLS:SC2}=INTRO,sign=(()=>{const g=new THREE.Group();labRoot.add(g);
 // The first tap lets the phone make sound: the song starts, and simply plays on when the board comes up. Never skip around in it here:
 // SoundCloud answers a skip with seconds of silence, and each start is asked for once only (v41 did both, and the user heard gaps and jumps)
 const PRE={on:false,at:0},opened=x=>{if(PRE.at&&now()-PRE.at<30000)opLog+=(opLog?', ':'')+x+' '+((now()-PRE.at)/1000).toFixed(1)};let opLog='';
-w.bind(SC.Widget.Events.PLAY,()=>opened('play'));w.bind(SC.Widget.Events.PAUSE,()=>opened('pause'));
+w.bind(SC.Widget.Events.PLAY,()=>{if(!priming)opened('play')});w.bind(SC.Widget.Events.PAUSE,()=>opened('pause'));
 const SKIP=()=>{try{sessionStorage.setItem('htb-skip','1')}catch(e){}}; // a song picked from the list goes straight to the name
 OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
   // the song's own tempo, somewhere in a steady part
@@ -26,8 +26,13 @@ OPEN={w:SONG.world,b0:64,at:now(),lit:0,tap:0,wait:false,
     if(PRE.on&&playing&&!stalled){if(!PRE.heard){PRE.heard=true;opened('sound')}if(gt()>END-35){toStart();w.seekTo(0)}const g=gt();if(this.sh===undefined||Math.abs(g+this.sh-free)>.5)this.sh=Math.round((free-g)/SPB)*SPB;return this.last=g+this.sh} // on the beat of the song you hear
     return this.last=free}};
 // the tap on the first screen
-function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();if(!playing&&ready)w.play()}
-if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};const soon=()=>setTimeout(open,600);if(ready)soon();else{w.bind(SC.Widget.Events.READY,soon);setTimeout(open,6000)}}
+function letIn(){if(!INTRO.gate)return;INTRO.gate=false;INTRO.t0=now();INTRO.el.classList.remove('gate');PRE.on=starting=true;PRE.at=now();priming=false;if(!playing&&ready)w.play();thumps()}
+// each block of the name lands with a thump, speakers deeper than lamps. Only here: in the game the user turned landing sounds down
+function thumps(n=0){if(!FXM)return;sndWake();if(!ac)return;if(ac.state!=='running'){if(n<25)setTimeout(()=>thumps(n+1),40);return}const t0=ac.currentTime+(INTRO.t0-now())/1000;for(const b of SB.slice(0,INTRO.NBOOT)){const t=t0+b.d+.34;if(t>ac.currentTime)thump(ac,acOut,noise,t,b.ring,b.k==='name'?1:.5)}}
+function thump(c,out,buf,t,ring,k){const o=c.createOscillator(),g=c.createGain(),s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();
+  o.frequency.setValueAtTime(ring?300:190,t);o.frequency.exponentialRampToValueAtTime(ring?95:52,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((ring?.3:.5)*k,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+(ring?.13:.2));o.connect(g);g.connect(out);o.start(t);o.stop(t+.22);
+  s.buffer=buf;f.type='bandpass';f.Q.value=.8;f.frequency.value=ring?3200:1500;v.gain.setValueAtTime(.22*k,t);v.gain.exponentialRampToValueAtTime(.001,t+.035);s.connect(f);f.connect(v);v.connect(out);s.start(t,(t*7)%1);s.stop(t+.05)}
+if(INTRO.gate){const p=INTRO.el.querySelector('.g b'),open=()=>{if(!INTRO.gate||INTRO.el.onclick)return;p.textContent='TAP TO START';INTRO.el.classList.add('ready');INTRO.el.onclick=letIn};const soon=()=>setTimeout(open,1000);if(ready)soon();else{w.bind(SC.Widget.Events.READY,soon);setTimeout(open,12000)}}
 const introEase=x=>x<=0?0:x>=1?1:x*x*(3-2*x),_iq=new THREE.Quaternion(),_ip=new THREE.Vector3(),_ie=new THREE.Euler();
 let introEnd=0; // when the last blocks of the name are gone
 function openShow(t,cols){const n=now(),O=OPEN;if(!O&&n>introEnd){sign.g.visible=false;return}
