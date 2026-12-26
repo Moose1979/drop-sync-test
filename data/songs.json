@@ -812,5 +812,33 @@
   ],
   "par": 73,
   "world": 1
+ },
+ {
+  "id": "turnme",
+  "title": "Turn Me On",
+  "artist": "Maqossa",
+  "url": "https://soundcloud.com/hush-events/maqossa-turn-me-on",
+  "dur": 211.931,
+  "bpm": 127,
+  "T0": 0.0,
+  "secs": [
+   {
+    "a": 0.0,
+    "drop": 15.118,
+    "kind": "intro"
+   },
+   {
+    "a": 60.472,
+    "drop": 90.709,
+    "kind": "break"
+   },
+   {
+    "a": 136.063,
+    "drop": 181.417,
+    "kind": "break"
+   }
+  ],
+  "par": 92,
+  "world": 4
  }
 ]
