@@ -35,7 +35,7 @@ const SIREN=new URLSearchParams(location.search).has('siren');
 // at: when the sound starts in the film; spb: seconds per beat in the film, which the sound was cut for
 const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343},[['Woosh into gas','Comes at you, then the gas opens'],['Long jet','Full blast at once, then shut off'],['Two puffs, long jet','Short, short, long, on the beat'],['Deep jet','Woosh and gas with heavy bass']]],
 ['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161},[['Snare, stops dead','Silence: only the music is left'],['Clap, one last clap','Ends dry, on the beat'],['Snare, winds down','Like a record being stopped'],['Clap, fades out','Gets thinner and is gone']]],
-['chain','Siren','For a chain: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['As recorded','Nothing changed'],['Wound up, let down','The same siren, up and then down'],['Small and loud','Higher and sharper'],['Quick crank','Two and a half seconds']]].filter(x=>(x[0]==='chain')===SIREN);
+['chain','Siren','For a chain: ×3, ×4, ×5.',{at:1.9,spb:.46522},[['As recorded','Nothing changed'],['Wound up, let down','The same siren, up and then down'],['Small and loud','Higher and sharper'],['Quick crank','Two and a half seconds']]]].filter(x=>(x[0]==='chain')===SIREN);
 const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?5',K='bp-sounds-46'+(SIREN?'siren2':'d'),$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let a=lsGet(K,{}),cur=S[0];const lat=(+lsGet('rider-lat',0)||0)/1000;
