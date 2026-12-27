@@ -38,14 +38,14 @@ const TYPE='tech',long=q=>/^g/.test(q),
 // round 53, the user: fewer sounds, but a better gas and a better snare. Gas: at the cannon and at the drop, the same one. Snare: the bomb, twice as fast in steps, one loudness; it may differ per song. The song is never stopped.
 // round 55: ge1 to ge4 follow a film of the cannon at Amnesia that the user sent: one steady roar, open up to 10 kHz, that shuts off within .14 s while the smoke hangs there in silence; ge5 follows a second film (TikTok), where it opens on the drop itself and runs on under the music, only heard between the hits; ge6 is a guess at how it sounds right under the jet
 // ns<1-4><a-c> are from round 53; a, b and c are three takes of one snare, used in turn, so a fast roll does not sound like one recording over and over
-GAS={1:'Like Amnesia',2:'Like Amnesia, short',3:'Like Amnesia, soft end',4:'Real CO2, tone of Amnesia',5:'Under the music, long',6:'From the dancefloor'},CHOP={1:'No chops',2:'One, right before the gas',3:'Two, one a beat',4:'Three, one a beat',5:'One, then two quick'},SNARE={1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
+GAS={1:'Like Amnesia',2:'Like Amnesia, short',3:'Like Amnesia, soft end',4:'Real CO2, tone of Amnesia',5:'Under the music, long',6:'From the dancefloor'},CHOP={1:'No chops',2:'One, right before the gas',3:'Two, one a beat',4:'Three, one a beat',5:'One, then two quick'},SNARE={5:'Fat, with more snap',1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
 DR={control:'A',ritmo:'A',pap:'A',internet:'A',feel:'A',funky:'A',keepup:'A',badwolf:'B',mystery:'B',becca:'B',cantstop:'B',kingston:'B',know:'B',fire:'B',apologize:'C',girl:'C',love:'C',never:'C',musik:'D',marido:'D',baile:'D',turnme:'D'},
 KG=[0,1],FX={},EXTRA={cannon:{o:{}},drop:{o:{}},bomb:{o:{}},chop:{o:{}}},NAMES={cannon:'Gas: encircle',drop:'Gas: drop',bomb:'Snare: bomb',chop:'Chops: encircle'};
 for(let b=2,st=.5;b<8;b+=st){if(b===4)st=.25;if(b===6)st=.125;KG.push(b)}
 for(const g in GAS){const q='ge'+g;FX['c'+g]=FX['d'+g]={h:[[q,0,1]]};EXTRA.cannon.o['c'+g]=EXTRA.drop.o['d'+g]=[GAS[g]]}
 // round 62: quick fader chops of the song while the outline runs round the blocks (three beats), then the gas. The gas itself is never chopped (the user's rule). dips: the song ducks and comes straight back, always between the kick and the hat. SoundCloud takes .15 s to fade out; asked to play again sooner, it never really stops, so nothing comes late. gP = the gas picked for the cannon
-// round 63, the user: four and six were too many and a touch too fast. So one a beat, just before the kick, and at most three; the last one always leads into the gas
-const Y={1:{},2:{dips:[-.25]},3:{dips:[-1.25,-.25]},4:{dips:[-2.25,-1.25,-.25]},5:{dips:[-1.75,-.75,-.25]}};
+// round 63, the user: four and six were too many and a touch too fast. So one a beat and at most three; the last one always leads into the gas. The numbers are the beats on which the song is back at full strength: the dip lies in the .27 s before that, so the kick is never swallowed (up to round 62 it was)
+const Y={1:{},2:{dips:[0]},3:{dips:[-1,0]},4:{dips:[-2,-1,0]},5:{dips:[-2,-.6,0]}};
 for(const n in CHOP){FX['x'+n]={h:[['gP',0,1]],...Y[n]};EXTRA.chop.o['x'+n]=[CHOP[n],'cannon']}
 for(const n in SNARE){FX['b'+n]={cut:8,h:KG.map((b,i)=>[+n?'ns'+n+'abcb'[i%4]:'old',b,.5])};EXTRA.bomb.o['b'+n]=[SNARE[n]]}
 const V='?68',K='bp-gassnare',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
@@ -105,7 +105,7 @@ function fire(k,b,ok){if(k==='drop'&&!ok)return toDrop(b);k=opt()[kit][1]||k;wak
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
  // SoundCloud fades for .15 s before it is silent: ask that much sooner, and start again that much sooner under the gas
  if(music&&FX[kit].stops){const F_=FX[kit].lead?.15:0;for(const [x,y,l] of FX[kit].stops){const f=l?.15:F_;hold(end+x*s-f,end+y*s-f)}}
- if(music&&FX[kit].dips)for(const x of FX[kit].dips)dip(end+x*s,end+x*s+Math.min(.12,.25*s));
+ if(music&&FX[kit].dips)for(const x of FX[kit].dips)dip(end+x*s-.27,end+x*s-.15);
  make(k,s).then(B=>{if(film!==f)return;const F_r=F.spb/s,r=B.own?1:F_r;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-(B.pre||0)-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+Math.max(B.duration/r,((v.duration||0)-F.at)/F_r-.1)+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={beat:music?(pos()+end-now()-song.T0)/s:0,end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
 const g_=(o,k)=>k==='none'?'none fits':o[k];
