@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep house sounds, round 29</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep house sounds, round 30</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -26,7 +26,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <div id="nav"><button id="back">← Back</button><button id="skip">Skip song</button></div></div>
 <div id="end" hidden><h1>All done</h1><p>One last question: how loud were the sounds?</p><div class="v" id="vol"></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div><button id="again">Start over</button></div>
-<small>The music plays from SoundCloud. Version 35. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<small>The music plays from SoundCloud. Version 36. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -38,15 +38,15 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 ];
 // three kits, one per song (`kit` in data/songs.json). The pattern of each moment is the same in all of them; only the drum changes. The number is how loud the kit is
 // four deep house kits. Each moment is one ready-made file `d<kit>-<moment>.wav`, because the patterns differ too (tools: swung ghost notes, a build that fills in)
-const KITS={R:['Rimshot','Dry 808 rim with a soft shaker'],F:['Finger snaps','Layered snaps in a small room'],H:['Hand drums','Congas and bongo, low to high'],D:['Dusty snare','Short, muffled snare with vinyl noise']},WOOSH=.65;
-// after the songs, two more questions: the lasers, and the woosh of the cannon (played after the drum picked last)
-const EXTRA={laser:{song:'rapture',seq:['laser'],o:{l1:['Darker crash'],l2:['Cymbal swell'],l3:['Soft sweep']}},co2:{song:'theysay',seq:['cannon'],o:{w1:['Old woosh, quieter'],w2:['Cymbal swell'],w3:['Soft air']}}},NAMES={laser:'Lasers',co2:'CO2 cannon'};
-const V='?33',K='bp-deep',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+const KITS={R:['Rimshot','Dry 808 rim with a soft shaker'],F:['Finger snaps','Layered snaps in a small room'],H:['Hand drums','Congas and bongo, low to high'],D:['Dusty snare','Short, muffled snare with vinyl noise']},NOGAS='g0';
+// the first and the last question are about one moment only: the gas of the cannon, then the lasers. The gas picked first plays in all later questions; the drum of the first is the one picked last, or the rim
+const EXTRA={laser:{song:'rapture',seq:['laser'],o:{l1:['Darker crash'],l2:['Cymbal swell'],l3:['Soft sweep']}},gas:{song:'theysay',seq:['cannon'],o:{g1:['Ocean wave'],g2:['Rainstick'],g3:['Shaker roll'],g4:['Reversed cymbal'],g0:['Drum only, no gas']}}},NAMES={laser:'Lasers',gas:'Gas sound (CO2)'};
+const V='?34',K='bp-deep3',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let a={i:0,p:{},...lsGet(K,{})},kit='R';const lat=(+lsGet('rider-lat',0)||0)/1000;
+let a={i:0,p:{...lsGet('bp-deep',{}).p,co2:undefined},...lsGet(K,{})},kit='R';const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
-const LIST=['theysay','rapture','ajna','laser','co2'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]||{}).o||KITS,drum=()=>['ajna','rapture','theysay'].map(k=>a.p[k]).find(k=>KITS[k])||'R';let shown='';
-const list=()=>{const O=opt(),id=Object.keys(O).join();if(shown===id)return;shown=id;$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';$('n2').textContent=`Listen to all ${Object.keys(O).length===4?'four':'three'}, then pick the best`};
+const LIST=['gas','theysay','rapture','ajna','laser'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]||{}).o||KITS,drum=()=>['ajna','rapture','theysay'].map(k=>a.p[k]).find(k=>KITS[k])||'R';let shown='';
+const list=()=>{const O=opt(),id=Object.keys(O).join();if(shown===id)return;shown=id;$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';$('n2').textContent=`Listen to all ${['three','four','five'][Object.keys(O).length-3]}, then pick the best`};
 $('vol').innerHTML=['Too loud','Just right','Too quiet'].map(x=>`<button data-l="${x}">${x}</button>`).join('');
 // ---- the music. The player's own button always works on a phone, so it starts there; its position is smoothed here
 let songs=[],song=null,w=null,ready=false,run=false,base=0,baseAt=0,last=-1,lastMove=0,skipAt=0,skipped=false;
@@ -64,8 +64,8 @@ function wake(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext);
 const load=n=>buf[n]||(buf[n]=(raw[n]||fetch(n+'.wav'+V).then(r=>r.arrayBuffer())).then(b=>new Promise((y,x)=>ac.decodeAudioData(b.slice(0),y,x))).catch(e=>{buf[n]=raw[n]=null;throw e}));
 // no peak over .95: the level dips for a moment around it, which sounds cleaner than cutting it off
 function limit(chs){const n=chs[0].length,w=90,e=new Float32Array(n).fill(1);let any=false;for(let i=0;i<n;i++){let m=0;for(const c of chs)m=Math.max(m,Math.abs(c[i]));if(m>.95){any=true;const q=.95/m;for(let d=-2*w;d<=2*w;d++){const j=i+d,v=Math.abs(d)<=w?q:q+(1-q)*(Math.abs(d)-w)/w;if(j>=0&&j<n&&v<e[j])e[j]=v}}}if(any)for(const c of chs)for(let i=0;i<n;i++)c[i]*=e[i]}
-async function make(k){const ex=EXTRA[step()];if(k==='laser')return load('d'+kit);const dr=ex?drum():kit,id=kit+k+dr;if(buf[id])return buf[id];const f=await load('d'+dr+'-'+k);if(k!=='cannon')return buf[id]=f;const wo=await load(ex?'d'+kit:'woosh'),W=ex?1:WOOSH,R=ac.sampleRate,B=ac.createBuffer(2,wo.length,R),chs=[0,1].map(i=>B.getChannelData(i)),x=f.getChannelData(0);
-  chs.forEach((c,i)=>{const y=wo.getChannelData(i);for(let j=0;j<c.length;j++)c[j]=y[j]*W+(x[j]||0)});limit(chs);return buf[id]=B}
+async function make(k){const ex=EXTRA[step()];if(k==='laser')return load('d'+kit);const dr=ex?drum():kit,gs=ex?kit:EXTRA.gas.o[a.p.gas]?a.p.gas:NOGAS,id=k+dr+gs;if(buf[id])return buf[id];const f=await load('d'+dr+'-'+k);if(k!=='cannon'||gs===NOGAS)return buf[id]=f;const wo=await load('d'+gs),R=ac.sampleRate,B=ac.createBuffer(2,wo.length,R),chs=[0,1].map(i=>B.getChannelData(i)),x=f.getChannelData(0);
+  chs.forEach((c,i)=>{const y=wo.getChannelData(i);for(let j=0;j<c.length;j++)c[j]=y[j]+(x[j]||0)});limit(chs);return buf[id]=B}
 function stop(){$('now').textContent='';clearInterval(tick);if(src){try{src.stop()}catch(e){}src=null}if(film){film.v.pause();film=null}document.querySelectorAll('#opts .on').forEach(b=>b.classList.remove('on'))}
 function fire(k,b){const SEQ=(EXTRA[step()]||{seq:['cannon','chain','bomb']}).seq;wake();stop();$('now').textContent=S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
  // the first beat that leaves the film time to get there; its lead-in is played a little slower to meet it
@@ -77,7 +77,7 @@ function fire(k,b){const SEQ=(EXTRA[step()]||{seq:['cannon','chain','bomb']}).se
  make(k).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
 const name=(k,s)=>k==='none'?'none fits':((EXTRA[s]||{}).o||KITS)[k][0];
-const text=()=>'Deep house sounds, round 29\n'+LIST.filter(s=>a.p[s]).map(s=>(NAMES[s]||songs.find(x=>x.id===s).title)+': '+name(a.p[s],s)).join('\n')+'\nVolume: '+(a.l||'no answer').toLowerCase();
+const text=()=>'Deep house sounds, round 30\n'+LIST.filter(s=>a.p[s]).map(s=>(NAMES[s]||songs.find(x=>x.id===s).title)+': '+name(a.p[s],s)).join('\n')+'\nVolume: '+(a.l||'no answer').toLowerCase();
 function draw(){const end=a.i>=LIST.length;$('quiz').hidden=end;$('end').hidden=!end;if(!end&&song){const s_=step();list();$('step').textContent=`Question ${a.i+1} of ${LIST.length}`+(NAMES[s_]?' · '+song.title:'');$('name').textContent=NAMES[s_]||song.title;$('back').disabled=!a.i;for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[s_]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(b.dataset.p))}
  for(const b of $('vol').children)b.setAttribute('aria-pressed',a.l===b.dataset.l);$('copy').disabled=!a.l}
 function go(i,play){stop();const was=song,from=a.i;a.i=Math.max(0,Math.min(LIST.length,i));lsSet(K,a);$('out').textContent='';if(a.i<LIST.length){song=songs.find(s=>s.id===(EXTRA[step()]||{song:step()}).song);if(i!==from)heard.clear();if(song!==was){heard.clear();run=false;last=-1;skipped=false;wave(song);if(w){msg.textContent='If it stays quiet, press play on the song.';w.load(song.url,{auto_play:!!play,show_artwork:false,visual:false,hide_related:true,show_comments:false})}}}else if(w)w.pause();draw();scrollTo(0,0)}
@@ -85,7 +85,7 @@ $('opts').onclick=e=>{const b=e.target.closest('button');if(!b||!song)return;if(
 $('back').onclick=()=>go(a.i-1,true);$('skip').onclick=()=>{delete a.p[step()];go(a.i+1,true)};$('again').onclick=()=>{a={i:0,p:{}};go(0,true)};
 $('vol').onclick=e=>{const b=e.target.closest('button');if(b){a.l=b.dataset.l;lsSet(K,a);draw()}};
 $('copy').onclick=()=>{const t=text(),o=$('out'),ok=()=>o.textContent='Copied. Paste it in our chat:\n\n'+t,no=()=>o.textContent=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
-for(const n of['woosh',...Object.keys(KITS).flatMap(p=>['cannon','chain','bomb'].map(s=>'d'+p+'-'+s)),...Object.values(EXTRA).flatMap(x=>Object.keys(x.o).map(k=>'d'+k))]){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
+for(const n of[...Object.keys(KITS).flatMap(p=>['cannon','chain','bomb'].map(s=>'d'+p+'-'+s)),...Object.values(EXTRA).flatMap(x=>Object.keys(x.o).filter(k=>k!==NOGAS).map(k=>'d'+k))]){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
 const wave=async s=>{if(s.wave)return;try{const x=(await(await fetch('../data/waves/'+s.id+'.txt')).text()).trim().split(',').map(Number);s.mid=[...x].sort((p,q)=>p-q)[x.length>>1]||1;s.wave=x}catch(e){}};
 (async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>x.part=part(x));const u=LIST.indexOf(new URLSearchParams(location.search).get('s'));go(u<0?a.i:u);const first=song||songs[0];
  $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(first.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
