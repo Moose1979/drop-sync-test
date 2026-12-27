@@ -25,10 +25,12 @@ let limp=0,limpAt=-1,tookAt=-1e9; // limp = the game runs on without sound since
 // A phone only allows sound within a second of a touch, and SoundCloud first has to fetch a song: about 0.7 s, more on a slow line. So the first song is
 // fetched before the tap: play and pause in one breath makes no sound and leaves it ready. `priming` = the answers to that are not the player's doing
 let priming=false;const prime=()=>{priming=true;w.play();w.pause();setTimeout(()=>priming=false,1500)};
+// a dip of the song (pause and play in one breath, see `dip()` in lab/blocks.js): the answers to that are not the player's doing either
+const dipping={on:false,at:-1e9,w:null};
 function wire(d){const E=SC.Widget.Events,on=(e,f)=>d.w.bind(e,x=>{if(mine(d))f(x)});
   on(E.PLAY,()=>{if(priming)return;userPaused=false;if(!playing){baseNow=now();playing=true;lastRep=-1;if(stalled)stuckFrom=now();graceT=Math.max(graceT,gt()+1)}d.w.getPosition(ms=>{if(mine(d))sync(ms)});$('play').textContent='❚❚';setTimeout(()=>$('hint').style.opacity=0,9000)});
   // a phone may stop a new song it did not want to start by itself: the game goes on, and the next touch brings the sound back
-  on(E.PAUSE,()=>{if(priming){priming=false;return}if(playing&&!userPaused&&!document.hidden&&(limp||now()-tookAt<8000)){if(!limp){limp=now();limpAt=-1;d.w.play()}return}basePos=pos();playing=false;$('play').textContent='▶ Play'});
+  on(E.PAUSE,()=>{if(priming){priming=false;return}if(playing&&!userPaused&&now()-dipping.at<900)return;if(playing&&!userPaused&&!document.hidden&&(limp||now()-tookAt<8000)){if(!limp){limp=now();limpAt=-1;d.w.play()}return}basePos=pos();playing=false;$('play').textContent='▶ Play'});
   on(E.FINISH,()=>{if(over||(setPlayed>1&&(stalled||pos()<10)))return;if(SETMODE)goNext();else{playing=false;$('play').textContent='▶ Play';endSet(true)}}); // SoundCloud can say "finished" twice, which skipped a song
   on(E.SEEK,e=>{basePos=e.currentPosition/1000;baseNow=now()});
   on(E.PLAY_PROGRESS,e=>sync(e.currentPosition))}

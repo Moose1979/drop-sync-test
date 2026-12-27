@@ -10,6 +10,7 @@ Trials of other ways to stay busy while listening to house music. They are separ
   - `roomMoves()`: each room's own machinery (ceiling frames, neon doodles, mirror ball, light bars, disc). Write movement as a smooth function of a part's place in the room, or it jumps when the scrolling strip wraps.
   - The main game's track is hidden here. `danceFloor()` and `danceCrowd()` take its place; the near floor stays empty so the blocks are easy to read.
   - `COL()` keeps the two block colours apart in every room.
+- `snd/`: the sounds of the game, chosen on `sounds/` (see CLAUDE.md). `build_lab.py N` copies them to `vN/snd/`.
 - `shared.js`: used by all. It holds `LAB` (what the prototypes tell the engine) and `Call` (hold when you feel the drop coming, let go on it).
 
 `python build_lab.py` builds all pages from `src/` (rooms, clock, renderer) plus these files. It removes notes, turns, scoring and failing by replacing exact lines of `src/`, and stops with an error if one of those lines has changed.

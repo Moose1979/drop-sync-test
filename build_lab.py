@@ -134,9 +134,15 @@ def build(name, title, to=None):
         head = swap(head, '<div id="load">loading…</div>', '<div id="load" style="display:none"></div>')
         first = "<script>\n" + read("lab/boot.js").replace("__WORLDS__", json.dumps({s["id"]: s["world"] for s in songs()}, separators=(",", ":"))) + "</script>\n"
         js = swap(js, "// ================= songs =================\n", "await INTRO.shown;\n// ================= songs =================\n")
+    if name == "blocks" and to:
+        js = swap(js, "SND='../snd/'", "SND='snd/'")
     out = ROOT / (to or f"lab/{name}") / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(head + first + '<script type="module">\n' + js + read("src/foot.html"), encoding="utf-8", newline="\n")
+    if name == "blocks" and to:  # the sounds go with the version, so a published one never changes
+        (out.parent / "snd").mkdir(exist_ok=True)
+        for f in (ROOT / "lab/snd").glob("*.wav"):
+            (out.parent / "snd" / f.name).write_bytes(f.read_bytes())
     print("wrote", out.relative_to(ROOT), f"({out.stat().st_size // 1024} KB)")
 
 
