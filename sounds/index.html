@@ -61,7 +61,7 @@ SETS={A:'Dry and tight',B:'Rough',C:'Big room',D:'Low and dark'},DR={control:'A'
 const V='?48',K='bp-techfx6',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const set=()=>a.d[a.s]||DR[a.s]||'A';let a={i:0,s:'badwolf',p:{},d:{},...lsGet(K,{})},kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
-$('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
+$('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
 for(const k in a.p)if(a.p[k]!=='none'&&!(EXTRA[k]&&EXTRA[k].o[a.p[k]]))delete a.p[k]; // a pick from an earlier round
 const LIST=['cannon','chain','bomb','laser'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]).o;let shown='';
 const list=()=>{const O=opt(),id=Object.keys(O).join();if(shown===id)return;shown=id;$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';0};
