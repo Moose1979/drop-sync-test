@@ -103,8 +103,7 @@
   ],
   "par": 71,
   "world": 3,
-  "kit": "deep",
-  "own": {"up": "pulse", "bomb": "puffs"}
+  "kit": "deep"
  },
  {
   "id": "rapture",
@@ -124,8 +123,7 @@
   "par": 111,
   "world": 0,
   "note": "Long and deep — beat sync is rougher; it auto-syncs as you play",
-  "kit": "deep",
-  "own": {"up": "breath", "bomb": "puffs"}
+  "kit": "deep"
  },
  {
   "id": "house",
