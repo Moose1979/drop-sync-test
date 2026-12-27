@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Tech house effects, round 52</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Gas and snare, round 53</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -10,7 +10,7 @@ iframe{border:0;width:100%;height:80px;border-radius:8px;margin:8px 0 0;display:
 #msg{margin:6px 0 0;min-height:22px;color:#ffd1f6}
 button{font:700 16px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:2px solid #6b3f8c;background:#24103a;color:#f6ecff;padding:6px 10px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-[hidden]{display:none!important}#jump{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:0 0 4px}#songs{margin-bottom:8px}#jump button{padding:6px 0;font-size:14px}#sets{display:grid;grid-template-columns:1fr 1fr;gap:6px}#jump .done::after{content:" ✓"}#step{margin:0;color:#ff9deb;font-weight:700}.n{margin:14px 0 8px;font-weight:700}.n b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff35dc;color:#22031d;margin-right:6px}#now{margin:6px 0 0;text-align:center;font-weight:700;min-height:24px}#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 18px}#again{width:100%;margin:10px 0 18px}.heard::after{content:" ✓"}.pick{background:#ff35dc;border-color:#ff35dc;color:#22031d}.pick:disabled{opacity:.35}
+[hidden]{display:none!important}#jump{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:0 0 4px}#songs{margin-bottom:8px}#jump button{padding:6px 0;font-size:14px}#sets{display:grid;grid-template-columns:1fr 1fr;gap:6px}#jump .done::after{content:" ✓"}#step{margin:0;color:#ff9deb;font-weight:700}.n{margin:14px 0 8px;font-weight:700}.n b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff35dc;color:#22031d;margin-right:6px}#now{margin:6px 0 0;text-align:center;font-weight:700;min-height:24px}#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 18px}#again{width:100%;margin:10px 0 18px}.heard::after{content:" ✓"}.pick{background:#ff35dc;border-color:#ff35dc;color:#22031d}.pick:disabled{opacity:.35}
 #body{display:grid;grid-template-columns:38% 1fr;gap:12px;align-items:start}
 video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{display:none}
 #body.solo{grid-template-columns:1fr}#body.solo>div:first-child{display:none}#body.solo .o{grid-template-columns:1fr 1fr}#vids{position:sticky;top:10px}#opts{display:grid;gap:8px}.o{display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid #43245c}.o span{font-size:14px;color:#d5c0e6}
@@ -19,73 +19,37 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 .g{margin:4px 0 0;font-size:14px;color:#d5c0e6}.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two button{padding:6px 4px;font-size:15px}.v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 #copy{width:100%;margin-top:10px}#copy{background:#ff35dc;border-color:#ff35dc;color:#22031d;font-size:18px;min-height:52px}#copy:disabled{opacity:.45}
 #out{white-space:pre-wrap;margin:14px 0;user-select:all;-webkit-user-select:all}small{font-size:13px;color:#b79cca}
-</style></head><body><main><h1>Tech house: the effects</h1>
+</style></head><body><main><h1>The gas and the snare</h1>
 <p class="n"><b>1</b> Song</p><select id="songs" aria-label="Song"></select><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe><p id="msg" aria-live="polite">Press play on the song.</p>
-<p class="n"><b>2</b> Drums for this song</p><div id="sets"></div>
-<p class="n"><b>3</b> Effect</p><div id="jump"></div>
-<p class="n"><b>4</b> Listen, then pick the best</p>
+<p class="n"><b>2</b> Where you hear it</p><div id="jump"></div>
+<p class="n"><b>3</b> Listen, then pick the best</p>
 <div id="body"><div><div id="vids"></div><p id="now"></p></div><div id="opts"></div></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 58. The sounds are cut from free recordings on Freesound (CC0) or made for the game.</small></main>
+<small>The music plays from SoundCloud. Version 59. The sounds are cut from free recordings on Freesound (CC0) or made for the game.</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
 // at: when the sound starts in the film; spb: seconds per beat in the film, which the sound was cut for
 const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343}],
 ['drop','Drop','You set off the drop.',{at:2.3,spb:.46161}],
-['fast0','Cannon','',{at:1.9,spb:.46343}],
-['cannon25','Cannon','',{at:1.9,spb:.46343}],
-['cannon50','Cannon','',{at:1.9,spb:.46343}],
-['cannon100','Cannon','',{at:1.9,spb:.46343}],
-['fast25','Cannon','',{at:1.9,spb:.46343}],
-['fast50','Cannon','',{at:1.9,spb:.46343}],
-['fast100','Cannon','',{at:1.9,spb:.46343}],
-['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522}],
 ['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161}],
-['laser','Lasers','Four squares or more go at once.',{at:1.4,spb:.46522}]
 ];
-// the effects for tech house, put together from the parts the user picked (round 37). P: the parts. FX: every hit of an effect as [part, beat, level],
-// 16ths with 56% swing; `cut` = it stops dead at that beat, `pre` = it starts that many beats before the moment, `open` = the hits before the moment go from dull to bright, `gate` = the lead-in is silent from that beat, `pump` = the air dips with each kick once the blast is over, `stop` = the song itself stands still between those beats. Rendered at the song's own tempo; gas and sweep are stretched with the film. Strict JSON, so scripts can read it
-const TYPE='tech',P={"G":"gs7","f":"tE1","w":"tSw","b":"tBu","v":"tRv"},LONG='Gwvf',
-FX={"S":{"pre":3,"open":1,"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["G",0,1]]},
-"F":{"pre":3,"open":1,"h":[["S",-3,0.24],["S",-2.5,0.278],["S",-2.0,0.316],["S",-1.75,0.355],["S",-1.5,0.393],["S",-1.25,0.431],["S",-1.0,0.469],["S",-0.833,0.507],["S",-0.667,0.545],["S",-0.5,0.584],["S",-0.333,0.622],["S",-0.167,0.66],["G",0,1]]},
-"H":{"pre":3,"open":1,"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["H",-2.5,0.386],["H",-1.5,0.659],["H",-0.5,0.932],["C",-1,0.7],["C",-0.5,0.8],["C",-0.25,0.9],["G",0,1]]},
-"LQ":{"h":[["S",0.0,0.2],["S",0.25,0.26],["S",0.5,0.32],["S",0.75,0.38],["S",1.0,0.44],["S",1.25,0.5],["S",1.5,0.56],["S",1.75,0.62]]},
-"LR":{"h":[["S",0,0.2],["S",0.5,0.253],["S",0.75,0.305],["S",1,0.358],["S",1.25,0.41],["S",1.5,0.463],["S",1.625,0.515],["S",1.75,0.568],["S",1.875,0.62]]},
-"CA":{"pre":1,"h":[["S",0,0.62],["S",1,0.62],["C",1,0.8],["S",2,0.72],["C",2,1.05],["H",2,0.9]]},
-"CB":{"pre":1,"h":[["v",-1,0.55],["v",0,0.75],["v",1,1],["S",0,0.62],["S",1,0.62],["C",1,0.8],["S",2,0.72],["C",2,1.05],["H",2,0.9]]},
-"B6":{"pre":1,"h":[["w",-1,0.7],["w",0,0.85],["w",1,1],["S",0,0.62],["S",1,0.62],["C",1,0.8],["S",2,0.72],["C",2,1.05],["H",2,0.9],["b",0.03,0.6],["b",1.03,0.8],["b",2.03,1.05]]},
-"KG":{"cut":8,"h":[["S",0,0.5],["S",1,0.5],["S",2.0,0.5],["S",2.5,0.5],["S",3.0,0.5],["S",3.5,0.5],["S",4.0,0.5],["S",4.25,0.5],["S",4.5,0.5],["S",4.75,0.5],["S",5.0,0.5],["S",5.25,0.5],["S",5.5,0.5],["S",5.75,0.5],["S",6.0,0.5],["S",6.125,0.5],["S",6.25,0.5],["S",6.375,0.5],["S",6.5,0.5],["S",6.625,0.5],["S",6.75,0.5],["S",6.875,0.5],["S",7.0,0.5],["S",7.125,0.5],["S",7.25,0.5],["S",7.375,0.5],["S",7.5,0.5],["S",7.625,0.5],["S",7.75,0.5],["S",7.875,0.5]]}},
-// the cannon has three controls of its own: which drums, how long nothing at all sounds after the pop (CQ), and how long the gas then blows alone before the song is back (CG)
-// the drop you set off yourself: the song builds up by itself, so our sound comes only on the drop (the user, round 51; before that drums over the last four beats, and fader chops, but the music is too quiet for those)
-OE={g:'Gas',b:'Gas and a hard clap',c:'Hard clap, no gas'},OEND={g:[['G',0,1]],b:[['G',0,1],['C',0,1.05],['S',0,.7]],c:[['C',0,1.1],['S',0,.8],['H',0,.8]]},
-// the lasers: a snare roll (chosen in round 44) and how it ends as the lights come back
-LX={LR:'Faster and faster',LQ:'Even'},LE={w:'falling sweep',v:'clap and falling sweep',c:'clap',s:'one hard snare',n:'nothing, it stops dead',k:'the song stops, then slams back'},LEND={w:[['f',2,1.1]],v:[['C',2,.95],['f',2,.85]],c:[['C',2,1.05],['S',2,.45]],s:[['S',2,1]],n:[],k:[]},
-CX={S:'Snares, even',F:'Snares, faster and faster',H:'Snares, hats and claps'},CK={0:'None',l:'Before the gas, long',s:'Before the gas, short',v:'During the gas, long',u:'During the gas, short'},CQ={0:'none',25:'¼ beat',50:'½ beat',100:'1 beat'},CG={0:'at once',50:'after ½ beat',100:'after 1 beat',200:'after 2 beats'},
-EXTRA={cannon:{o:Object.fromEntries(['S','F','H'].flatMap(x=>Object.keys(CK).flatMap(k=>[0,25,50,100].flatMap(q=>[0,50,100,200].map(g=>[x+k+q+'_'+g,[CX[x]+', chop: '+CK[k].toLowerCase()+', complete silence '+CQ[q]+', song back '+CG[g],(x==='F'?'fast':'cannon')+(q||(x==='F'?0:''))]])))))},
-chain:{o:{CA:['Snare, then clap, then everything'],CB:['Same, each pop is sucked in'],B6:['Same, with a rush and a burst']}},
-bomb:{o:{KG:['Your pick: the snare, twice as fast in steps']}},
-laser:{o:Object.fromEntries(['LR','LQ'].flatMap(x=>Object.keys(LE).map(e=>[x+e,[LX[x]+', ending: '+LE[e]]])))},
-drop:{o:Object.fromEntries(Object.keys(OE).map(e=>['O'+e,['On the drop: '+OE[e].toLowerCase()]]))}},
-// a drum set per song: d<set>S, C and H.wav. DR = where each song starts; the known ones follow what the makers said about their drums (docs/sound-research.md), the rest is a guess for the user to correct
-SETS={A:'Dry and tight',B:'Rough',C:'Big room',D:'Low and dark'},DR={control:'A',ritmo:'A',pap:'A',internet:'A',feel:'A',funky:'A',keepup:'A',badwolf:'B',mystery:'B',becca:'B',cantstop:'B',kingston:'B',know:'B',fire:'B',apologize:'C',girl:'C',love:'C',never:'C',musik:'D',marido:'D',baile:'D',turnme:'D'},NAMES={cannon:'Cannon',chain:'Chain',bomb:'Bomb',laser:'Lasers',drop:'Drop'},BEATS={};
-// the song chopped like a DJ with the fader (CK), each cut a real stop. Before: over the end of the roll. During: the song comes back into the gas, drops out again and then stays. Short: half beats, twice; long: a whole beat. The song goes on where it stopped, so the cuts always add up to whole beats and the next kick stays on the beat
-for(const x of 'SFH')for(const q of [0,25,50,100])for(const g of [0,50,100,200])for(const k in CK){const e=(q+g)/100,A=e?[[0,e,g?1:0]]:[];FX[x+k+q+'_'+g]={...FX[x],h:FX[x].h.map(h=>h[0]==='G'?['G',q/100,h[2]]:h),pump:g<100?g/100+1:g/100,...(q?{gate:0}:{}),stops:k==='s'?[[-1.5,-1],[-.5,e]]:k==='l'?[[-3,-2],[-1,e]]:k==='u'?[...A,[e+.5,e+1],[e+1.5,e+2]]:k==='v'?[...A,[e+1,e+2]]:A}}
-for(const e in OE)FX['O'+e]={pump:1,h:OEND[e]};
-for(const x in LX)for(const e in LE)FX[x+e]={h:[...FX[x].h,...LEND[e]],...(LEND[e].length?{}:{cut:2}),...(e==='k'?{stops:[[1,2]]}:{})};
-const V='?57',K='bp-techfx6',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+const TYPE='tech',long=q=>/^(ng|gs)/.test(q),
+// round 53, the user: fewer sounds, but a better gas and a better snare. Gas: at the cannon and at the drop, the same one. Snare: the bomb, twice as fast in steps, one loudness; it may differ per song. The song is never stopped.
+// ng1 to ng4 and ns<1-4><a-c> are made in round 53; a, b and c are three takes of one snare, used in turn, so a fast roll does not sound like one recording over and over
+GAS={1:'Fuller',2:'Hard punch, then air',3:'Deep and heavy',4:'Bright, sinks to dark',0:'The one from before'},SNARE={1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
+DR={control:'A',ritmo:'A',pap:'A',internet:'A',feel:'A',funky:'A',keepup:'A',badwolf:'B',mystery:'B',becca:'B',cantstop:'B',kingston:'B',know:'B',fire:'B',apologize:'C',girl:'C',love:'C',never:'C',musik:'D',marido:'D',baile:'D',turnme:'D'},
+KG=[0,1],FX={},EXTRA={cannon:{o:{}},drop:{o:{}},bomb:{o:{}}},NAMES={cannon:'Gas: cannon',drop:'Gas: drop',bomb:'Snare: bomb'};
+for(let b=2,st=.5;b<8;b+=st){if(b===4)st=.25;if(b===6)st=.125;KG.push(b)}
+for(const g in GAS){const q=+g?'ng'+g:'gs7';FX['c'+g]=FX['d'+g]={pump:1,h:[[q,0,1]]};EXTRA.cannon.o['c'+g]=EXTRA.drop.o['d'+g]=[GAS[g]]}
+for(const n in SNARE){FX['b'+n]={cut:8,h:KG.map((b,i)=>[+n?'ns'+n+'abcb'[i%4]:'old',b,.5])};EXTRA.bomb.o['b'+n]=[SNARE[n]]}
+const V='?58',K='bp-gassnare',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const set=()=>a.d[a.s]||DR[a.s]||'A';let a={i:0,s:'badwolf',p:{},d:{},c:{x:'S',g:0},o:{oe:'g'},...lsGet(K,{})},kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
-$('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="${/^(cannon|chain|bomb|laser|drop)$/.test(x[0])?'auto':'metadata'}" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
-for(const k in a.p)if(a.p[k]!=='none'&&!(EXTRA[k]&&EXTRA[k].o[a.p[k]]))delete a.p[k]; // a pick from an earlier round
-if(a.r!==46){delete a.p.cannon;a.r=46;a.c={x:(a.c||{}).x||'S',g:100,q:50};a.l={lx:/^LQ/.test(a.p.laser)?'LQ':'LR',le:'c'};delete a.p.laser} // the same buttons mean something else since round 46
-if(!a.p.bomb)a.p.bomb='KG'; // chosen in round 43
-if(!a.l||!LE[a.l.le])a.l={lx:(a.l||{}).lx||'LR',le:'w'};if(a.p.laser&&a.p.laser.endsWith('h'))delete a.p.laser;
-if(a.r===46){a.r=48;a.c.k='s';delete a.p.cannon}if(a.r<50){a.r=50;}if(a.r<52){a.r=52;if(!CX[a.c.x])a.c.x='S';a.c.k='v';delete a.p.cannon}if(!CK[a.c.k])a.c.k='0'; // round 48: the cuts
-const LIST=['cannon','chain','bomb','laser','drop'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]).o;let shown='';
-const list=()=>{const O=opt(),cn=step()==='cannon',la=step()==='laser',dr=step()==='drop',ck_=a.c.k,id=cn?a.c.x+ck_+a.c.q+'_'+a.c.g:la?a.l.lx+a.l.le:dr?'O'+a.o.oe:Object.keys(O).join();if(shown===id)return;shown=id;if(cn||la||dr){const A=cn?a.c:la?a.l:a.o;if(cn){for(const q in CQ)$('v-'+opt()[a.c.x+ck_+q+'_0'][1]).preload='auto';}const B=(t,o,c)=>`<p class="g">${t}</p><div class="two">`+Object.keys(o).map(k=>`<button data-${c}="${k}" aria-pressed="${String(A[c])===k}">${o[k][0].toUpperCase()+o[k].slice(1)}</button>`).join('')+'</div>';$('opts').innerHTML=(cn?B('Roll',CX,'x')+B('Complete silence before the gas',CQ,'q')+B('The song comes back',CG,'g')+B('Fader chop',CK,'k'):la?B('Snare roll',LX,'lx')+B('How it ends',LE,'le'):B('On the drop',OE,'oe'))+`<button data-p="${id}">▶ Play</button><button class="pick" data-c="${id}">Pick this one</button><button data-c="none">None of them fits</button>`;return}$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';0};
+const set=()=>DR[a.s]||'A';let a={i:0,s:'badwolf',gas:'',sn:{},...lsGet(K,{})},kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
+$('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="${/^(cannon|bomb|drop)$/.test(x[0])?'auto':'metadata'}" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
+const LIST=['cannon','drop','bomb'],heard=new Set(),step=()=>LIST[a.i],opt=()=>EXTRA[step()].o,sn=()=>step()==='bomb',picked=()=>sn()?a.sn[a.s]:a.gas;let shown='';
+const list=()=>{if(shown===step())return;shown=step();$('opts').innerHTML=Object.entries(opt()).sort((x,y)=>(x[0][1]==='0')-(y[0][1]==='0')).map(([k,o])=>`<div class="o"><button data-p="${k}">▶ ${o[0]}</button><button class="pick" data-c="${k[1]}">Pick</button></div>`).join('')+'<button data-c="none">None of them fits</button>'};
 // straight to any part
-$('sets').innerHTML=Object.keys(SETS).map(k=>`<button data-d="${k}">${SETS[k]}</button>`).join('');
 $('jump').innerHTML=LIST.map((k,i)=>`<button data-j="${i}">${NAMES[k]}</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)part_(+b.dataset.j)};$('songs').onchange=e=>tune(e.target.value);
 
@@ -105,10 +69,10 @@ function wake(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext);
 const load=n=>buf[n]||(buf[n]=(raw[n]||fetch(n+'.wav'+V).then(r=>r.arrayBuffer())).then(b=>new Promise((y,x)=>ac.decodeAudioData(b.slice(0),y,x))).catch(e=>{buf[n]=raw[n]=null;throw e}));
 // no peak over .95: the level dips for a moment around it, which sounds cleaner than cutting it off
 function limit(chs){const n=chs[0].length,w=90,e=new Float32Array(n).fill(1);let any=false;for(let i=0;i<n;i++){let m=0;for(const c of chs)m=Math.max(m,Math.abs(c[i]));if(m>.95){any=true;const q=.95/m;for(let d=-2*w;d<=2*w;d++){const j=i+d,v=Math.abs(d)<=w?q:q+(1-q)*(Math.abs(d)-w)/w;if(j>=0&&j<n&&v<e[j])e[j]=v}}}if(any)for(const c of chs)for(let i=0;i<n;i++)c[i]*=e[i]}
-async function make(k,s){const D=set(),file=q=>P[q]||'d'+D+q,id=kit+D+s;if(buf[id])return buf[id];const X=FX[kit],r=S.find(x=>x[0]===k)[3].spb/s,W={};for(const q of new Set(X.h.map(h=>h[0])))W[q]=await load(file(q));
- const R=ac.sampleRate,pre=X.pre||0,L=X.cut?X.cut*s:Math.max(...X.h.map(([q,b])=>(b+pre)*s+W[q].duration/(LONG.includes(q)?r:1))),GA=X.gate===undefined?1e9:Math.round((X.gate+pre)*s*R),gt=(b,i)=>b<0&&i>GA-440?Math.max(0,(GA-i)/440):1,B=ac.createBuffer(2,Math.ceil(L*R),R),chs=[0,1].map(i=>B.getChannelData(i));
+async function make(k,s){const D=set(),file=q=>q==='old'?'d'+D+'S':q,id=kit+D+s;if(buf[id])return buf[id];const X=FX[kit],r=S.find(x=>x[0]===k)[3].spb/s,W={};for(const q of new Set(X.h.map(h=>h[0])))W[q]=await load(file(q));
+ const R=ac.sampleRate,pre=X.pre||0,L=X.cut?X.cut*s:Math.max(...X.h.map(([q,b])=>(b+pre)*s+W[q].duration/(long(q)?r:1))),GA=X.gate===undefined?1e9:Math.round((X.gate+pre)*s*R),gt=(b,i)=>b<0&&i>GA-440?Math.max(0,(GA-i)/440):1,B=ac.createBuffer(2,Math.ceil(L*R),R),chs=[0,1].map(i=>B.getChannelData(i));
  for(const [q,b,v] of X.h)for(let ch=0;ch<2;ch++){const x=W[q].getChannelData(Math.min(ch,W[q].numberOfChannels-1)),c=chs[ch],o=Math.round((b+pre)*s*R);
-  if(LONG.includes(q))for(let i=0;o+i<c.length;i++){const f=i*r,j=f|0;if(j+1>=x.length)break;const u=i/(s*R);c[o+i]+=(x[j]+(x[j+1]-x[j])*(f-j))*v*gt(b,o+i)*(X.pump&&q==='G'&&u>X.pump-.02?1-.45*Math.exp(-((u-X.pump+.02)%1)*5):1)}else{const nx=Math.min(...X.h.filter(h=>h[0]===q&&h[1]>b).map(h=>h[1])),ch_=Math.round((nx-b)*s*R)-20;const fc=X.open&&b<0?1100*Math.pow(11,Math.min(1,(b+pre)/(pre-.25))):0,al=fc?1-Math.exp(-6.283*fc/R):1;let y=0,z=0;for(let i=0;i<x.length&&o+i<c.length;i++){y+=al*(x[i]-y);z+=al*(y-z);c[o+i]+=z*v*gt(b,o+i)*(i>ch_-220?Math.max(0,Math.min(1,(ch_-i)/220)):1)}}}
+  if(long(q))for(let i=0;o+i<c.length;i++){const f=i*r,j=f|0;if(j+1>=x.length)break;const u=i/(s*R);c[o+i]+=(x[j]+(x[j+1]-x[j])*(f-j))*v*gt(b,o+i)*(X.pump&&long(q)&&u>X.pump-.02?1-.45*Math.exp(-((u-X.pump+.02)%1)*5):1)}else{const nx=Math.min(...X.h.filter(h=>!long(h[0])&&h[1]>b).map(h=>h[1])),ch_=Math.round((nx-b)*s*R)-20;const fc=X.open&&b<0?1100*Math.pow(11,Math.min(1,(b+pre)/(pre-.25))):0,al=fc?1-Math.exp(-6.283*fc/R):1;let y=0,z=0;for(let i=0;i<x.length&&o+i<c.length;i++){y+=al*(x[i]-y);z+=al*(y-z);c[o+i]+=z*v*gt(b,o+i)*(i>ch_-220?Math.max(0,Math.min(1,(ch_-i)/220)):1)}}}
  if(X.cut){const n=chs[0].length,q=Math.round(.012*R);for(const c of chs)for(let i=0;i<q;i++)c[n-1-i]*=i/q}
  limit(chs);B.own=true;B.pre=pre*s;window.__beats=[...Array(Math.ceil(L/s*2))].map((_,i)=>{let m=0,n=0;for(let j=Math.round(i*s*R/2);j<(i+1)*s*R/2&&j<chs[0].length;j++){m+=chs[0][j]**2;n++}return Math.round(1000*Math.sqrt(m/(n||1)))}).join(' ');return buf[id]=B}
 // the song stands still: ask on the beat, play again whole beats later. SoundCloud goes back to where it was asked to stop, so it is still on the beat. Never touch the volume near it: that made the user's iPhone stumble
@@ -125,10 +89,10 @@ function toDrop(b){wake();stop();const s=60/song.bpm,need=Math.max(2.3/.46161,4)
  // a tap while it is still on its way only changes what will be played
  if(!on){const v=$('v-drop'),q=v.play();if(q)q.then(()=>{if(!film)v.pause()},()=>{});w.seekTo((T-need-2)*1000);seekAt=skipAt=now();run=false;last=-1}
  seekT=setInterval(()=>{const d=T-pos(),t=now()-seekAt;if(run&&t>1.3&&d>need-.3&&d<need+2.5){clearInterval(seekT);seekAt=0;fire('drop',b,1)}else if(t>9||run&&t>1.3&&d<need-.3&&d>-20){stop();seekAt=0;msg.textContent='That was just too late for the drop. Tap once more.'}},60)}
-function fire(k,b,ok){if(k==='drop'&&!ok)return toDrop(b);k=opt()[kit][1]||k;wake();stop();const one=!!BEATS[k],fk=one?'bomb':k;$('now').textContent=one?'':S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+fk;const F=S.find(x=>x[0]===fk)[3],v=$('v-'+fk),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
+function fire(k,b,ok){if(k==='drop'&&!ok)return toDrop(b);k=opt()[kit][1]||k;wake();stop();const fk=k;$('now').textContent=S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+fk;const F=S.find(x=>x[0]===fk)[3],v=$('v-'+fk),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
  // the first beat that leaves the film time to get there; its lead-in is played a little slower to meet it
  let end=t0+F.at/r+.15;if(music){const q=pos()+F.at/r+.15,X=FX[kit].pre||0;end=t0+(k==='drop'?song.big:song.T0+Math.ceil((Math.max(q,pos()+X*s+.2)-song.T0)/s)*s)-pos()}
- const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=one?0:v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap it once more.'});
+ const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap it once more.'});
  msg.textContent=music?'Playing. Tap a sound.':run?'Moving to the best part of the song. Tap again in a second.':'No music yet: press play on the song first.';
  const steer=()=>{if(film!==f)return;const T=now(),left=end+lat-T;let x=r;if(!v.paused&&v.readyState>1){if(left>.08)x=(F.at-v.currentTime)/left;else x=r*(1+Math.max(-.15,Math.min(.15,(F.at+(T-end-lat)*r-v.currentTime)*1.5)))}v.playbackRate=Math.max(.35,Math.min(2.5,x));if(T>f.off){stop();heard.add(set()+kit);draw()}};
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
@@ -136,17 +100,16 @@ function fire(k,b,ok){if(k==='drop'&&!ok)return toDrop(b);k=opt()[kit][1]||k;wak
  if(music&&FX[kit].stops){const F_=FX[kit].lead?.15:0;for(const [x,y,l] of FX[kit].stops){const f=l?.15:F_;hold(end+x*s-f,end+y*s-f)}}
  make(k,s).then(B=>{if(film!==f)return;const r=B.own?1:F.spb/s;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-(B.pre||0)-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+Math.max(B.duration/r,music&&FX[kit].stops&&FX[kit].stops.length?FX[kit].stops.at(-1)[1]*s:0)+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={beat:music?(pos()+end-now()-song.T0)/s:0,end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const name=(k,s)=>k==='none'?'none fits':EXTRA[s].o[k][0];
-const text=()=>'Tech house effects, round 52, delay '+Math.round(lat*1000)+' ms\n'+songs.filter(x=>a.d[x.id]).map(x=>'Drums for '+x.title+': '+SETS[a.d[x.id]]+'\n').join('')+LIST.filter(s=>a.p[s]).map(s=>NAMES[s]+': '+name(a.p[s],s)).join('\n');
-function draw(){const s_=step();list();for(const b of $('jump').children){b.setAttribute('aria-pressed',+b.dataset.j===a.i);b.classList.toggle('done',!!a.p[LIST[b.dataset.j]])}if(song)$('songs').value=song.id;
- for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[s_]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(set()+b.dataset.p));for(const b of $('sets').children)b.setAttribute('aria-pressed',b.dataset.d===set());const n=LIST.filter(k=>a.p[k]).length;$('copy').disabled=!n&&!Object.keys(a.d).length;$('copy').textContent=n&&n<LIST.length?`Copy my answers (${n} of ${LIST.length})`:'Copy my answers'}
+const g_=(o,k)=>k==='none'?'none fits':o[k];
+const text=()=>'Gas and snare, round 53, delay '+Math.round(lat*1000)+' ms\n'+(a.gas?'Gas: '+g_(GAS,a.gas)+'\n':'')+songs.filter(x=>a.sn[x.id]).map(x=>'Snare for '+x.title+': '+g_(SNARE,a.sn[x.id])+'\n').join('');
+function draw(){list();for(const b of $('jump').children){const k=LIST[b.dataset.j];b.setAttribute('aria-pressed',+b.dataset.j===a.i);b.classList.toggle('done',!!(k==='bomb'?a.sn[a.s]:a.gas))}if(song)$('songs').value=song.id;
+ for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',picked()===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(set()+b.dataset.p));$('copy').disabled=!a.gas&&!Object.values(a.sn).some(Boolean)}
 // the type of sound and the song are two separate controls: changing one never touches the other
-function part_(i){stop();a.i=Math.max(0,Math.min(LIST.length-1,i|0));lsSet(K,a);const solo=!!BEATS[step()];$('body').classList.toggle('solo',solo);for(const v of $('vids').children)v.hidden=v.id!=='v-'+(step());draw()}
-$('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;stop();a.d[a.s]=b.dataset.d;lsSet(K,a);$('out').textContent='';for(const q of 'SCH')if(ac)load('d'+set()+q).catch(()=>{});draw()};
+function part_(i){stop();a.i=Math.max(0,Math.min(LIST.length-1,i|0));lsSet(K,a);for(const v of $('vids').children)v.hidden=v.id!=='v-'+(step());draw()}
 function tune(id,first){seekAt=0;const n=songs.find(s=>s.id===id);if(!n||n===song)return;stop();song=n;a.s=id;lsSet(K,a);run=false;last=-1;skipped=false;wave(song);if(!first&&w){msg.textContent='If it stays quiet, press play on the song.';w.load(song.url,{auto_play:true,show_artwork:false,visual:false,hide_related:true,show_comments:false})}draw()}
-$('opts').onclick=e=>{let b=e.target.closest('button');if(!b||!song)return;const cx=b.dataset.x,cg=b.dataset.g,cq=b.dataset.q,ck=b.dataset.k;const lx=b.dataset.lx,le=b.dataset.le;const od=b.dataset.oe;if(cx||cg||cq||ck||lx||le||od){if(ck)a.c.k=ck;else if(od)a.o.oe=od;else if(lx)a.l.lx=lx;else if(le)a.l.le=le;else if(cx)a.c.x=cx;else if(cq)a.c.q=+cq;else a.c.g=+cg;lsSet(K,a);draw();b=$('opts').querySelector('[data-p]')}if(b.dataset.p){kit=b.dataset.p;fire(step(),b)}else{a.p[step()]=a.p[step()]===b.dataset.c?undefined:b.dataset.c;lsSet(K,a);$('out').textContent='';draw()}};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||!song)return;if(b.dataset.p){kit=b.dataset.p;fire(step(),b)}else{const c=picked()===b.dataset.c?'':b.dataset.c;if(sn())a.sn[a.s]=c;else a.gas=c;lsSet(K,a);$('out').textContent='';draw()}};
 $('copy').onclick=()=>{const t=text(),o=$('out'),ok=()=>o.textContent='Copied. Paste it in our chat:\n\n'+t,no=()=>o.textContent=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
-for(const n of [...Object.values(P),...['S','C','H'].flatMap(q=>Object.keys(SETS).map(k=>'d'+k+q))]){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
+for(const n of new Set(Object.values(FX).flatMap(x=>x.h.map(h=>h[0])).flatMap(q=>q==='old'?['dAS','dBS','dCS','dDS']:[q]))){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
 const wave=async s=>{if(s.wave)return;try{const x=(await(await fetch('../data/waves/'+s.id+'.txt')).text()).trim().split(',').map(Number);s.mid=[...x].sort((p,q)=>p-q)[x.length>>1]||1;s.wave=x}catch(e){}};
 (async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>{x.part=part(x);const q=x.secs.filter(z=>z.kind!=='intro').sort((m,n)=>n.drop-n.a-m.drop+m.a)[0];x.big=q?q.drop:x.part});const D=songs.filter(s=>s.kit===TYPE),q=new URLSearchParams(location.search).get('s')||a.s;for(const s of D)$('songs').add(new Option(s.title+' · '+s.artist,s.id));tune(D.some(s=>s.id===q)?q:D[0].id,true);part_(a.i);const first=song;
  $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(first.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
