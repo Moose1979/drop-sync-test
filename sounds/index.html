@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 24</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>New sounds, round 25</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -11,7 +11,7 @@ iframe{border:0;width:100%;height:80px;border-radius:8px;margin:8px 0 0;display:
 button{font:700 16px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:2px solid #6b3f8c;background:#24103a;color:#f6ecff;padding:6px 10px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}#tabs button{padding:6px 2px}#tabs button.done::after{content:" ✓"}
-#kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}#kinds button{padding:6px 2px;min-height:44px;border-radius:22px}#tabs [aria-selected=true],#kinds [aria-selected=true]{background:#f6ecff;color:#22031d;border-color:#f6ecff}
+#kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}#kinds button{padding:6px 2px;min-height:44px;border-radius:22px}#tabs [aria-selected=true],#kinds [aria-selected=true]{background:#f6ecff;color:#22031d;border-color:#f6ecff}
 #body{display:grid;grid-template-columns:38% 1fr;gap:12px;align-items:start}
 video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{display:none}
 #vids{position:sticky;top:10px}#opts{display:grid;gap:8px}.o{display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid #43245c}.o span{font-size:14px;color:#d5c0e6}
@@ -26,7 +26,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <div id="tabs" role="tablist"></div><p id="when"></p><div id="kinds" role="tablist" aria-label="Kind of sound"></div><div id="body"><div id="vids"></div><div id="opts"></div></div>
 <button id="none">No sound here</button><div class="v" id="vol"></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 30. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<small>The music plays from SoundCloud. Version 31. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -36,15 +36,14 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 ['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161}],
 ['laser','Lasers','The lights go out for two beats, the lasers open, then the lights slam back on.',{at:1.4,spb:.46522},[['D','Pumping crash','A swell, then a crash that pumps']],'D']];
 // single hits: every moment is built from them here, the way the game does it
-const KIND={S:['Snares',[['Current','The snare you approved'],['Tight 909','Dry and short, the classic drum machine'],['Techno clap-snare','Snappy, with a clap in it'],['Electronic','Bright and crisp'],['Dirty tape','Short and gritty']]],
-C:['Claps',[['909 clap','The classic house clap'],['Fat clap','Wide and heavy'],['Bright clap','Sharp, with a short tail'],['House clap','Short and round']]],
-H:['Hats',[['Closed hat','Very short tick'],['Soft hat','Short, a little rounder'],['909 open hat','The classic off-beat hat'],['Open hat','Long and bright']]],
-K:['Kicks',[['Tech kick','Punchy, with a click'],['909 kick','The classic house kick'],['Round kick','Short and warm'],['Deep kick','Low and heavy']]]};
-const G={"S1":[0.911,1.046,1.295],"S2":[0.853,0.981,1.256],"S3":[1.112,1.28,1.6],"S4":[0.683,0.785,0.977],"S5":[0.688,0.789,1.015],"C1":[0.552,0.635,0.758],"C2":[0.866,0.995,1.248],"C3":[0.748,0.86,1.093],"C4":[0.515,0.592,0.735],"H1":[1.051,1.206,1.496],"H2":[0.768,0.88,1.103],"H3":[0.697,0.799,0.983],"H4":[0.744,0.888,0.789],"K1":[0.849,0.977,0.451],"K2":[1.211,1.211,0.568],"K3":[1.211,1.211,0.609],"K4":[1.211,1.211,0.677]};
+const KIND={S:['Snares',[['Current','The snare you approved'],['909 snare','The house standard, tight'],['808 snare','Snappier and lighter'],['Layered snare','909, 808 and a clap as one hit']]],
+C:['Claps',[['909 clap','The house standard'],['808 clap','Drier, more old-school'],['Layered claps','909 and 808 as one wide clap'],['Clap and snare','The full tech house backbeat']]],
+H:['Hats',[['909 open hat','The off-beat hat of house'],['808 open hat','Softer and airier'],['606 open hat','Thin and metallic'],['808 closed hat','Just a tick']]]};
+const G={"S1":[0.911,1.046,1.295],"S2":[0.647,0.746,0.953],"S3":[0.918,1.053,1.288],"S4":[0.539,0.624,0.785],"C1":[0.395,0.454,0.547],"C2":[0.179,0.206,0.264],"C3":[0.308,0.353,0.421],"C4":[0.383,0.44,0.537],"H1":[0.518,0.594,0.738],"H2":[0.42,0.484,0.549],"H3":[0.542,0.623,0.684],"H4":[1.003,1.15,1.406]};
 const list=(k,d)=>k==='laser'?S[3][4]:KIND[d][1].map((o,i)=>[d+(i+1),...o]),nameOf=c=>KIND[c[0]][1][c[1]-1][0];
-const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?29',K='bp-sounds-46z',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
+const NAMES={cannon:'CO2 cannon',chain:'Chain'},V='?30',K='bp-sounds-47a',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg'),sel=$('song');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let a=lsGet(K,0)||(o=>{for(const k in o)if(/^[A-E]$/.test(o[k].c)&&k!=='laser')o[k].c='S'+(o[k].c.charCodeAt()-64);return o})(lsGet('bp-sounds-46y',{})),cur=S[0],kind='S';for(const x of S)if(x[5])a[x[0]]={...a[x[0]],c:x[5]};const lat=(+lsGet('rider-lat',0)||0)/1000;
+let a=lsGet(K,0)||{},cur=S[0],kind='S';for(const x of S)if(x[5])a[x[0]]={...a[x[0]],c:x[5]};const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('tabs').innerHTML=S.map(x=>`<button role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4" hidden></video>`).join('');
 $('vol').innerHTML=['Quieter','Volume is right','Louder'].map(x=>`<button data-l="${x}">${x==='Volume is right'?'Volume OK':x}</button>`).join('');
@@ -77,7 +76,7 @@ function fire(k,p,b){wake();stop();const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),mu
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
  make(k,p).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(k);window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.6;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const text=()=>'New sounds, round 24\n'+S.map(([k,t])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':(k==='laser'?'D (Pumping crash)':KIND[n[0]][0].slice(0,-1)+' '+n[1]+' ('+nameOf(n)+')'))+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
+const text=()=>'New sounds, round 25\n'+S.map(([k,t])=>{const x=a[k],n=x&&x.c;return (NAMES[k]||t)+': '+(!n?'no answer':(n==='none'?'no sound':(k==='laser'?'D (Pumping crash)':KIND[n[0]][0].slice(0,-1)+' '+n[1]+' ('+nameOf(n)+')'))+(x.l&&n!=='none'?', '+x.l.toLowerCase():''))}).join('\n');
 function draw(){const k=cur[0],x=a[k]||{};for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===k);b.classList.toggle('done',!!(a[b.dataset.t]||{}).c)}for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;$('when').textContent=(cur[5]?'Approved. ':'')+cur[2];
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',x.c===b.dataset.c);$('none').setAttribute('aria-pressed',x.c==='none');$('none').hidden=!!cur[5];for(const b of $('vol').children)b.setAttribute('aria-pressed',x.l===b.dataset.l);
  const n=S.filter(q=>(a[q[0]]||{}).c).length;$('copy').disabled=!n;$('copy').textContent=n&&n<S.length?`Copy my answers (${n} of ${S.length})`:'Copy my answers'}
