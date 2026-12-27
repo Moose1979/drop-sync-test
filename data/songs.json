@@ -322,8 +322,7 @@
   ],
   "par": 88,
   "world": 3,
-  "kit": "deep",
-  "own": {"up": "hand", "bomb": "fat"}
+  "kit": "deep"
  },
  {
   "id": "funky",
