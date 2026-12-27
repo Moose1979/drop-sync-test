@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep house sounds, round 28</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep house sounds, round 29</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -21,12 +21,12 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 #out{white-space:pre-wrap;margin:14px 0;user-select:all;-webkit-user-select:all}small{font-size:13px;color:#b79cca}
 </style></head><body><main><div id="quiz"><p id="step"></p><h1 id="name"></h1>
 <p class="n"><b>1</b> Press play on the song</p><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe><p id="msg" aria-live="polite">Turn silent mode off to hear the sounds.</p>
-<p class="n"><b>2</b> Listen to all four, then pick the best</p>
+<p class="n"><b>2</b> <span id="n2"></span></p>
 <div id="body"><div><div id="vids"></div><p id="now"></p></div><div id="opts"></div></div>
 <div id="nav"><button id="back">← Back</button><button id="skip">Skip song</button></div></div>
 <div id="end" hidden><h1>All done</h1><p>One last question: how loud were the sounds?</p><div class="v" id="vol"></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div><button id="again">Start over</button></div>
-<small>The music plays from SoundCloud. Version 34. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<small>The music plays from SoundCloud. Version 35. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -34,16 +34,19 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 const S=[['cannon','Cannon','One colour fully surrounds the other, or you set off a drop.',{at:1.9,spb:.46343}],
 ['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522}],
 ['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161}],
+['laser','Lasers','Four squares or more go at once.',{at:1.4,spb:.46522}]
 ];
 // three kits, one per song (`kit` in data/songs.json). The pattern of each moment is the same in all of them; only the drum changes. The number is how loud the kit is
 // four deep house kits. Each moment is one ready-made file `d<kit>-<moment>.wav`, because the patterns differ too (tools: swung ghost notes, a build that fills in)
 const KITS={R:['Rimshot','Dry 808 rim with a soft shaker'],F:['Finger snaps','Layered snaps in a small room'],H:['Hand drums','Congas and bongo, low to high'],D:['Dusty snare','Short, muffled snare with vinyl noise']},WOOSH=.65;
-const V='?32',K='bp-deep',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+// after the songs, two more questions: the lasers, and the woosh of the cannon (played after the drum picked last)
+const EXTRA={laser:{song:'rapture',seq:['laser'],o:{l1:['Darker crash'],l2:['Cymbal swell'],l3:['Soft sweep']}},co2:{song:'theysay',seq:['cannon'],o:{w1:['Old woosh, quieter'],w2:['Cymbal swell'],w3:['Soft air']}}},NAMES={laser:'Lasers',co2:'CO2 cannon'};
+const V='?33',K='bp-deep',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let a={i:0,p:{},...lsGet(K,{})},kit='R';const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
-const LIST=['theysay','rapture','ajna'],heard=new Set();
-$('opts').innerHTML=Object.keys(KITS).map((k,i)=>`<div class="o"><button data-p="${k}">▶ ${KITS[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';
+const LIST=['theysay','rapture','ajna','laser','co2'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]||{}).o||KITS,drum=()=>['ajna','rapture','theysay'].map(k=>a.p[k]).find(k=>KITS[k])||'R';let shown='';
+const list=()=>{const O=opt(),id=Object.keys(O).join();if(shown===id)return;shown=id;$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';$('n2').textContent=`Listen to all ${Object.keys(O).length===4?'four':'three'}, then pick the best`};
 $('vol').innerHTML=['Too loud','Just right','Too quiet'].map(x=>`<button data-l="${x}">${x}</button>`).join('');
 // ---- the music. The player's own button always works on a phone, so it starts there; its position is smoothed here
 let songs=[],song=null,w=null,ready=false,run=false,base=0,baseAt=0,last=-1,lastMove=0,skipAt=0,skipped=false;
@@ -61,10 +64,10 @@ function wake(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext);
 const load=n=>buf[n]||(buf[n]=(raw[n]||fetch(n+'.wav'+V).then(r=>r.arrayBuffer())).then(b=>new Promise((y,x)=>ac.decodeAudioData(b.slice(0),y,x))).catch(e=>{buf[n]=raw[n]=null;throw e}));
 // no peak over .95: the level dips for a moment around it, which sounds cleaner than cutting it off
 function limit(chs){const n=chs[0].length,w=90,e=new Float32Array(n).fill(1);let any=false;for(let i=0;i<n;i++){let m=0;for(const c of chs)m=Math.max(m,Math.abs(c[i]));if(m>.95){any=true;const q=.95/m;for(let d=-2*w;d<=2*w;d++){const j=i+d,v=Math.abs(d)<=w?q:q+(1-q)*(Math.abs(d)-w)/w;if(j>=0&&j<n&&v<e[j])e[j]=v}}}if(any)for(const c of chs)for(let i=0;i<n;i++)c[i]*=e[i]}
-async function make(k){const id=kit+k;if(buf[id])return buf[id];const f=await load('d'+kit+'-'+k);if(k!=='cannon')return buf[id]=f;const wo=await load('woosh'),R=ac.sampleRate,B=ac.createBuffer(2,wo.length,R),chs=[0,1].map(i=>B.getChannelData(i)),x=f.getChannelData(0);
-  chs.forEach((c,i)=>{const y=wo.getChannelData(i);for(let j=0;j<c.length;j++)c[j]=y[j]*WOOSH+(x[j]||0)});limit(chs);return buf[id]=B}
+async function make(k){const ex=EXTRA[step()];if(k==='laser')return load('d'+kit);const dr=ex?drum():kit,id=kit+k+dr;if(buf[id])return buf[id];const f=await load('d'+dr+'-'+k);if(k!=='cannon')return buf[id]=f;const wo=await load(ex?'d'+kit:'woosh'),W=ex?1:WOOSH,R=ac.sampleRate,B=ac.createBuffer(2,wo.length,R),chs=[0,1].map(i=>B.getChannelData(i)),x=f.getChannelData(0);
+  chs.forEach((c,i)=>{const y=wo.getChannelData(i);for(let j=0;j<c.length;j++)c[j]=y[j]*W+(x[j]||0)});limit(chs);return buf[id]=B}
 function stop(){$('now').textContent='';clearInterval(tick);if(src){try{src.stop()}catch(e){}src=null}if(film){film.v.pause();film=null}document.querySelectorAll('#opts .on').forEach(b=>b.classList.remove('on'))}
-const SEQ=['cannon','chain','bomb'];function fire(k,b){wake();stop();$('now').textContent=S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
+function fire(k,b){const SEQ=(EXTRA[step()]||{seq:['cannon','chain','bomb']}).seq;wake();stop();$('now').textContent=S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
  // the first beat that leaves the film time to get there; its lead-in is played a little slower to meet it
  let end=t0+F.at/r+.15;if(music){const q=pos()+lat+F.at/r+.15;end=t0+(song.T0+Math.ceil((q-song.T0)/s)*s)-pos()-lat}
  const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap it once more.'});
@@ -73,17 +76,17 @@ const SEQ=['cannon','chain','bomb'];function fire(k,b){wake();stop();$('now').te
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
  make(k).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const name=k=>k==='none'?'none fits':KITS[k][0];
-const text=()=>'Deep house sounds, round 28\n'+LIST.map(id=>songs.find(s=>s.id===id)).filter(s=>s&&a.p[s.id]).map(s=>s.title+': '+name(a.p[s.id])).join('\n')+'\nVolume: '+(a.l||'no answer').toLowerCase();
-function draw(){const end=a.i>=LIST.length;$('quiz').hidden=end;$('end').hidden=!end;if(!end&&song){$('step').textContent=`Song ${a.i+1} of ${LIST.length}`;$('name').textContent=song.title;$('back').disabled=!a.i;for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[song.id]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(b.dataset.p))}
+const name=(k,s)=>k==='none'?'none fits':((EXTRA[s]||{}).o||KITS)[k][0];
+const text=()=>'Deep house sounds, round 29\n'+LIST.filter(s=>a.p[s]).map(s=>(NAMES[s]||songs.find(x=>x.id===s).title)+': '+name(a.p[s],s)).join('\n')+'\nVolume: '+(a.l||'no answer').toLowerCase();
+function draw(){const end=a.i>=LIST.length;$('quiz').hidden=end;$('end').hidden=!end;if(!end&&song){const s_=step();list();$('step').textContent=`Question ${a.i+1} of ${LIST.length}`+(NAMES[s_]?' · '+song.title:'');$('name').textContent=NAMES[s_]||song.title;$('back').disabled=!a.i;for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[s_]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(b.dataset.p))}
  for(const b of $('vol').children)b.setAttribute('aria-pressed',a.l===b.dataset.l);$('copy').disabled=!a.l}
-function go(i,play){stop();const was=song;a.i=Math.max(0,Math.min(LIST.length,i));lsSet(K,a);$('out').textContent='';if(a.i<LIST.length){song=songs.find(s=>s.id===LIST[a.i]);if(song!==was){heard.clear();run=false;last=-1;skipped=false;wave(song);if(w){msg.textContent='If it stays quiet, press play on the song.';w.load(song.url,{auto_play:!!play,show_artwork:false,visual:false,hide_related:true,show_comments:false})}}}else if(w)w.pause();draw();scrollTo(0,0)}
-$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||!song)return;if(b.dataset.p){kit=b.dataset.p;fire('cannon',b)}else{a.p[song.id]=b.dataset.c;go(a.i+1,true)}};
-$('back').onclick=()=>go(a.i-1,true);$('skip').onclick=()=>{delete a.p[song.id];go(a.i+1,true)};$('again').onclick=()=>{a={i:0,p:{}};go(0,true)};
+function go(i,play){stop();const was=song,from=a.i;a.i=Math.max(0,Math.min(LIST.length,i));lsSet(K,a);$('out').textContent='';if(a.i<LIST.length){song=songs.find(s=>s.id===(EXTRA[step()]||{song:step()}).song);if(i!==from)heard.clear();if(song!==was){heard.clear();run=false;last=-1;skipped=false;wave(song);if(w){msg.textContent='If it stays quiet, press play on the song.';w.load(song.url,{auto_play:!!play,show_artwork:false,visual:false,hide_related:true,show_comments:false})}}}else if(w)w.pause();draw();scrollTo(0,0)}
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||!song)return;if(b.dataset.p){kit=b.dataset.p;fire((EXTRA[step()]||{seq:['cannon']}).seq[0],b)}else{a.p[step()]=b.dataset.c;go(a.i+1,true)}};
+$('back').onclick=()=>go(a.i-1,true);$('skip').onclick=()=>{delete a.p[step()];go(a.i+1,true)};$('again').onclick=()=>{a={i:0,p:{}};go(0,true)};
 $('vol').onclick=e=>{const b=e.target.closest('button');if(b){a.l=b.dataset.l;lsSet(K,a);draw()}};
 $('copy').onclick=()=>{const t=text(),o=$('out'),ok=()=>o.textContent='Copied. Paste it in our chat:\n\n'+t,no=()=>o.textContent=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
-for(const n of['woosh',...Object.keys(KITS).flatMap(p=>S.map(s=>'d'+p+'-'+s[0]))]){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
+for(const n of['woosh',...Object.keys(KITS).flatMap(p=>['cannon','chain','bomb'].map(s=>'d'+p+'-'+s)),...Object.values(EXTRA).flatMap(x=>Object.keys(x.o).map(k=>'d'+k))]){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
 const wave=async s=>{if(s.wave)return;try{const x=(await(await fetch('../data/waves/'+s.id+'.txt')).text()).trim().split(',').map(Number);s.mid=[...x].sort((p,q)=>p-q)[x.length>>1]||1;s.wave=x}catch(e){}};
-(async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>x.part=part(x));const u=LIST.indexOf(new URLSearchParams(location.search).get('s'));go(u<0?a.i:u);const first=song||songs.find(s=>s.id===LIST[0]);
+(async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>x.part=part(x));const u=LIST.indexOf(new URLSearchParams(location.search).get('s'));go(u<0?a.i:u);const first=song||songs[0];
  $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(first.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
  w.bind(E.READY,()=>{ready=true});w.bind(E.PLAY_PROGRESS,e=>report(e.currentPosition));w.bind(E.PAUSE,()=>{run=false;last=-1});setInterval(()=>{if(ready&&run)w.getPosition(report)},150)}catch(e){msg.textContent='Could not load the songs. Reload the page.'}})()}</script></body></html>
