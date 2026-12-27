@@ -217,10 +217,11 @@ let kit={};const kitUp=(l=WAV)=>{const c=ac;fetchSnd(l);for(const k of l)raw[k].
 const full=t=>{const x=SONG.w;if(!x||!x.length)return 1;const s=x.mid||(x.mid=[...x].sort((a,b)=>a-b)[x.length>>1]||1),d=SONG.dur/x.length,i=Math.max(0,Math.floor((t-1)/d)),j=Math.min(x.length,Math.ceil((t+3)/d));if(j<=i)return 1;let m=0;for(let q=i;q<j;q++)m+=x[q];return Math.pow(Math.max(.55,Math.min(1.06,m/(j-i)/s)),1.4)};
 const SNARE_={tech:1,classic:.5,deep:.5},snareK=()=>SONG.snare??SNARE_[SONG.kit]??1; // `snare` in data/songs.json: a song's own level, 0 = no drums of ours at all
 // `at` in beats from now. On slow headphones the sound sets off earlier by their delay where there is time for it
-// A song of its own kind: The Rapture has a gentle breath of air as the build-up and puffs of air for the bomb (`air` in data/songs.json; the user's picks of round 77, after every drum was turned down there).
-// Made at its own tempo. `breath` ends a quarter beat before the smoke; `puffs` holds the bomb's eight beats one after the other, 1.25 beats each, with .13 of a beat before the first puff. Fetched only when such a song plays
-let airFor=null;const airUp=()=>{if(SONG.air&&ac&&airFor!==ac&&FXM){airFor=ac;kitUp(['breath','puffs'])}};
-function playAir(k,at,off,len){if(!canSnd()||!kit[k])return null;const s=ac.createBufferSource(),g=ac.createGain(),d=at*SPB-lat/1000,o=off*SPB+Math.max(0,-d),l=len*SPB-Math.max(0,-d);if(l<=0)return null;s.buffer=kit[k];g.gain.value=full(gt()+at*SPB);s.connect(g);g.connect(acOut);s.start(ac.currentTime+Math.max(0,d),o,l);s.vol=g.gain;return s}
+// Songs with sounds of their own (`own` in data/songs.json; the user's picks of rounds 77 and 78, where our snares did not fit). `up` = what plays the build-up: `breath` (one long breath), `pulse` (air that pulses) or `hand` (soft hands in place of the snares).
+// `bomb`: `puffs` (air) or `fat` (the snare at full strength). The air is made at 119.99 BPM and played at the song's own tempo: `breath` and `pulse` end a quarter beat before the smoke; `puffs` holds the bomb's eight beats one after the other, 1.25 beats each, with .13 of a beat before each. Fetched only when such a song plays
+const own=()=>SONG.own||{},OWNF={breath:['breath'],pulse:['pulse'],hand:['handA','handB'],puffs:['puffs']};
+let ownAc=null,ownId='';const ownUp=()=>{if(!SONG.own||!ac||!FXM||ownAc===ac&&ownId===SONG.id)return;ownAc=ac;ownId=SONG.id;const l=[...OWNF[own().up]||[],...OWNF[own().bomb]||[]].filter(k=>!kit[k]);if(l.length)kitUp(l)};
+function playAir(k,at,off,len){if(!canSnd()||!kit[k])return null;const s=ac.createBufferSource(),g=ac.createGain(),A=60/119.99,r=A/SPB,d=at*SPB-lat/1000,late=Math.max(0,-d)*r,l=len*A-late;if(l<=0)return null;s.buffer=kit[k];s.playbackRate.value=r;g.gain.value=full(gt()+at*SPB);s.connect(g);g.connect(acOut);s.start(ac.currentTime+Math.max(0,d),off*A+late,l);s.vol=g.gain;return s}
 function play(k,at,vol,rate=1){if(!canSnd()||!kit[k]||!vol)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=kit[k];s.playbackRate.value=rate;g.gain.value=vol*full(gt()+at*SPB);s.connect(g);g.connect(acOut);s.start(ac.currentTime+Math.max(0,at*SPB-lat/1000));s.vol=g.gain;return s}
 // a sound that is cut off fades within a few hundredths of a second, or it clicks
 const hush1=s=>{try{s.vol.setTargetAtTime(0,ac.currentTime,.012);s.stop(ac.currentTime+.08)}catch(e){}};
@@ -232,15 +233,15 @@ function dip(at){if(dipBad||at<.29||!canSnd())return;const t0=now(),go=(s,f)=>di
   go(at-.27,()=>{if(!playing||stalled||limp||userPaused||coming&&coming.at||now()-touchAt>8000||pos()>END-4||now()-t0>(at-.23)*1000)return; /* running late: better no dip than one that lasts too long and really stops the song */dipping.w=w;dipping.on=true;dipping.at=now();w.pause();go(.12,()=>{if(!dipping.on)return;dipping.on=false;if(!userPaused&&playing)dipping.w.play()})});
   go(at+.5,()=>{const d=dipping.w;if(!d||d!==w||now()-dipping.at>1500||userPaused||!playing)return;d.isPaused&&d.isPaused(p=>{if(p&&d===w&&playing&&!userPaused){dipBad=true;d.play()}})})}
 // the roll of an encircling, set up in one go the moment the ring is seen. `L` = beats until the smoke
-let roll=null;function rollGo(L){rollQuiet();roll={n:[]};const v=SONG.air?0:snareK();if(SONG.air)roll.n.push(playAir('breath',L-3.75,0,3.75));ROLL.forEach((b,i)=>{if(v&&L+b>-.02)roll.n.push(play(LOUD[i]?'hit':'soft',L+b,(LOUD[i]?.55:.36)*v))});roll.gas=play('gasE',L,1,gasRate(SPB));if(roll.gas)dip(L*SPB-lat/1000)}
+let roll=null;function rollGo(L){rollQuiet();roll={n:[]};const u=own().up,hd=u==='hand',v=hd?1:u?0:snareK();if(u&&!hd)roll.n.push(playAir(u,L-3.75,0,3.75));ROLL.forEach((b,i)=>{if(v&&L+b>-.02)roll.n.push(play(LOUD[i]?hd?'handA':'hit':hd?'handB':'soft',L+b,(LOUD[i]?.55:.36)*v))});roll.gas=play('gasE',L,1,gasRate(SPB));if(roll.gas)dip(L*SPB-lat/1000)}
 function rollQuiet(){if(!roll)return;for(const s of [...roll.n,roll.gas])if(s)hush1(s);roll=null;dipOff()}
 function rollDone(){if(!roll||!roll.gas)play('gasE',0,1,gasRate(SPB));roll=null}
 // the gas of a drop is set a little ahead, so it opens exactly on it. A drop the player has not set off yet waits for them
 let gasOf=null;function gasAhead(t){if(gasOf&&(t<gasOf.t-1||t>gasOf.s.drop+2))gasOf=null;if(gasOf||!canSnd()||fuse&&fuse.hit===null)return;const s=SECS.find(x=>x.kind!=='intro'&&x.drop>t&&x.drop-t<.12+lat/1000);if(s)gasOf={s,t,n:play('gasD',(s.drop-t)/SPB,1,gasRate(SPB))}}
 // the bomb: one snare for its last eight beats, twice as fast every two beats and never louder, then nothing. Three takes in turn, so it is not one recording over and over. Each beat is set one ahead
 let fizz=null,takeN=0;function bombQuiet(){if(!fizz)return;const f=fizz;fizz=null;for(const s of f.n)hush1(s)}
-function bombSound(left){if(left>8||left<1||!SONG.air&&!snareK())return;const at=1-(((beatAt(gt())%1)+1)%1),i=8-left,m=1<<(i>>1);if(!canSnd()||!kit.ba)return;if(!fizz){fizz={n:[]};takeN=0}if(SONG.air){fizz.n.push(playAir('puffs',at-.13,i*1.25,1.25));fizz.n=fizz.n.filter(Boolean);return}
-  for(let k=0;k<m;k++)fizz.n.push(play(['ba','bb','bc','bb'][takeN++%4],at+k/m,.5*snareK()));fizz.n=fizz.n.filter(Boolean)}
+function bombSound(left){if(left>8||left<1||!own().bomb&&!snareK())return;const at=1-(((beatAt(gt())%1)+1)%1),i=8-left,m=1<<(i>>1);if(!canSnd()||!kit.ba)return;if(!fizz){fizz={n:[]};takeN=0}if(own().bomb==='puffs'){fizz.n.push(playAir('puffs',at-.13,i*1.25,1.25));fizz.n=fizz.n.filter(Boolean);return}
+  for(let k=0;k<m;k++)fizz.n.push(play(['ba','bb','bc','bb'][takeN++%4],at+k/m,.5*(own().bomb==='fat'?1:snareK())));fizz.n=fizz.n.filter(Boolean)}
 const canSnd=()=>FXM&&ac&&ac.state==='running'&&playing&&!over;
 const sndWake=()=>{if(!FXM)return;try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A({latencyHint:'interactive'});acAt=now();acOut=ac.createDynamicsCompressor();acOut.threshold.value=-3;acOut.ratio.value=12;acOut.attack.value=.002;acOut.release.value=.1;acOut.connect(ac.destination);kitUp()}else if(ac.state!=='running')ac.resume()}catch(e){FXM=0}};
 document.addEventListener('click',sndWake,true);document.addEventListener('pointerup',sndWake,true);document.addEventListener('visibilitychange',()=>{if(ac&&document.hidden)ac.suspend()});
@@ -681,7 +682,7 @@ let laserY=null; // how high the laser hits, smoothed
 let twoK=0; // 0: one lamp in the middle, 1: two that cross, while a drop is fresh
 const sweepAt=bt=>{if(held)return 0;const m=x=>((x%N)+N)%N;if(!dbl())return m(bt);const a=Math.round(beatAt(tw.a));return m(a+2*(bt-a))};
 LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
-  if(fizz&&(!playing||over||calm(t)))bombQuiet();if(roll&&(!playing||over))rollQuiet();airUp();gasAhead(t);coachFrame(t,calm(t));if(RIVAL.n&&!RIVAL.won&&curSong===SONG&&SONG.id===RIVAL.id&&score>RIVAL.n){RIVAL.won=true;show('YOU BEAT THEM','#ffe9a8',2000);hits.push({t,c:1,k:1.8})}
+  if(fizz&&(!playing||over||calm(t)))bombQuiet();if(roll&&(!playing||over))rollQuiet();ownUp();gasAhead(t);coachFrame(t,calm(t));if(RIVAL.n&&!RIVAL.won&&curSong===SONG&&SONG.id===RIVAL.id&&score>RIVAL.n){RIVAL.won=true;show('YOU BEAT THEM','#ffe9a8',2000);hits.push({t,c:1,k:1.8})}
   if(SONG!==curSong){const x=commit();songBegin();blastT=-99;lifts=[];lastE8=lastB=lastC=lastPh=null;fire=boom=0;jets2=[];jetsF=[];hits=[];card=x?{x,age:0}:null} // the board and the streak carry over into the next song
   if(CALM){kick*=.4;flash=Math.min(flash,.02);shake=0;}const bt=beatAt(t),q=calm(t);let cols=COL();shiftHue(t,dF);
   if(OPEN&&!OPEN.wait){streak=8;partyK=2}
