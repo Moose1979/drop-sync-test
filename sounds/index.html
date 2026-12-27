@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep house sounds, round 31</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Deep house parts, round 33</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -10,23 +10,22 @@ iframe{border:0;width:100%;height:80px;border-radius:8px;margin:8px 0 0;display:
 #msg{margin:6px 0 0;min-height:22px;color:#ffd1f6}
 button{font:700 16px/1.2 system-ui,sans-serif;min-height:46px;border-radius:12px;border:2px solid #6b3f8c;background:#24103a;color:#f6ecff;padding:6px 10px;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-[hidden]{display:none!important}#jump{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px}#jump button{padding:6px 2px;font-size:15px}#jump .done::after{content:" ✓"}#step{margin:0;color:#ff9deb;font-weight:700}.n{margin:14px 0 8px;font-weight:700}.n b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff35dc;color:#22031d;margin-right:6px}#now{margin:6px 0 0;text-align:center;font-weight:700;min-height:24px}#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 18px}#again{width:100%;margin:10px 0 18px}.heard::after{content:" ✓"}.pick{background:#ff35dc;border-color:#ff35dc;color:#22031d}.pick:disabled{opacity:.35}
+[hidden]{display:none!important}#jump{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:0 0 4px}#songs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}#songs button{min-height:42px;padding:4px 6px;font-size:14px}#songs button:last-child:nth-child(odd){grid-column:1/-1}#jump button{padding:6px 2px;font-size:15px}#jump .done::after{content:" ✓"}#step{margin:0;color:#ff9deb;font-weight:700}.n{margin:14px 0 8px;font-weight:700}.n b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ff35dc;color:#22031d;margin-right:6px}#now{margin:6px 0 0;text-align:center;font-weight:700;min-height:24px}#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 18px}#again{width:100%;margin:10px 0 18px}.heard::after{content:" ✓"}.pick{background:#ff35dc;border-color:#ff35dc;color:#22031d}.pick:disabled{opacity:.35}
 #body{display:grid;grid-template-columns:38% 1fr;gap:12px;align-items:start}
 video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{display:none}
-#vids{position:sticky;top:10px}#opts{display:grid;gap:8px}.o{display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid #43245c}.o span{font-size:14px;color:#d5c0e6}
+#body.solo{grid-template-columns:1fr}#body.solo>div:first-child{display:none}#body.solo .o{grid-template-columns:1fr 1fr}#vids{position:sticky;top:10px}#opts{display:grid;gap:8px}.o{display:grid;gap:5px;padding-bottom:8px;border-bottom:1px solid #43245c}.o span{font-size:14px;color:#d5c0e6}
 .o .on{background:#4d0a45;border-color:#ff7fe6}
 [aria-pressed=true]{background:#2a9cff!important;border-color:#2a9cff!important;color:#04111f}
 .v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 #copy{width:100%;margin-top:10px}#copy{background:#ff35dc;border-color:#ff35dc;color:#22031d;font-size:18px;min-height:52px}#copy:disabled{opacity:.45}
 #out{white-space:pre-wrap;margin:14px 0;user-select:all;-webkit-user-select:all}small{font-size:13px;color:#b79cca}
-</style></head><body><main><div id="jump"></div><div id="quiz"><p id="step"></p><h1 id="name"></h1>
-<p class="n"><b>1</b> Press play on the song</p><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe><p id="msg" aria-live="polite">Turn silent mode off to hear the sounds.</p>
-<p class="n"><b>2</b> <span id="n2"></span></p>
+</style></head><body><main><h1>Deep house: pick the parts</h1>
+<p class="n"><b>1</b> Song</p><div id="songs"></div><iframe id="sc" allow="autoplay" scrolling="no" title="SoundCloud player"></iframe><p id="msg" aria-live="polite">Press play on the song.</p>
+<p class="n"><b>2</b> Type of sound</p><div id="jump"></div>
+<p class="n"><b>3</b> Listen, then pick the best</p>
 <div id="body"><div><div id="vids"></div><p id="now"></p></div><div id="opts"></div></div>
-<div id="nav"><button id="back">← Back</button><button id="skip">Skip</button></div></div>
-<div id="end" hidden><h1>All done</h1><p>One last question: how loud were the sounds?</p><div class="v" id="vol"></div>
-<button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div><button id="again">Start over</button></div>
-<small>The music plays from SoundCloud. Version 37. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
+<small>The music plays from SoundCloud. Version 39. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -37,20 +36,24 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 ['laser','Lasers','Four squares or more go at once.',{at:1.4,spb:.46522}]
 ];
 // three kits, one per song (`kit` in data/songs.json). The pattern of each moment is the same in all of them; only the drum changes. The number is how loud the kit is
-// four deep house kits. Each moment is one ready-made file `d<kit>-<moment>.wav`, because the patterns differ too (tools: swung ghost notes, a build that fills in)
-const KITS={R:['Rimshot','Dry 808 rim with a soft shaker'],F:['Finger snaps','Layered snaps in a small room'],H:['Hand drums','Congas and bongo, low to high'],D:['Dusty snare','Short, muffled snare with vinyl noise']},NOGAS='g0';
-// the first and the last question are about one moment only: the gas of the cannon, then the lasers. The gas picked first plays in all later questions; the drum of the first is the one picked last, or the rim
-const EXTRA={laser:{song:'rapture',seq:['laser'],o:{l1:['Darker crash'],l2:['Cymbal swell'],l3:['Soft sweep']}},gas:{song:'theysay',seq:['cannon'],o:{c1:['Real CO2 blast'],c2:['Soft, deep gas'],c3:['Gas with the beat'],c4:['Short puff']}}},NAMES={laser:'Lasers',gas:'Gas sound (CO2)'};
-const V='?35',K='bp-deep4',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+// the parts that the effects for deep house will be put together from, picked one at a time. Snare, clap and hat are single hits `m<option>.wav`,
+// played here in a plain house rhythm at the song's own tempo; gas and sweep are `d<option>.wav`, with their film
+const EXTRA={snare:{seq:['snare'],o:{s1:['Gas tick'],s2:['Side stick'],s3:['Round rimshot'],s4:['Brushed snare']}},
+clap:{seq:['clap'],o:{c1:['Gas clap'],c2:['Soft clap'],c3:['Gloved hands'],c4:['Finger snap']}},
+hat:{seq:['hat'],o:{h1:['Gas tick, tiny'],h2:['Lo-fi hat'],h3:['Maraca'],h4:['Closed 808 hat'],h5:['Open hat, soft']}},
+gas:{seq:['cannon'],o:{e1:['Fuller CO2'],e2:['Deep and smooth'],e3:['Strong burst first'],e4:['Moves with the beat']}},
+sweep:{seq:['laser'],o:{e5:['Fuller sweep'],e6:['Smooth rise'],e7:['Swirling sweep'],e8:['Sweep into gas']}}},NAMES={snare:'Snare',clap:'Clap',hat:'Hat',gas:'Gas',sweep:'Sweep'},
+BEATS={snare:[1,3,5,7],clap:[1,3,5,7],hat:[.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5]};
+const V='?37',K='bp-parts2',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let a={i:0,p:{...lsGet('bp-deep',{}).p,...lsGet('bp-deep3',{}).p,co2:undefined,gas:undefined},...lsGet(K,{})},kit='R';const lat=(+lsGet('rider-lat',0)||0)/1000;
+let a={i:0,s:'theysay',p:{},...lsGet(K,{})},kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
-const LIST=['gas','theysay','rapture','ajna','laser'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]||{}).o||KITS,drum=()=>['ajna','rapture','theysay'].map(k=>a.p[k]).find(k=>KITS[k])||'R';let shown='';
-const list=()=>{const O=opt(),id=Object.keys(O).join();if(shown===id)return;shown=id;$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';$('n2').textContent=`Listen to all ${['three','four','five'][Object.keys(O).length-3]}, then pick the best`};
-// straight to any part; the drums have three songs, and their button opens the first one without an answer
-const PART=[['Gas',['gas']],['Drums',['theysay','rapture','ajna']],['Lasers',['laser']],['Finish',[]]];$('jump').innerHTML=PART.map((x,i)=>`<button data-j="${i}">${x[0]}</button>`).join('');
-$('jump').onclick=e=>{const b=e.target.closest('button');if(!b||!songs)return;const q=PART[b.dataset.j][1],n=q.find(k=>!a.p[k])||q[0];go(n?LIST.indexOf(n):LIST.length,true)};
-$('vol').innerHTML=['Too loud','Just right','Too quiet'].map(x=>`<button data-l="${x}">${x}</button>`).join('');
+const LIST=['snare','clap','hat','gas','sweep'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]||EXTRA.gas).o;let shown='';
+const list=()=>{const O=opt(),id=Object.keys(O).join();if(shown===id)return;shown=id;$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';0};
+// straight to any part
+$('jump').innerHTML=LIST.map((k,i)=>`<button data-j="${i}">${NAMES[k]}</button>`).join('');
+$('jump').onclick=e=>{const b=e.target.closest('button');if(b)part_(+b.dataset.j)};$('songs').onclick=e=>{const b=e.target.closest('button');if(b)tune(b.dataset.s)};
+
 // ---- the music. The player's own button always works on a phone, so it starts there; its position is smoothed here
 let songs=[],song=null,w=null,ready=false,run=false,base=0,baseAt=0,last=-1,lastMove=0,skipAt=0,skipped=false;
 const pos=()=>base+now()-baseAt;
@@ -67,29 +70,29 @@ function wake(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext);
 const load=n=>buf[n]||(buf[n]=(raw[n]||fetch(n+'.wav'+V).then(r=>r.arrayBuffer())).then(b=>new Promise((y,x)=>ac.decodeAudioData(b.slice(0),y,x))).catch(e=>{buf[n]=raw[n]=null;throw e}));
 // no peak over .95: the level dips for a moment around it, which sounds cleaner than cutting it off
 function limit(chs){const n=chs[0].length,w=90,e=new Float32Array(n).fill(1);let any=false;for(let i=0;i<n;i++){let m=0;for(const c of chs)m=Math.max(m,Math.abs(c[i]));if(m>.95){any=true;const q=.95/m;for(let d=-2*w;d<=2*w;d++){const j=i+d,v=Math.abs(d)<=w?q:q+(1-q)*(Math.abs(d)-w)/w;if(j>=0&&j<n&&v<e[j])e[j]=v}}}if(any)for(const c of chs)for(let i=0;i<n;i++)c[i]*=e[i]}
-async function make(k){const ex=EXTRA[step()];if(k==='laser')return load('d'+kit);const dr=ex?drum():kit,gs=ex?kit:EXTRA.gas.o[a.p.gas]?a.p.gas:NOGAS,id=k+dr+gs;if(buf[id])return buf[id];const f=await load('d'+dr+'-'+k);if(k!=='cannon'||gs===NOGAS)return buf[id]=f;const wo=await load('d'+gs),R=ac.sampleRate,B=ac.createBuffer(2,wo.length,R),chs=[0,1].map(i=>B.getChannelData(i)),x=f.getChannelData(0);
-  chs.forEach((c,i)=>{const y=wo.getChannelData(i);for(let j=0;j<c.length;j++)c[j]=y[j]+(x[j]||0)});limit(chs);return buf[id]=B}
+async function make(k,s){if(!BEATS[k])return load('d'+kit);const id=kit+s;if(buf[id])return buf[id];const h=(await load('m'+kit)).getChannelData(0),R=ac.sampleRate,B=ac.createBuffer(1,Math.ceil((8*s+.3)*R),R),c=B.getChannelData(0);
+ for(const t of BEATS[k]){const o=Math.round(t*s*R);for(let i=0;i<h.length&&o+i<c.length;i++)c[o+i]+=h[i]}B.own=true;return buf[id]=B}
 function stop(){$('now').textContent='';clearInterval(tick);if(src){try{src.stop()}catch(e){}src=null}if(film){film.v.pause();film=null}document.querySelectorAll('#opts .on').forEach(b=>b.classList.remove('on'))}
-function fire(k,b){const SEQ=(EXTRA[step()]||{seq:['cannon','chain','bomb']}).seq;wake();stop();$('now').textContent=S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+k;const F=S.find(x=>x[0]===k)[3],v=$('v-'+k),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
+function fire(k,b){const SEQ=EXTRA[step()].seq;wake();stop();const one=!!BEATS[k],fk=one?'bomb':k;$('now').textContent=one?'':S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+fk;const F=S.find(x=>x[0]===fk)[3],v=$('v-'+fk),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
  // the first beat that leaves the film time to get there; its lead-in is played a little slower to meet it
  let end=t0+F.at/r+.15;if(music){const q=pos()+lat+F.at/r+.15;end=t0+(song.T0+Math.ceil((q-song.T0)/s)*s)-pos()-lat}
- const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap it once more.'});
+ const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=one?0:v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap it once more.'});
  msg.textContent=music?'Playing. Tap a sound.':run?'Moving to the best part of the song. Tap again in a second.':'No music yet: press play on the song first.';
  const steer=()=>{if(film!==f)return;const T=now(),left=end+lat-T;let x=r;if(!v.paused&&v.readyState>1){if(left>.08)x=(F.at-v.currentTime)/left;else x=r*(1+Math.max(-.15,Math.min(.15,(F.at+(T-end-lat)*r-v.currentTime)*1.5)))}v.playbackRate=Math.max(.35,Math.min(2.5,x));if(T>f.off){const n=SEQ[SEQ.indexOf(k)+1];if(n)fire(n,b);else{stop();heard.add(kit);draw()}}};
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
- make(k).then(B=>{if(film!==f)return;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__fired={end,r,music,at:F.at}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
+ make(k,s).then(B=>{if(film!==f)return;const r=B.own?1:F.spb/s;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
-const name=(k,s)=>k==='none'?'none fits':((EXTRA[s]||{}).o||KITS)[k][0];
-const text=()=>'Deep house sounds, round 31\n'+LIST.filter(s=>a.p[s]).map(s=>(NAMES[s]||songs.find(x=>x.id===s).title)+': '+name(a.p[s],s)).join('\n')+'\nVolume: '+(a.l||'no answer').toLowerCase();
-function draw(){const end=a.i>=LIST.length;for(const b of $('jump').children){const q=PART[b.dataset.j][1];b.setAttribute('aria-pressed',end?!q.length:q.includes(step()));b.classList.toggle('done',q.length>0&&q.every(k=>a.p[k]))}$('quiz').hidden=end;$('end').hidden=!end;if(!end&&song){const s_=step();list();const dn=PART[1][1].indexOf(s_);$('step').textContent=(dn<0?'':`Song ${dn+1} of 3 · `)+song.title;$('name').textContent=NAMES[s_]||'Drums, chain and bomb';$('back').disabled=!a.i;for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[s_]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(b.dataset.p))}
- for(const b of $('vol').children)b.setAttribute('aria-pressed',a.l===b.dataset.l);$('copy').disabled=!a.l}
-function go(i,play){stop();const was=song,from=a.i;a.i=Math.max(0,Math.min(LIST.length,i));lsSet(K,a);$('out').textContent='';if(a.i<LIST.length){song=songs.find(s=>s.id===(EXTRA[step()]||{song:step()}).song);if(i!==from)heard.clear();if(song!==was){heard.clear();run=false;last=-1;skipped=false;wave(song);if(w){msg.textContent='If it stays quiet, press play on the song.';w.load(song.url,{auto_play:!!play,show_artwork:false,visual:false,hide_related:true,show_comments:false})}}}else if(w)w.pause();draw();scrollTo(0,0)}
-$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||!song)return;if(b.dataset.p){kit=b.dataset.p;fire((EXTRA[step()]||{seq:['cannon']}).seq[0],b)}else{a.p[step()]=b.dataset.c;go(a.i+1,true)}};
-$('back').onclick=()=>go(a.i-1,true);$('skip').onclick=()=>{delete a.p[step()];go(a.i+1,true)};$('again').onclick=()=>{a={i:0,p:{}};go(0,true)};
-$('vol').onclick=e=>{const b=e.target.closest('button');if(b){a.l=b.dataset.l;lsSet(K,a);draw()}};
+const name=(k,s)=>k==='none'?'none fits':EXTRA[s].o[k][0];
+const text=()=>'Deep house parts, round 33\n'+LIST.filter(s=>a.p[s]).map(s=>NAMES[s]+': '+name(a.p[s],s)).join('\n');
+function draw(){const s_=step();list();for(const b of $('jump').children){b.setAttribute('aria-pressed',+b.dataset.j===a.i);b.classList.toggle('done',!!a.p[LIST[b.dataset.j]])}for(const b of $('songs').children)b.setAttribute('aria-pressed',!!song&&b.dataset.s===song.id);
+ for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[s_]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(b.dataset.p));const n=LIST.filter(k=>a.p[k]).length;$('copy').disabled=!n;$('copy').textContent=n&&n<LIST.length?`Copy my answers (${n} of ${LIST.length})`:'Copy my answers'}
+// the type of sound and the song are two separate controls: changing one never touches the other
+function part_(i){stop();a.i=Math.max(0,Math.min(LIST.length-1,i|0));lsSet(K,a);const solo=!!BEATS[step()];$('body').classList.toggle('solo',solo);for(const v of $('vids').children)v.hidden=v.id!=='v-'+(step()==='sweep'?'laser':'cannon');draw()}
+function tune(id,first){const n=songs.find(s=>s.id===id);if(!n||n===song)return;stop();song=n;a.s=id;lsSet(K,a);run=false;last=-1;skipped=false;wave(song);if(!first&&w){msg.textContent='If it stays quiet, press play on the song.';w.load(song.url,{auto_play:true,show_artwork:false,visual:false,hide_related:true,show_comments:false})}draw()}
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||!song)return;if(b.dataset.p){kit=b.dataset.p;fire(EXTRA[step()].seq[0],b)}else{a.p[step()]=a.p[step()]===b.dataset.c?undefined:b.dataset.c;lsSet(K,a);$('out').textContent='';draw()}};
 $('copy').onclick=()=>{const t=text(),o=$('out'),ok=()=>o.textContent='Copied. Paste it in our chat:\n\n'+t,no=()=>o.textContent=t;try{navigator.clipboard.writeText(t).then(ok,no)}catch(e){no()}};
-for(const n of[...Object.keys(KITS).flatMap(p=>['cannon','chain','bomb'].map(s=>'d'+p+'-'+s)),...Object.values(EXTRA).flatMap(x=>Object.keys(x.o).filter(k=>k!==NOGAS).map(k=>'d'+k))]){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
+for(const n of LIST.flatMap(s=>Object.keys(EXTRA[s].o).map(k=>(BEATS[s]?'m':'d')+k))){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer());raw[n].catch(()=>{raw[n]=null})}
 const wave=async s=>{if(s.wave)return;try{const x=(await(await fetch('../data/waves/'+s.id+'.txt')).text()).trim().split(',').map(Number);s.mid=[...x].sort((p,q)=>p-q)[x.length>>1]||1;s.wave=x}catch(e){}};
-(async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>x.part=part(x));const u=LIST.indexOf(new URLSearchParams(location.search).get('s'));go(u<0?a.i:u);const first=song||songs[0];
+(async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>x.part=part(x));const D=songs.filter(s=>s.kit==='deep'),q=new URLSearchParams(location.search).get('s')||a.s;$('songs').innerHTML=D.map(s=>`<button data-s="${s.id}">${s.title}</button>`).join('');tune(D.some(s=>s.id===q)?q:D[0].id,true);part_(a.i);const first=song;
  $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(first.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
  w.bind(E.READY,()=>{ready=true});w.bind(E.PLAY_PROGRESS,e=>report(e.currentPosition));w.bind(E.PAUSE,()=>{run=false;last=-1});setInterval(()=>{if(ready&&run)w.getPosition(report)},150)}catch(e){msg.textContent='Could not load the songs. Reload the page.'}})()}</script></body></html>
