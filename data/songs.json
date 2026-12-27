@@ -103,7 +103,8 @@
   ],
   "par": 71,
   "world": 3,
-  "kit": "deep"
+  "kit": "deep",
+  "snare": 0
  },
  {
   "id": "rapture",
@@ -124,7 +125,7 @@
   "world": 0,
   "note": "Long and deep — beat sync is rougher; it auto-syncs as you play",
   "kit": "deep",
-  "snare": 0
+  "air": 1
  },
  {
   "id": "house",
