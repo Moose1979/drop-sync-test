@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Tech house effects, round 40</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Tech house effects, round 41</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <p class="n"><b>3</b> Listen, then pick the best</p>
 <div id="body"><div><div id="vids"></div><p id="now"></p></div><div id="opts"></div></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 46. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
+<small>The music plays from SoundCloud. Version 47. The new sounds are cut from free recordings on Freesound (CC0).</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -36,23 +36,23 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 ['laser','Lasers','Four squares or more go at once.',{at:1.4,spb:.46522}]
 ];
 // the effects for tech house, put together from the parts the user picked (round 37). P: the parts. FX: every hit of an effect as [part, beat, level],
-// 16ths with 56% swing; `cut` = it stops dead at that beat, `pre` = it starts that many beats before the moment. Rendered at the song's own tempo; gas and sweep are stretched with the film. Strict JSON, so scripts can read it
-const TYPE='tech',P={"S":"tS4","C":"tC4","H":"tH4","h":"tHc","s":"tHs","G":"gs5","r":"tRu","D":"tL4","E":"tL5","F":"tL6","w":"tSw","b":"tBu"},LONG='GrDEFw',
-FX={"A6":{"pre":1.25,"h":[["S",-1.25,0.2],["S",-1,0.26],["S",-0.75,0.34],["S",-0.5,0.44],["S",-0.375,0.5],["S",-0.25,0.6],["S",-0.125,0.72],["s",-0.125,0.895],["s",-0.25,0.84],["s",-0.375,0.785],["s",-0.5,0.73],["s",-0.625,0.675],["s",-0.75,0.62],["s",-0.875,0.565],["s",-1.0,0.51],["s",-1.125,0.455],["s",-1.25,0.4],["G",0,1]]},
-"A7":{"pre":1.25,"h":[["r",-1.25,1],["G",0,1]]},
-"A8":{"pre":1.25,"h":[["S",-1.25,0.17],["S",-1,0.221],["S",-0.75,0.289],["S",-0.5,0.374],["S",-0.375,0.425],["S",-0.25,0.51],["S",-0.125,0.612],["s",-0.125,0.761],["s",-0.25,0.714],["s",-0.375,0.667],["s",-0.5,0.62],["s",-0.625,0.574],["s",-0.75,0.527],["s",-0.875,0.48],["s",-1.0,0.433],["s",-1.125,0.387],["s",-1.25,0.34],["r",-1.25,0.8],["G",0,1]]},
-"B5":{"pre":1,"h":[["C",0,0.6],["S",0,0.32],["C",1,0.75],["S",1,0.42],["C",2,0.95],["S",2,0.6],["w",-1,0.7],["w",0,0.85],["w",1,1],["b",0.03,0.6],["b",1.03,0.8],["b",2.03,1.05]]},
-"K6":{"cut":8,"h":[["h",0.0,1.3],["h",0.5,1.324],["h",1.0,1.36],["h",1.5,1.402],["h",2.0,1.448],["h",2.5,1.498],["h",3.0,1.551],["h",3.5,1.607],["h",4.0,1.666],["h",4.25,1.695],["h",4.5,1.726],["h",4.75,1.757],["h",5.0,1.789],["h",5.25,1.821],["h",5.5,1.853],["h",5.75,1.886],["h",6.0,1.919],["h",6.125,1.936],["h",6.25,1.953],["h",6.375,1.97],["h",6.5,1.987],["h",6.625,2.004],["h",6.75,2.022],["h",6.875,2.039],["h",7.0,2.057],["h",7.125,2.074],["h",7.25,2.092],["h",7.375,2.11],["h",7.5,2.128],["h",7.625,2.146],["h",7.75,2.164],["h",7.875,2.182],["H",0,0.5],["H",1,0.53],["H",2,0.574],["H",3,0.626],["H",4,0.683],["H",5,0.744],["H",6,0.81],["H",7,0.878]]},
-"K7":{"cut":8,"h":[["S",0,0.26],["S",1,0.283],["S",2,0.316],["S",3,0.355],["S",4,0.398],["S",4.5,0.421],["S",5,0.445],["S",5.5,0.469],["S",6.0,0.494],["S",6.25,0.507],["S",6.5,0.52],["S",6.75,0.533],["S",7.0,0.546],["S",7.125,0.552],["S",7.25,0.559],["S",7.375,0.566],["S",7.5,0.573],["S",7.625,0.579],["S",7.75,0.586],["S",7.875,0.593]]},
-"K8":{"cut":8,"h":[["h",0.0,1.3],["h",0.5,1.319],["h",1.0,1.347],["h",1.5,1.379],["h",2.0,1.415],["h",2.5,1.454],["h",3.0,1.496],["h",3.5,1.539],["h",4.0,1.584],["h",4.25,1.608],["h",4.5,1.631],["h",4.75,1.655],["h",5.0,1.68],["h",5.25,1.705],["h",5.5,1.73],["h",5.75,1.756],["h",6.0,1.782],["h",6.125,1.795],["h",6.25,1.808],["h",6.375,1.821],["h",6.5,1.834],["h",6.625,1.848],["h",6.75,1.861],["h",6.875,1.875],["h",7.0,1.888],["h",7.125,1.902],["h",7.25,1.916],["h",7.375,1.93],["h",7.5,1.944],["h",7.625,1.958],["h",7.75,1.972],["h",7.875,1.986],["S",4,0.312],["S",5,0.382],["S",6,0.455],["S",6.5,0.492],["S",7,0.531],["S",7.25,0.552],["S",7.5,0.572],["S",7.75,0.592],["C",7,0.5],["C",7.5,0.7]]},
-"L8":{"h":[["D",0,1],["C",2,0.45],["S",2,0.3]]},
-"L9":{"h":[["E",0,1],["C",2,0.45],["S",2,0.3]]},
-"LA":{"h":[["F",0,1],["C",2,0.45],["S",2,0.3]]}},
-EXTRA={cannon:{seq:['cannon'],o:{A6:['Drum roll, then the air'],A7:['Rising rush, then the air'],A8:['Both together, then the air']}},
+// 16ths with 56% swing; `cut` = it stops dead at that beat, `pre` = it starts that many beats before the moment, `open` = the hits before the moment go from dull to bright, `gate` = the lead-in is silent from that beat, `pump` = the air dips with each kick once the blast is over, `stop` = the song itself stands still between those beats. Rendered at the song's own tempo; gas and sweep are stretched with the film. Strict JSON, so scripts can read it
+const TYPE='tech',P={"S":"tS6","C":"tC6","k":"tS4","c":"tC4","H":"tH4","h":"tHc","s":"tHs","G":"gs5","r":"tRu","D":"tL7","E":"tL8","F":"tL9","w":"tSw","b":"tBu"},LONG='GrDEFw',
+FX={"A9":{"pre":1.25,"gate":-0.12,"pump":1,"h":[["s",-1.215,0.227],["s",-1,0.302],["s",-0.715,0.34],["s",-0.5,0.484],["s",-0.375,0.427],["s",-0.215,0.666],["h",-1,0.726],["h",-0.715,0.883],["h",-0.5,1.105],["h",-0.215,1.443],["S",-1.215,0.102],["S",-1,0.145],["S",-0.715,0.235],["S",-0.5,0.345],["S",-0.375,0.37],["S",-0.215,0.548],["C",-0.5,0.29],["C",-0.215,0.459],["G",0,1]],"open":1},
+"AA":{"pre":1.25,"gate":-0.12,"pump":1,"h":[["s",-1.215,0.227],["s",-1,0.302],["s",-0.715,0.34],["s",-0.5,0.484],["s",-0.375,0.427],["s",-0.215,0.666],["h",-1,0.726],["h",-0.715,0.883],["h",-0.5,1.105],["h",-0.215,1.443],["S",-1.215,0.102],["S",-1,0.145],["S",-0.715,0.235],["S",-0.5,0.345],["S",-0.375,0.37],["S",-0.215,0.548],["C",-0.5,0.29],["C",-0.215,0.459],["G",0,1]],"stop":[-1,0],"open":1},
+"AB":{"pre":1.25,"gate":-0.12,"pump":1,"stop":[-1,0],"h":[["s",-1.215,0.193],["s",-1,0.257],["s",-0.715,0.289],["s",-0.5,0.411],["s",-0.375,0.363],["s",-0.215,0.566],["h",-1,0.617],["h",-0.715,0.751],["h",-0.5,0.939],["h",-0.215,1.227],["S",-1.215,0.087],["S",-1,0.123],["S",-0.715,0.2],["S",-0.5,0.293],["S",-0.375,0.315],["S",-0.215,0.466],["r",-1.42,0.62],["G",0,1]],"open":1},
+"B5":{"pre":1,"h":[["c",0,0.6],["k",0,0.32],["c",1,0.75],["k",1,0.42],["c",2,0.95],["k",2,0.6],["w",-1,0.7],["w",0,0.85],["w",1,1],["b",0.03,0.6],["b",1.03,0.8],["b",2.03,1.05]]},
+"KA":{"cut":7.5,"h":[["h",0,1.5],["S",1,0.288],["h",2,1.68],["S",3,0.344],["h",4,1.86],["S",4.5,0.386],["h",5,1.95],["S",5.5,0.414],["h",6,2.04],["S",6.25,0.435],["h",6.5,2.085],["S",6.75,0.449],["h",7,2.13],["S",7.125,0.46],["h",7.25,2.152],["S",7.375,0.467],["H",0,0.45],["H",2,0.55],["H",4,0.65],["H",5,0.7],["H",6,0.75],["H",6.5,0.775],["H",7,0.8]]},
+"KB":{"cut":7.5,"stop":[7,8],"h":[["h",0,1.5],["S",1,0.288],["h",2,1.68],["S",3,0.344],["h",4,1.86],["S",4.5,0.386],["h",5,1.95],["S",5.5,0.414],["h",6,2.04],["S",6.25,0.435],["h",6.5,2.085],["S",6.75,0.449],["h",7,2.13],["S",7.125,0.46],["h",7.25,2.152],["S",7.375,0.467],["H",0,0.45],["H",2,0.55],["H",4,0.65],["H",5,0.7],["H",6,0.75],["H",6.5,0.775],["H",7,0.8]]},
+"KC":{"cut":7.5,"stop":[7,8],"h":[["h",0,1.5],["S",1,0.288],["h",2,1.68],["S",3,0.344],["h",4,1.86],["S",4.5,0.386],["h",5,1.95],["S",5.5,0.414],["h",6,2.04],["S",6.25,0.435],["h",6.5,2.085],["S",6.75,0.449],["h",7,2.13],["S",7.125,0.46],["h",7.25,2.152],["S",7.375,0.467],["H",0,0.45],["H",2,0.55],["H",4,0.65],["H",5,0.7],["H",6,0.75],["H",6.5,0.775],["H",7,0.8],["C",4,0.3],["C",5,0.38],["C",6,0.48],["C",6.5,0.55],["C",7,0.66],["C",7.25,0.74]]},
+"LB":{"h":[["D",0,1],["C",2,0.45],["S",2,0.3]]},
+"LC":{"h":[["E",0,1],["C",2,0.45],["S",2,0.3]]},
+"LD":{"h":[["F",0,1],["C",2,0.45],["S",2,0.3]]}},
+EXTRA={cannon:{seq:['cannon'],o:{A9:['Your drums build, then the air'],AA:['Same, and the song stops for a beat'],AB:['Drums and rush, and the song stops']}},
 chain:{seq:['chain'],o:{B5:['Your pick: a rush, then a burst']}},
-bomb:{seq:['bomb'],o:{K6:['Your hats tick'],K7:['Your snare ticks'],K8:['Hats tick, snare and clap join in']}},
-laser:{seq:['laser'],o:{L8:['Deep, ends within a beat'],L9:['Deep, stops right after the hit'],LA:['Deepest, stops right after the hit']}}},NAMES={cannon:'Cannon',chain:'Chain',bomb:'Bomb',laser:'Lasers'},BEATS={};
-const V='?45',K='bp-techfx3',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+bomb:{seq:['bomb'],o:{KA:['Tick, tock, then silence'],KB:['Same, and the song stops at the end'],KC:['Claps join in, and the song stops']}},
+laser:{seq:['laser'],o:{LB:['Rises and pumps, gap, short hit'],LC:['One push of air for each beam, then the hit'],LD:['Only the last beat, then the hit']}}},NAMES={cannon:'Cannon',chain:'Chain',bomb:'Bomb',laser:'Lasers'},BEATS={};
+const V='?46',K='bp-techfx4',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let a={i:0,s:'badwolf',p:{chain:'B5'},...lsGet(K,{})},kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg" src="${x[0]}.mp4"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
@@ -64,11 +64,11 @@ $('jump').onclick=e=>{const b=e.target.closest('button');if(b)part_(+b.dataset.j
 
 // ---- the music. The player's own button always works on a phone, so it starts there; its position is smoothed here
 let songs=[],song=null,w=null,ready=false,run=false,base=0,baseAt=0,last=-1,lastMove=0,skipAt=0,skipped=false;
-const pos=()=>base+now()-baseAt;
+const pos=()=>held!==null?held:base+now()-baseAt;
 const part=s=>{const d=s.secs.find(q=>q.kind!=='intro');return d?d.drop+480/s.bpm:s.T0+7680/s.bpm};
-function report(ms){const r=ms/1000;if(r>last+.004||r<last-1){lastMove=now();const e=r-pos();if(!run||Math.abs(e)>.25){base=r;baseAt=now();if(!run){run=true;msg.textContent='Playing. Tap a sound.'}}else base+=e*.15;
+function report(ms){if(held!==null)return;const r=ms/1000;if(r>last+.004||r<last-1){lastMove=now();const e=r-pos();if(!run||Math.abs(e)>.25){base=r;baseAt=now();if(!run){run=true;msg.textContent='Playing. Tap a sound.'}}else base+=e*.15;
   // once per song, after it really sounds: on to the fullest part. If the player ignores it, the song just goes on
-  if(!skipped&&r>.4&&!film){skipped=true;if(r<song.part-4){w.seekTo(song.part*1000);skipAt=now()}}}else if(run&&now()-lastMove>1){run=false}last=r}
+  if(!skipped&&r>.4&&!film){skipped=true;if(r<song.part-4){w.seekTo(song.part*1000);skipAt=now()}}}else if(run&&now()-lastMove>1.2){run=false}last=r}
 // ---- a sound with its film. Everything starts inside the tap, because a phone refuses anything later
 let ac=null,raw={},buf={},src=null,film=null,tick=0;
 // how full the song is around `t`, against its own usual level: quieter in a breakdown, never much louder
@@ -79,23 +79,28 @@ const load=n=>buf[n]||(buf[n]=(raw[n]||fetch(n+'.wav'+V).then(r=>r.arrayBuffer()
 // no peak over .95: the level dips for a moment around it, which sounds cleaner than cutting it off
 function limit(chs){const n=chs[0].length,w=90,e=new Float32Array(n).fill(1);let any=false;for(let i=0;i<n;i++){let m=0;for(const c of chs)m=Math.max(m,Math.abs(c[i]));if(m>.95){any=true;const q=.95/m;for(let d=-2*w;d<=2*w;d++){const j=i+d,v=Math.abs(d)<=w?q:q+(1-q)*(Math.abs(d)-w)/w;if(j>=0&&j<n&&v<e[j])e[j]=v}}}if(any)for(const c of chs)for(let i=0;i<n;i++)c[i]*=e[i]}
 async function make(k,s){const id=kit+s;if(buf[id])return buf[id];const X=FX[kit],r=S.find(x=>x[0]===k)[3].spb/s,W={};for(const q of new Set(X.h.map(h=>h[0])))W[q]=await load(P[q]);
- const R=ac.sampleRate,pre=X.pre||0,L=X.cut?X.cut*s:Math.max(...X.h.map(([q,b])=>(b+pre)*s+W[q].duration/(LONG.includes(q)?r:1))),B=ac.createBuffer(2,Math.ceil(L*R),R),chs=[0,1].map(i=>B.getChannelData(i));
+ const R=ac.sampleRate,pre=X.pre||0,L=X.cut?X.cut*s:Math.max(...X.h.map(([q,b])=>(b+pre)*s+W[q].duration/(LONG.includes(q)?r:1))),GA=X.gate===undefined?1e9:Math.round((X.gate+pre)*s*R),gt=(b,i)=>b<0&&i>GA-440?Math.max(0,(GA-i)/440):1,B=ac.createBuffer(2,Math.ceil(L*R),R),chs=[0,1].map(i=>B.getChannelData(i));
  for(const [q,b,v] of X.h)for(let ch=0;ch<2;ch++){const x=W[q].getChannelData(Math.min(ch,W[q].numberOfChannels-1)),c=chs[ch],o=Math.round((b+pre)*s*R);
-  if(LONG.includes(q))for(let i=0;o+i<c.length;i++){const f=i*r,j=f|0;if(j+1>=x.length)break;c[o+i]+=(x[j]+(x[j+1]-x[j])*(f-j))*v}else for(let i=0;i<x.length&&o+i<c.length;i++)c[o+i]+=x[i]*v}
+  if(LONG.includes(q))for(let i=0;o+i<c.length;i++){const f=i*r,j=f|0;if(j+1>=x.length)break;const u=i/(s*R);c[o+i]+=(x[j]+(x[j+1]-x[j])*(f-j))*v*gt(b,o+i)*(X.pump&&q==='G'&&u>1.98?1-.45*Math.exp(-((u+.02)%1)*5):1)}else{const fc=X.open&&b<0?1100*Math.pow(11,Math.min(1,(b+pre)/(pre-.25))):0,al=fc?1-Math.exp(-6.283*fc/R):1;let y=0,z=0;for(let i=0;i<x.length&&o+i<c.length;i++){y+=al*(x[i]-y);z+=al*(y-z);c[o+i]+=z*v*gt(b,o+i)}}}
  if(X.cut){const n=chs[0].length,q=Math.round(.012*R);for(const c of chs)for(let i=0;i<q;i++)c[n-1-i]*=i/q}
  limit(chs);B.own=true;B.pre=pre*s;window.__beats=[...Array(Math.ceil(L/s*2))].map((_,i)=>{let m=0,n=0;for(let j=Math.round(i*s*R/2);j<(i+1)*s*R/2&&j<chs[0].length;j++){m+=chs[0][j]**2;n++}return Math.round(1000*Math.sqrt(m/(n||1)))}).join(' ');return buf[id]=B}
-function stop(){$('now').textContent='';clearInterval(tick);if(src){try{src.stop()}catch(e){}src=null}if(film){film.v.pause();film=null}document.querySelectorAll('#opts .on').forEach(b=>b.classList.remove('on'))}
+// the song stands still: ask on the beat, play again whole beats later. SoundCloud goes back to where it was asked to stop, so it is still on the beat. Never touch the volume near it: that made the user's iPhone stumble
+let held=null,holds=[];
+function free(){holds.forEach(clearTimeout);holds=[];if(held!==null){base=held;baseAt=now();held=null;run=true;last=-1;lastMove=now();w.play()}}
+function hold(a,b){const at=(t,f)=>holds.push(setTimeout(f,Math.max(0,(t-now())*1000)));at(a,()=>{held=pos();w.pause();window.__held=[now(),held]});at(b,()=>{free();window.__freed=[now(),base]})}
+function stop(){free();$('now').textContent='';clearInterval(tick);if(src){try{src.stop()}catch(e){}src=null}if(film){film.v.pause();film=null}document.querySelectorAll('#opts .on').forEach(b=>b.classList.remove('on'))}
 function fire(k,b){const SEQ=EXTRA[step()].seq;wake();stop();const one=!!BEATS[k],fk=one?'bomb':k;$('now').textContent=one?'':S.find(x=>x[0]===k)[1];for(const v of $('vids').children)v.hidden=v.id!=='v-'+fk;const F=S.find(x=>x[0]===fk)[3],v=$('v-'+fk),music=run&&now()-skipAt>1.2,s=music?60/song.bpm:F.spb,r=F.spb/s,t0=now();b.classList.add('on');
  // the first beat that leaves the film time to get there; its lead-in is played a little slower to meet it
- let end=t0+F.at/r+.15;if(music){const q=pos()+lat+F.at/r+.15;end=t0+(song.T0+Math.ceil((q-song.T0)/s)*s)-pos()-lat}
+ let end=t0+F.at/r+.15;if(music){const q=pos()+F.at/r+.15,X=FX[kit].pre||0;end=t0+(song.T0+Math.ceil((Math.max(q,pos()+X*s+.2)-song.T0)/s)*s)-pos()}
  const f=film={v,at:F.at,end,r};try{v.currentTime=0}catch(e){}v.muted=true;const pr=one?0:v.play();if(pr)pr.catch(()=>{if(film===f)msg.textContent='The phone held the video back. Tap it once more.'});
  msg.textContent=music?'Playing. Tap a sound.':run?'Moving to the best part of the song. Tap again in a second.':'No music yet: press play on the song first.';
  const steer=()=>{if(film!==f)return;const T=now(),left=end+lat-T;let x=r;if(!v.paused&&v.readyState>1){if(left>.08)x=(F.at-v.currentTime)/left;else x=r*(1+Math.max(-.15,Math.min(.15,(F.at+(T-end-lat)*r-v.currentTime)*1.5)))}v.playbackRate=Math.max(.35,Math.min(2.5,x));if(T>f.off){const n=SEQ[SEQ.indexOf(k)+1];if(n)fire(n,b);else{stop();heard.add(kit);draw()}}};
  f.off=end+20;tick=setInterval(steer,100);steer();v.onplaying=steer;
- make(k,s).then(B=>{if(film!==f)return;const r=B.own?1:F.spb/s;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-(B.pre||0)-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+B.duration/r+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
+ if(music&&FX[kit].stop)hold(end+FX[kit].stop[0]*s,end+FX[kit].stop[1]*s);
+ make(k,s).then(B=>{if(film!==f)return;const r=B.own?1:F.spb/s;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-(B.pre||0)-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+Math.max(B.duration/r,music&&FX[kit].stop?FX[kit].stop[1]*s:0)+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={beat:music?(pos()+end-now()-song.T0)/s:0,end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
 const name=(k,s)=>k==='none'?'none fits':EXTRA[s].o[k][0];
-const text=()=>'Tech house effects, round 40\n'+LIST.filter(s=>a.p[s]).map(s=>NAMES[s]+': '+name(a.p[s],s)).join('\n');
+const text=()=>'Tech house effects, round 41, delay '+Math.round(lat*1000)+' ms\n'+LIST.filter(s=>a.p[s]).map(s=>NAMES[s]+': '+name(a.p[s],s)).join('\n');
 function draw(){const s_=step();list();for(const b of $('jump').children){b.setAttribute('aria-pressed',+b.dataset.j===a.i);b.classList.toggle('done',!!a.p[LIST[b.dataset.j]])}if(song)$('songs').value=song.id;
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',a.p[s_]===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(b.dataset.p));const n=LIST.filter(k=>a.p[k]).length;$('copy').disabled=!n;$('copy').textContent=n&&n<LIST.length?`Copy my answers (${n} of ${LIST.length})`:'Copy my answers'}
 // the type of sound and the song are two separate controls: changing one never touches the other
@@ -107,4 +112,4 @@ for(const n of Object.values(P)){raw[n]=fetch(n+'.wav'+V).then(r=>r.arrayBuffer(
 const wave=async s=>{if(s.wave)return;try{const x=(await(await fetch('../data/waves/'+s.id+'.txt')).text()).trim().split(',').map(Number);s.mid=[...x].sort((p,q)=>p-q)[x.length>>1]||1;s.wave=x}catch(e){}};
 (async()=>{try{songs=(await(await fetch('../data/songs.json')).json());songs.forEach(x=>x.part=part(x));const D=songs.filter(s=>s.kit===TYPE),q=new URLSearchParams(location.search).get('s')||a.s;for(const s of D)$('songs').add(new Option(s.title+' · '+s.artist,s.id));tune(D.some(s=>s.id===q)?q:D[0].id,true);part_(a.i);const first=song;
  $('sc').src='https://w.soundcloud.com/player/?url='+encodeURIComponent(first.url)+'&show_artwork=false&visual=false&hide_related=true&show_comments=false';w=SC.Widget($('sc'));const E=SC.Widget.Events;
- w.bind(E.READY,()=>{ready=true});w.bind(E.PLAY_PROGRESS,e=>report(e.currentPosition));w.bind(E.PAUSE,()=>{run=false;last=-1});setInterval(()=>{if(ready&&run)w.getPosition(report)},150)}catch(e){msg.textContent='Could not load the songs. Reload the page.'}})()}</script></body></html>
+ w.bind(E.READY,()=>{ready=true});w.bind(E.PLAY_PROGRESS,e=>report(e.currentPosition));w.bind(E.PAUSE,()=>{if(held===null&&now()-(window.__freed||[-9])[0]>.6){run=false;last=-1}});setInterval(()=>{if(ready&&run)w.getPosition(report)},150)}catch(e){msg.textContent='Could not load the songs. Reload the page.'}})()}</script></body></html>
