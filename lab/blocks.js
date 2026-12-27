@@ -322,7 +322,7 @@ function holdShow(t,dF,cols,kick){const v=held?.15+.85*Math.min(1,sq.length/24):
   const n=2*Math.ceil(holdG*5);for(let i=0;i<n;i++){const s=i&1?1:-1,j=(i>>1)+1;beam(s*(j-.5)*2.6,0,-44,s*j*.09*(1+.12*Math.sin(beatAt(t)*PI/4+j)),1,.12,40,2.2,cols[(i>>1)&1],Math.min(1,holdG*10-(i>>1)*2)*(1.1+(CALM?.4:1.5)*kick))}glowAt(0,3,-46,14+34*holdG,cols[1],.12+.3*holdG)}
 // The cannon stands at the stage and fires straight at the screen, at you on the dancefloor (the user's wish, after the one in Amnesia): out of the room, over the board and into your face, while fog fills the screen
 let nozY=9;const FOG0=.24;
-function jetShow(t,cols){jetsF=jetsF.filter(j=>t-j.t0<3.3&&t-j.t0>-4);for(const j of jetsF){const a=t-j.t0;if(a<=FOG0)continue;lz(6,VW/2,-S,VW/2,VH+S,VW*.6,CALM?.5:1,a,cols[1])}}
+function jetShow(t,cols){jetsF=jetsF.filter(j=>t-j.t0<4.4&&t-j.t0>-4);for(const j of jetsF){const a=t-j.t0;if(a<=FOG0)continue;lz(6,VW/2,-S,VW/2,VH+S,VW*.6,CALM?.5:1,a,cols[1])}}
 // CO2 cannons: white plumes blasted up from both sides of the track
 const CP=26,CJ=8,co2=lights(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{uTop:{value:99},tN:{value:CLOUD.value||CLOUD},uTint:{value:new THREE.Color(1,1,1)}},
   vertexShader:'varying vec2 vU;varying vec3 vC;varying float vY,vX;void main(){vU=uv;vC=instanceColor;vec4 q=instanceMatrix*vec4(position,1.);vY=q.y;gl_Position=projectionMatrix*modelViewMatrix*q;vX=gl_Position.x/gl_Position.w;}',
@@ -597,24 +597,25 @@ precision highp float;in vec2 v,w;in float l;out vec4 o;uniform float uT,uK,uPh,
 float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
 uniform sampler2D uN,uF;uniform vec2 uZ;float n(vec2 p){return texture(uN,p/16.).r;}
 float n3(vec2 p,float z){float f=floor(z),g=z-f;g=g*g*(3.-2.*g);return mix(n(p+mod(f,64.)*vec2(5.3,3.7)),n(p+mod(f+1.,64.)*vec2(5.3,3.7)),g);}
-float bil(vec2 p,float z){float q=2.*n3(p,z)-1.;return min(1.,sqrt(q*q+.012)*1.7-.08);}
+float bil(vec2 p,float z){float q=n3(p,z),r=2.*q-1.;return mix(q*1.25-.1,min(1.,sqrt(r*r+.05)*1.45-.12),.42);} // half soft haze, half round lumps: lumps alone looked like a cartoon
 // The CO2 cannon, seen from the front: it stands at the stage, a little above your eyes, and fires straight at you. One body of smoke from the first puff to the last shred, after films of the real one at Amnesia: round billows with dark creases, lit from above. It rushes at you while the jet blows, slows down when it shuts, hangs, and tears apart. m = how many times bigger than at the cannon, uE = how old it is
 vec4 gas(){
   float t=uE,on=1.2,r0=uS*.3;vec2 p=vec2(v.y,v.x-l*.36),D=vec2(0.,r0*.22);float m=length(p)/r0;for(int i=0;i<3;i++)m=length(p-D*m)/r0;
-  if(m*.56>1.16*exp(t*4.7))return vec4(0); // it has not come this far yet
-  vec2 dr=normalize(p-D*m+vec2(.01));float go=t<on?t*7.:on*7.+(1.-exp(-(t-on)*3.2))*2.2+(t-on)*.35,L=log(m+.6),z=L*2.3-go;
-  vec2 W=dr*1.7;float w0=n3(W*1.3+60.,z*1.2);W+=(w0-.5)*.55;z+=(w0-.5)*.5;
-  float a=bil(W,z),b=bil(W*2.2+11.,z*2.2),d=bil(W*4.9+31.,z*4.7);
-  vec2 g=p/uS*2.3+vec2(0.,t*.5)+40.;float f=n(g*1.9+w0*2.)*.6+n(g*4.3-w0*3.)*.4; // the finest wisps stand in the room, not in the jet: no streaks near the edge of the screen
-  float fine=smoothstep(.6,3.,m);d=mix(.6,d,fine);b=mix(.6,b,.35+.65*fine);float k=a*.44+b*.28+d*.17+f*.22;
-  vec2 up=vec2(dr.x*dr.y,-dr.x*dr.x)*.2;float zu=-dr.y*.26;
-  float li=(a-bil(W+up,z+zu))*.34+(b-bil((W+up*.6)*2.2+11.,(z+zu*.6)*2.2))*.24+(f-n((g+vec2(0.,-.16))*1.9+w0*2.)*.6-.2)*.35;
-  float mf=.7*exp(t*4.7)*(.55+.6*a+.5*w0),e=smoothstep(mf,mf*.55,m*(1.+(.55-k)*.8));
-  float th=t<on?-.4:-.25+(t-on)*.82,body=smoothstep(th,th+.42,k+.1*(1.-smoothstep(0.,14.,m)))*(1.-smoothstep(2.3,3.25,t));
-  float near=smoothstep(26.,3.,m),al=e*body*mix(.6,.93,smoothstep(.2,.6,k))*mix(.82,1.,near);
-  al*=mix(.22,1.,smoothstep(1.1,2.4,length((w-uO)/uS)))*mix(1.,.5,smoothstep(1.5,6.,p.y/uS)); // thin around the falling block and over the stack
-  float core=exp(-m*.34)*(t<on?1.:exp(-(t-on)*4.));float sh=clamp(-.12+.95*k+1.35*li-.12*smoothstep(-2.,6.,p.y/uS)+.5*core,0.,1.3);
-  vec3 col=mix(vec3(.52,.53,.55),vec3(1.),smoothstep(-.05,.72,sh))*(.92+.08*uK); // always white, whatever the room (the user's rule); only the folds are grey
+  if(m*.56>1.3*exp(t*4.7))return vec4(0); // it has not come this far yet
+  vec2 dr=normalize(p-D*m+vec2(.01));float go=t<on?t*7.:on*7.+(1.-exp(-(t-on)*2.6))*2.7+(t-on)*.3,L=log(m+.6),z=L*2.1-go;
+  vec2 W=dr*1.5;float w0=n3(W*1.3+60.,z*1.2);W+=(w0-.5)*.6;z+=(w0-.5)*.6;
+  float a=bil(W,z),b=bil(W*2.2+11.,z*2.2),d=bil(W*4.7+31.,z*4.5);
+  vec2 g=p/uS*1.5+vec2(0.,t*.35)+40.;float f=n(g*1.3+w0*2.)*.65+n(g*3.1-w0*2.)*.35; // the finest wisps stand in the room, not in the jet: no streaks near the edge of the screen
+  float fine=smoothstep(.6,4.,m);d=mix(.5,d,fine);b=mix(.5,b,.3+.7*fine);float k=a*.42+b*.27+d*.13+f*.26;
+  vec2 up=vec2(dr.x*dr.y,-dr.x*dr.x)*.24;float zu=-dr.y*.3;
+  float li=(a-bil(W+up,z+zu))*.4+(b-bil((W+up*.6)*2.2+11.,(z+zu*.6)*2.2))*.22;
+  float mf=.7*exp(t*4.7)*(.55+.6*a+.6*w0),e=smoothstep(mf,mf*.35,m*(1.+(.55-k)*.8));
+  // while it blows everything goes white, as in the films: no holes, hardly a shadow. After that it hangs, and goes slowly: it thins to haze, soft holes open, and the last of it fades
+  float u=max(0.,t-on),full=smoothstep(.55,.95,t)*(1.-smoothstep(.35,1.5,u)),th=-1.+smoothstep(.2,2.6,u)*1.45,body=smoothstep(th,th+.8,k+.08*(1.-smoothstep(0.,14.,m)))*(1.-smoothstep(1.3,3.1,u));
+  float al=e*body*mix(mix(.62,.92,smoothstep(.15,.7,k)),.95,full);
+  al*=mix(mix(.25,.58,full),1.,smoothstep(.9,2.3,length((w-uO)/uS)))*mix(1.,mix(.55,.84,full),smoothstep(1.5,6.,p.y/uS)); // thin around the falling block and over the stack
+  float core=exp(-m*.3)*(t<on?1.:exp(-u*3.)),sh=clamp(.12+.7*k+1.05*li+.45*core,0.,1.);
+  vec3 col=mix(mix(vec3(.74,.75,.77),vec3(.86,.865,.88),full),vec3(1.),smoothstep(.1,.8,sh))*(.93+.07*uK); // always white, whatever the room (the user's rule); the folds are only a little less white
   al*=uA;return vec4(clamp(col,0.,1.)*al,al);
 }
 void main(){vec2 s=w/uS;vec3 c=uC,hot=mix(c,vec3(1),.62),r=vec3(0);
