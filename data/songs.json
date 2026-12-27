@@ -123,7 +123,8 @@
   "par": 111,
   "world": 0,
   "note": "Long and deep — beat sync is rougher; it auto-syncs as you play",
-  "kit": "deep"
+  "kit": "deep",
+  "snare": 0
  },
  {
   "id": "house",
