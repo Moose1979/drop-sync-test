@@ -20,7 +20,8 @@
    }
   ],
   "par": 84,
-  "world": 1
+  "world": 1,
+  "kit": "tech"
  },
  {
   "id": "marido",
@@ -43,7 +44,8 @@
    }
   ],
   "par": 92,
-  "world": 0
+  "world": 0,
+  "kit": "tech"
  },
  {
   "id": "fire",
@@ -71,7 +73,8 @@
    }
   ],
   "par": 67,
-  "world": 2
+  "world": 2,
+  "kit": "tech"
  },
  {
   "id": "ajna",
@@ -99,7 +102,8 @@
    }
   ],
   "par": 71,
-  "world": 3
+  "world": 3,
+  "kit": "deep"
  },
  {
   "id": "rapture",
@@ -118,7 +122,8 @@
   ],
   "par": 111,
   "world": 0,
-  "note": "Long and deep — beat sync is rougher; it auto-syncs as you play"
+  "note": "Long and deep — beat sync is rougher; it auto-syncs as you play",
+  "kit": "deep"
  },
  {
   "id": "house",
@@ -141,7 +146,8 @@
    }
   ],
   "par": 100,
-  "world": 1
+  "world": 1,
+  "kit": "classic"
  },
  {
   "id": "badwolf",
@@ -164,7 +170,8 @@
    }
   ],
   "par": 83,
-  "world": 2
+  "world": 2,
+  "kit": "tech"
  },
  {
   "id": "ritmo",
@@ -182,7 +189,8 @@
    }
   ],
   "par": 81,
-  "world": 4
+  "world": 4,
+  "kit": "tech"
  },
  {
   "id": "burning",
@@ -205,7 +213,8 @@
    }
   ],
   "par": 92,
-  "world": 3
+  "world": 3,
+  "kit": "classic"
  },
  {
   "id": "cantstop",
@@ -233,7 +242,8 @@
    }
   ],
   "par": 95,
-  "world": 0
+  "world": 0,
+  "kit": "tech"
  },
  {
   "id": "internet",
@@ -256,7 +266,8 @@
    }
   ],
   "par": 100,
-  "world": 2
+  "world": 2,
+  "kit": "tech"
  },
  {
   "id": "musik",
@@ -284,7 +295,8 @@
    }
   ],
   "par": 62,
-  "world": 1
+  "world": 1,
+  "kit": "tech"
  },
  {
   "id": "osuperman",
@@ -307,7 +319,8 @@
    }
   ],
   "par": 88,
-  "world": 3
+  "world": 3,
+  "kit": "deep"
  },
  {
   "id": "funky",
@@ -335,7 +348,8 @@
    }
   ],
   "par": 92,
-  "world": 4
+  "world": 4,
+  "kit": "tech"
  },
  {
   "id": "keepup",
@@ -358,7 +372,8 @@
    }
   ],
   "par": 95,
-  "world": 0
+  "world": 0,
+  "kit": "tech"
  },
  {
   "id": "baiao",
@@ -391,7 +406,8 @@
    }
   ],
   "par": 76,
-  "world": 1
+  "world": 1,
+  "kit": "deep"
  },
  {
   "id": "rivers",
@@ -414,7 +430,8 @@
    }
   ],
   "par": 101,
-  "world": 3
+  "world": 3,
+  "kit": "classic"
  },
  {
   "id": "baile",
@@ -442,7 +459,8 @@
    }
   ],
   "par": 93,
-  "world": 0
+  "world": 0,
+  "kit": "tech"
  },
  {
   "id": "sabor",
@@ -465,7 +483,8 @@
    }
   ],
   "par": 100,
-  "world": 3
+  "world": 3,
+  "kit": "classic"
  },
  {
   "id": "mystery",
@@ -498,7 +517,8 @@
    }
   ],
   "par": 81,
-  "world": 2
+  "world": 2,
+  "kit": "tech"
  },
  {
   "id": "becca",
@@ -526,7 +546,8 @@
    }
   ],
   "par": 90,
-  "world": 4
+  "world": 4,
+  "kit": "tech"
  },
  {
   "id": "kingston",
@@ -554,7 +575,8 @@
    }
   ],
   "par": 87,
-  "world": 0
+  "world": 0,
+  "kit": "tech"
  },
  {
   "id": "theysay",
@@ -582,7 +604,8 @@
    }
   ],
   "par": 95,
-  "world": 3
+  "world": 3,
+  "kit": "deep"
  },
  {
   "id": "missing",
@@ -605,7 +628,8 @@
    }
   ],
   "par": 104,
-  "world": 0
+  "world": 0,
+  "kit": "classic"
  },
  {
   "id": "know",
@@ -633,7 +657,8 @@
    }
   ],
   "par": 76,
-  "world": 2
+  "world": 2,
+  "kit": "tech"
  },
  {
   "id": "feel",
@@ -656,7 +681,8 @@
    }
   ],
   "par": 70,
-  "world": 1
+  "world": 1,
+  "kit": "tech"
  },
  {
   "id": "girl",
@@ -684,7 +710,8 @@
    }
   ],
   "par": 89,
-  "world": 4
+  "world": 4,
+  "kit": "tech"
  },
  {
   "id": "apologize",
@@ -707,7 +734,8 @@
    }
   ],
   "par": 107,
-  "world": 0
+  "world": 0,
+  "kit": "tech"
  },
  {
   "id": "cure",
@@ -725,7 +753,8 @@
    }
   ],
   "par": 116,
-  "world": 3
+  "world": 3,
+  "kit": "classic"
  },
  {
   "id": "pap",
@@ -748,7 +777,8 @@
    }
   ],
   "par": 73,
-  "world": 2
+  "world": 2,
+  "kit": "tech"
  },
  {
   "id": "love",
@@ -771,7 +801,8 @@
    }
   ],
   "par": 89,
-  "world": 1
+  "world": 1,
+  "kit": "tech"
  },
  {
   "id": "amador",
@@ -783,7 +814,8 @@
   "T0": 0.351,
   "secs": [],
   "par": 99,
-  "world": 4
+  "world": 4,
+  "kit": "classic"
  },
  {
   "id": "never",
@@ -811,7 +843,8 @@
    }
   ],
   "par": 73,
-  "world": 1
+  "world": 1,
+  "kit": "tech"
  },
  {
   "id": "turnme",
@@ -839,6 +872,7 @@
    }
   ],
   "par": 92,
-  "world": 4
+  "world": 4,
+  "kit": "tech"
  }
 ]
