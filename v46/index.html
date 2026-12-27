@@ -1567,7 +1567,7 @@ setTimeout(fetchSnd,1500);
 let kit={};const kitUp=()=>{const c=ac;fetchSnd();for(const k of WAV)raw[k].then(b=>b&&new Promise((y,x)=>{const q=c.decodeAudioData(b.slice(0),y,x);if(q&&q.catch)q.catch(x)})).then(b=>{if(b&&ac===c)kit[k]=b}).catch(()=>{})};
 // softer where the song itself is softer, hardly ever louder. SNARE_: how loud our snares are per style of song (`kit` in data/songs.json)
 const full=t=>{const x=SONG.w;if(!x||!x.length)return 1;const s=x.mid||(x.mid=[...x].sort((a,b)=>a-b)[x.length>>1]||1),d=SONG.dur/x.length,i=Math.max(0,Math.floor((t-1)/d)),j=Math.min(x.length,Math.ceil((t+3)/d));if(j<=i)return 1;let m=0;for(let q=i;q<j;q++)m+=x[q];return Math.pow(Math.max(.55,Math.min(1.06,m/(j-i)/s)),1.4)};
-const SNARE_={tech:1,classic:1,deep:.5},snareK=()=>SNARE_[SONG.kit]??1;
+const SNARE_={tech:1,classic:.5,deep:.5},snareK=()=>SNARE_[SONG.kit]??1;
 // `at` in beats from now. On slow headphones the sound sets off earlier by their delay where there is time for it
 function play(k,at,vol,rate=1){if(!canSnd()||!kit[k]||!vol)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=kit[k];s.playbackRate.value=rate;g.gain.value=vol*full(gt()+at*SPB);s.connect(g);g.connect(acOut);s.start(ac.currentTime+Math.max(0,at*SPB-lat/1000));s.vol=g.gain;return s}
 // a sound that is cut off fades within a few hundredths of a second, or it clicks
