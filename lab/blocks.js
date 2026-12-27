@@ -218,9 +218,9 @@ const full=t=>{const x=SONG.w;if(!x||!x.length)return 1;const s=x.mid||(x.mid=[.
 const SNARE_={tech:1,classic:.5},snareK=()=>SNARE_[SONG.kit]??1;
 // `at` in beats from now. On slow headphones the sound sets off earlier by their delay where there is time for it
 // One set of sounds per group of songs (`kit` in data/songs.json), never per song: the user's wish, "simplify and keep consistent within each group". Tech house: our snares. Classic house: the same, softer (`SNARE_`).
-// Deep and afro house: no drums of ours, but air that pulses, for the build-up (`up`: `pulse`, or `breath` = one long breath) and for the bomb (`puffs`).
-// The air is made at 119.99 BPM and played at the song's own tempo: `pulse` and `breath` end a quarter beat before the smoke; `puffs` holds the bomb's eight beats one after the other, 1.25 beats each, with .13 of a beat before each. Fetched only when such a song plays
-const AIR={deep:{up:'pulse',bomb:'puffs'}},own=()=>AIR[SONG.kit]||{};
+// Deep and afro house: no drums of ours, but air: one long breath for the build-up (`breath`) and pulses for the bomb (`puffs`).
+// The air is made at 119.99 BPM and played at the song's own tempo: `breath` ends a quarter beat before the smoke; `puffs` holds the bomb's eight beats one after the other, 1.25 beats each, with .13 of a beat before each. Fetched only when such a song plays
+const AIR={deep:{up:'breath',bomb:'puffs'}},own=()=>AIR[SONG.kit]||{};
 let ownAc=null;const ownUp=()=>{if(!own().up||!ac||!FXM||ownAc===ac)return;ownAc=ac;const l=[own().up,own().bomb].filter(k=>!kit[k]);if(l.length)kitUp(l)};
 function playAir(k,at,off,len){if(!canSnd()||!kit[k])return null;const s=ac.createBufferSource(),g=ac.createGain(),A=60/119.99,r=A/SPB,d=at*SPB-lat/1000,late=Math.max(0,-d)*r,l=len*A-late;if(l<=0)return null;s.buffer=kit[k];s.playbackRate.value=r;g.gain.value=full(gt()+at*SPB);s.connect(g);g.connect(acOut);s.start(ac.currentTime+Math.max(0,d),off*A+late,l);s.vol=g.gain;return s}
 function play(k,at,vol,rate=1){if(!canSnd()||!kit[k]||!vol)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=kit[k];s.playbackRate.value=rate;g.gain.value=vol*full(gt()+at*SPB);s.connect(g);g.connect(acOut);s.start(ac.currentTime+Math.max(0,at*SPB-lat/1000));s.vol=g.gain;return s}
