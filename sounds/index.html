@@ -35,6 +35,10 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 ['cannon25','Cannon','',{at:1.9,spb:.46343}],
 ['cannon50','Cannon','',{at:1.9,spb:.46343}],
 ['cannon100','Cannon','',{at:1.9,spb:.46343}],
+['fast0','Cannon','',{at:1.9,spb:.46343}],
+['fast25','Cannon','',{at:1.9,spb:.46343}],
+['fast50','Cannon','',{at:1.9,spb:.46343}],
+['fast100','Cannon','',{at:1.9,spb:.46343}],
 ['chain','Chain','Blocks fall into new squares: ×3, ×4, ×5.',{at:1.9,spb:.46522}],
 ['bomb','Bomb','Its last eight beats, then you defuse it.',{at:.474,spb:.46161}],
 ['laser','Lasers','Four squares or more go at once.',{at:1.4,spb:.46522}]
@@ -42,7 +46,13 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 // the effects for tech house, put together from the parts the user picked (round 37). P: the parts. FX: every hit of an effect as [part, beat, level],
 // 16ths with 56% swing; `cut` = it stops dead at that beat, `pre` = it starts that many beats before the moment, `open` = the hits before the moment go from dull to bright, `gate` = the lead-in is silent from that beat, `pump` = the air dips with each kick once the blast is over, `stop` = the song itself stands still between those beats. Rendered at the song's own tempo; gas and sweep are stretched with the film. Strict JSON, so scripts can read it
 const TYPE='tech',P={"G":"gs7","w":"tSw","b":"tBu","v":"tRv"},LONG='Gwv',
-FX={"S0":{"pre":3,"open":1,"pump":1,"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["G",0.0,1]]},
+FX={"F0":{"pre":3,"open":1,"pump":1,"h":[["S",-3,0.24],["S",-2.5,0.278],["S",-2.0,0.316],["S",-1.75,0.355],["S",-1.5,0.393],["S",-1.25,0.431],["S",-1.0,0.469],["S",-0.833,0.507],["S",-0.667,0.545],["S",-0.5,0.584],["S",-0.333,0.622],["S",-0.167,0.66],["G",0.0,1]]},
+"F25":{"pre":3,"open":1,"pump":1,"stop":[0,0.25],"h":[["S",-3,0.24],["S",-2.5,0.278],["S",-2.0,0.316],["S",-1.75,0.355],["S",-1.5,0.393],["S",-1.25,0.431],["S",-1.0,0.469],["S",-0.833,0.507],["S",-0.667,0.545],["S",-0.5,0.584],["S",-0.333,0.622],["S",-0.167,0.66],["G",0.25,1]]},
+"F50":{"pre":3,"open":1,"pump":1,"stop":[0,0.5],"h":[["S",-3,0.24],["S",-2.5,0.278],["S",-2.0,0.316],["S",-1.75,0.355],["S",-1.5,0.393],["S",-1.25,0.431],["S",-1.0,0.469],["S",-0.833,0.507],["S",-0.667,0.545],["S",-0.5,0.584],["S",-0.333,0.622],["S",-0.167,0.66],["G",0.5,1]]},
+"F100":{"pre":3,"open":1,"pump":1,"stop":[0,1.0],"h":[["S",-3,0.24],["S",-2.5,0.278],["S",-2.0,0.316],["S",-1.75,0.355],["S",-1.5,0.393],["S",-1.25,0.431],["S",-1.0,0.469],["S",-0.833,0.507],["S",-0.667,0.545],["S",-0.5,0.584],["S",-0.333,0.622],["S",-0.167,0.66],["G",1.0,1]]},
+"LQ":{"h":[["S",0.0,0.2],["S",0.25,0.26],["S",0.5,0.32],["S",0.75,0.38],["S",1.0,0.44],["S",1.25,0.5],["S",1.5,0.56],["S",1.75,0.62],["C",2,1.05],["S",2,0.45]]},
+"LR":{"h":[["S",0,0.2],["S",0.5,0.253],["S",0.75,0.305],["S",1,0.358],["S",1.25,0.41],["S",1.5,0.463],["S",1.625,0.515],["S",1.75,0.568],["S",1.875,0.62],["C",2,1.05],["S",2,0.45]]},
+"S0":{"pre":3,"open":1,"pump":1,"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["G",0.0,1]]},
 "S25":{"pre":3,"open":1,"pump":1,"stop":[0,0.25],"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["G",0.25,1]]},
 "S50":{"pre":3,"open":1,"pump":1,"stop":[0,0.5],"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["G",0.5,1]]},
 "S100":{"pre":3,"open":1,"pump":1,"stop":[0,1.0],"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S",-2.5,0.284],["S",-2.25,0.325],["S",-2.0,0.433],["S",-1.75,0.409],["S",-1.5,0.451],["S",-1.25,0.493],["S",-1.0,0.631],["S",-0.75,0.576],["S",-0.5,0.618],["S",-0.25,0.66],["G",1.0,1]]},
@@ -54,26 +64,25 @@ FX={"S0":{"pre":3,"open":1,"pump":1,"h":[["S",-3.0,0.236],["S",-2.75,0.242],["S"
 "CB":{"pre":1,"h":[["v",-1,0.55],["v",0,0.75],["v",1,1],["S",0,0.62],["S",1,0.62],["C",1,0.8],["S",2,0.72],["C",2,1.05],["H",2,0.9]]},
 "B6":{"pre":1,"h":[["w",-1,0.7],["w",0,0.85],["w",1,1],["S",0,0.62],["S",1,0.62],["C",1,0.8],["S",2,0.72],["C",2,1.05],["H",2,0.9],["b",0.03,0.6],["b",1.03,0.8],["b",2.03,1.05]]},
 "KG":{"cut":8,"h":[["S",0,0.5],["S",1,0.5],["S",2.0,0.5],["S",2.5,0.5],["S",3.0,0.5],["S",3.5,0.5],["S",4.0,0.5],["S",4.25,0.5],["S",4.5,0.5],["S",4.75,0.5],["S",5.0,0.5],["S",5.25,0.5],["S",5.5,0.5],["S",5.75,0.5],["S",6.0,0.5],["S",6.125,0.5],["S",6.25,0.5],["S",6.375,0.5],["S",6.5,0.5],["S",6.625,0.5],["S",6.75,0.5],["S",6.875,0.5],["S",7.0,0.5],["S",7.125,0.5],["S",7.25,0.5],["S",7.375,0.5],["S",7.5,0.5],["S",7.625,0.5],["S",7.75,0.5],["S",7.875,0.5]]},
-"KH":{"cut":8,"h":[["S",0,0.5],["S",1.0,0.5],["S",1.883,0.5],["S",2.662,0.5],["S",3.35,0.5],["S",3.958,0.5],["S",4.494,0.5],["S",4.968,0.5],["S",5.386,0.5],["S",5.755,0.5],["S",6.081,0.5],["S",6.369,0.5],["S",6.623,0.5],["S",6.847,0.5],["S",7.045,0.5],["S",7.22,0.5],["S",7.374,0.5],["S",7.51,0.5],["S",7.631,0.5],["S",7.741,0.5],["S",7.851,0.5]]},
 "LM":{"h":[["C",2,0]]},
 "LN":{"h":[["C",2,1.05],["S",2,0.45]]},
-"LO":{"h":[["H",0.5,0.8],["H",1.5,0.95],["H",0.785,0.3],["H",1.25,0.35],["H",1.785,0.5],["C",2,1.05],["S",2,0.45]]},
-"LP":{"h":[["S",0,0.4],["S",0.785,0.3],["S",1,0.42],["S",1.285,0.34],["S",1.5,0.5],["S",1.785,0.58],["C",1,0.6],["C",2,1.05],["S",2,0.5]]}},
+"LO":{"h":[["H",0.5,0.8],["H",1.5,0.95],["H",0.785,0.3],["H",1.25,0.35],["H",1.785,0.5],["C",2,1.05],["S",2,0.45]]}},
 // the cannon has two controls of its own: which drums, and how long everything is silent between the pop and the air
-CX={S:'Snares only',H:'Snares, hats and claps'},CG={0:'no beat off',25:'¼ beat off',50:'½ beat off',100:'1 beat off'},
-EXTRA={cannon:{o:Object.fromEntries(['S','H'].flatMap(x=>[0,25,50,100].map(g=>[x+g,[CX[x]+', '+CG[g],g?'cannon'+g:'']])))},
+CX={S:'Snares, even',F:'Snares, faster and faster',H:'Snares, hats and claps'},CG={0:'no beat off',25:'¼ beat off',50:'½ beat off',100:'1 beat off'},
+EXTRA={cannon:{o:Object.fromEntries(['S','F','H'].flatMap(x=>[0,25,50,100].map(g=>[x+g,[CX[x]+', '+CG[g],(x==='F'?'fast':'cannon')+(g||(x==='F'?0:''))]])))},
 chain:{o:{CA:['Snare, then clap, then everything'],CB:['Same, each pop is sucked in'],B6:['Same, with a rush and a burst']}},
-bomb:{o:{KG:['Your snare, twice as fast in steps'],KH:['Your snare, faster with every hit']}},
-laser:{o:{LM:['No sound, only the song'],LN:['One clap as the lights come back'],LO:['Open hats join the song, then the clap'],LP:['A drum fill, then the clap']}}},
+bomb:{o:{KG:['Your pick: the snare, twice as fast in steps']}},
+laser:{o:{LR:['Snare roll, faster and faster, then the clap'],LQ:['Snare roll, even, then the clap'],LM:['No sound, only the song'],LN:['One clap as the lights come back'],LO:['Open hats join the song, then the clap']}}},
 // a drum set per song: d<set>S, C and H.wav. DR = where each song starts; the known ones follow what the makers said about their drums (docs/sound-research.md), the rest is a guess for the user to correct
 SETS={A:'Dry and tight',B:'Rough',C:'Big room',D:'Low and dark'},DR={control:'A',ritmo:'A',pap:'A',internet:'A',feel:'A',funky:'A',keepup:'A',badwolf:'B',mystery:'B',becca:'B',cantstop:'B',kingston:'B',know:'B',fire:'B',apologize:'C',girl:'C',love:'C',never:'C',musik:'D',marido:'D',baile:'D',turnme:'D'},NAMES={cannon:'Cannon',chain:'Chain',bomb:'Bomb',laser:'Lasers'},BEATS={};
 const V='?49',K='bp-techfx6',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const set=()=>a.d[a.s]||DR[a.s]||'A';let a={i:0,s:'badwolf',p:{},d:{},c:{x:'S',g:0},...lsGet(K,{})},kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
-$('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="auto" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
+$('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="${/^(cannon|chain|bomb|laser)$/.test(x[0])?'auto':'metadata'}" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
 for(const k in a.p)if(a.p[k]!=='none'&&!(EXTRA[k]&&EXTRA[k].o[a.p[k]]))delete a.p[k]; // a pick from an earlier round
+if(!a.p.bomb)a.p.bomb='KG'; // chosen in round 43
 const LIST=['cannon','chain','bomb','laser'],heard=new Set(),step=()=>LIST[a.i],opt=()=>(EXTRA[step()]).o;let shown='';
-const list=()=>{const O=opt(),cn=step()==='cannon',id=cn?a.c.x+a.c.g:Object.keys(O).join();if(shown===id)return;shown=id;if(cn){const B=(t,o,c)=>`<p class="g">${t}</p><div class="two">`+Object.keys(o).map(k=>`<button data-${c}="${k}" aria-pressed="${String(a.c[c])===k}">${o[k][0].toUpperCase()+o[k].slice(1)}</button>`).join('')+'</div>';$('opts').innerHTML=B('Drums',CX,'x')+B('Silence before the air',CG,'g')+`<button data-p="${id}">▶ Play</button><button class="pick" data-c="${id}">Pick this one</button><button data-c="none">None of them fits</button>`;return}$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';0};
+const list=()=>{const O=opt(),cn=step()==='cannon',id=cn?a.c.x+a.c.g:Object.keys(O).join();if(shown===id)return;shown=id;if(cn){for(const g in CG)$('v-'+opt()[a.c.x+g][1]).preload='auto';const B=(t,o,c)=>`<p class="g">${t}</p><div class="two">`+Object.keys(o).map(k=>`<button data-${c}="${k}" aria-pressed="${String(a.c[c])===k}">${o[k][0].toUpperCase()+o[k].slice(1)}</button>`).join('')+'</div>';$('opts').innerHTML=B('Drums',CX,'x')+B('Silence before the air',CG,'g')+`<button data-p="${id}">▶ Play</button><button class="pick" data-c="${id}">Pick this one</button><button data-c="none">None of them fits</button>`;return}$('opts').innerHTML=Object.keys(O).map(k=>`<div class="o"><button data-p="${k}">▶ ${O[k][0]}</button><button class="pick" data-c="${k}">Pick this one</button></div>`).join('')+'<button data-c="none">None of them fits</button>';0};
 // straight to any part
 $('sets').innerHTML=Object.keys(SETS).map(k=>`<button data-d="${k}">${SETS[k]}</button>`).join('');
 $('jump').innerHTML=LIST.map((k,i)=>`<button data-j="${i}">${NAMES[k]}</button>`).join('');
