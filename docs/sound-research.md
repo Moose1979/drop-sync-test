@@ -8,20 +8,19 @@ Research from interviews, labels, reviews, DJ guides and production tutorials. N
 2. **Three sound sets.** Tech house, classic house, and melodic and afro. Each has the same five parts (snare, clap, hat, gas, sweep) and a recipe for cannon, chain, bomb and lasers. The two raw songs use the tech house set, drier.
 3. **A small card per song.** Which set it uses, plus five dials: grit, swing, brightness, volume and beat shift. Most songs keep the standard settings. We only touch a dial when you hear that something is off.
 
-**With SoundCloud the game can:** Know the tempo and where every beat falls; See how loud the song is at each moment, from its waveform; Know where breakdowns and drops are, from our own map; Shape, time and silence our own sounds. **It can't:** Hear the song, so nothing can pick sounds by itself; Change the song itself: no filter, no echo, no speeding up; Know for certain which note or swing a song uses. Whether your phone lets us change the song's volume is the open question below. Without it we make room by timing: our hits go in the gaps between the song's claps and hats, our build-up stops just before the blast, and everything stays without a note.
+**With SoundCloud the game can:** Know the tempo and where every beat falls; See how loud the song is at each moment, from its waveform; Know where breakdowns and drops are, from our own map; Shape, time and silence our own sounds. **It can't:** Hear the song, so nothing can pick sounds by itself; Change the song itself: no filter, no echo, no speeding up; Know for certain which note or swing a song uses. Your phone ignores volume, so we make room by timing: our hits go in the gaps between the song's claps and hats, our build-up stops just before the blast, and everything stays without a note.
 
-### Fader chops: cutting the volume of the song
+### Fader chops: stopping the song on the beat
 
-- **What it would do.** Cut the song's own volume in and out in rhythm, like a DJ on the fader. The song then plays part of the effect, always in the right key and style. That could beat any sound we add.
-- **Where I would use it.** Chain: one cut before each pop. Bomb: cuts that get faster over the last two beats. Cannon: the song drops out for half a beat, then the blast. Lasers: none, the sweep is enough.
-- **How often.** Only for these moments, at most once every 32 beats, and never in a quiet part. After a cut the full volume always comes back on the beat.
-- **What I measured.** In Chrome on a computer, cuts timed by the page land within about 40 ms of the beat.
-- **The catch.** iPhones normally ignore volume set by a web page. The test page tries it, and also a real stop, which may work where volume doesn't.
-- **If your phone says no.** We chop our own air and the lights in the same rhythm, and the song plays on. Friends on Android or a computer could still get the real cuts.
+- **What your phone allows.** It ignores the volume, but a real stop works: the song stops on the beat and comes back a beat later. There was a small glitch just after it came back. The second test finds the cause.
+- **What that means.** Single, clean stops instead of fast chops. The song drops out, and what comes next feels bigger. No added sound can do that.
+- **Where I would use it.** Cannon: the song stops while the outline is drawn, then comes back with the blast on top, which also hides the restart. Bomb: a stop on its last beat. Chain and lasers: none, they happen too often.
+- **How often.** At most once every 32 beats, never in a quiet part, and always back on the beat.
+- **Fast chops.** Our own air and the lights do those, in the rhythm of the song, while the song plays on.
 
 Order of work:
 
-1. **Test the volume cuts.** About a minute on your phone. The answer decides how the chain, bomb and cannon are built, so it comes first.
+1. **Test the stop.** About two minutes on your phone. The answer decides how the cannon and the bomb are built, so it comes first.
 2. **Check the beat.** You listen to The Rapture, What They Say and Missing on the song check page. A drum on a wrong beat fails however good it is.
 3. **Finish tech house.** One round with the gap, the pumping and a little grit. We test on three songs that cover the range: Want To Know, Bad Wolf and Apologize. That settles 23 of the 34 songs.
 4. **Put it in the game.** That becomes version 46. Until their own sets are ready, classic house songs borrow the tech house set, and The Rapture and Baião get only the soft air and the sweep.
