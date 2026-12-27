@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Gas and snare, round 67</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Gas and snare, round 68</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <p class="n"><b>3</b> Listen, then pick the best</p>
 <div id="body"><div><div id="vids"></div><p id="now"></p></div><div id="opts"></div></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 73. The sounds are cut from free recordings on Freesound (CC0) or made for the game.</small></main>
+<small>The music plays from SoundCloud. Version 74. The sounds are cut from free recordings on Freesound (CC0) or made for the game.</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -38,18 +38,19 @@ const TYPE='tech',long=q=>/^g/.test(q),
 // round 53, the user: fewer sounds, but a better gas and a better snare. Gas: at the cannon and at the drop, the same one. Snare: the bomb, twice as fast in steps, one loudness; it may differ per song. The song is never stopped.
 // round 55: ge1 to ge4 follow a film of the cannon at Amnesia that the user sent: one steady roar, open up to 10 kHz, that shuts off within .14 s while the smoke hangs there in silence; ge5 follows a second film (TikTok), where it opens on the drop itself and runs on under the music, only heard between the hits; ge6 is a guess at how it sounds right under the jet
 // ns<1-4><a-c> are from round 53; a, b and c are three takes of one snare, used in turn, so a fast roll does not sound like one recording over and over
-GAS={1:'Like Amnesia',2:'Like Amnesia, short',3:'Like Amnesia, soft end',4:'Real CO2, tone of Amnesia',5:'Under the music, long',6:'From the dancefloor'},CHOP={1:'Open hat only',2:'Clap on every beat',3:'Closed hat only, growing',4:'Three snares, right before the smoke',5:'Nothing before it'},SNARE={5:'Fat, with more snap',1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
+GAS={1:'Like Amnesia',2:'Like Amnesia, short',3:'Like Amnesia, soft end',4:'Real CO2, tone of Amnesia',5:'Under the music, long',6:'From the dancefloor'},CHOP={1:'Song drops out for 3 beats, closed hats keep time',2:'Song drops out for 3 beats, open hat only',3:'Song drops out for 2 beats, claps keep time',4:'Open hat only, song plays on',5:'Nothing before it'},SNARE={5:'Fat, with more snap',1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
 DR={control:'A',ritmo:'A',pap:'A',internet:'A',feel:'A',funky:'A',keepup:'A',badwolf:'B',mystery:'B',becca:'B',cantstop:'B',kingston:'B',know:'B',fire:'B',apologize:'C',girl:'C',love:'C',never:'C',musik:'D',marido:'D',baile:'D',turnme:'D'},
 KG=[0,1],FX={},EXTRA={cannon:{o:{}},drop:{o:{}},bomb:{o:{}},chop:{o:{}}},NAMES={cannon:'Gas: encircle',drop:'Gas: drop',bomb:'Snare: bomb',chop:'Build-up: encircle'};
 for(let b=2,st=.5;b<8;b+=st){if(b===4)st=.25;if(b===6)st=.125;KG.push(b)}
 for(const g in GAS){const q='ge'+g;FX['c'+g]=FX['d'+g]={h:[[q,0,1]]};EXTRA.cannon.o['c'+g]=EXTRA.drop.o['d'+g]=[GAS[g]]}
-// round 67: the build-up while the outline runs round the blocks (three beats), then smoke and gas. The user of the full drum machine phrases: "too noisy, too much stuff going on". So one drum machine sound at a time, a few hits, over the running song. r<S C O H> = 909 snare, 909 clap, 909 open hat, 808 closed hat; rs, rh = quiet, duller hits; rA = accent. The gas is never chopped (the user's rule). gP = the gas picked for encircling
-const Y={1:{h:[-2.5,-1.5,-.5].map((b,i)=>['rO',b,.8+.1*i])},2:{h:[-3,-2,-1].map((b,i)=>['rC',b,.55+.1*i])},3:{h:[...Array(12)].map((_,i)=>[i%2?'rh':'rH',-3+i/4+(i%2?.035:0),[.6,.35,.8,.4][i%4]*(.5+.055*i)])},4:{h:[['rs',-.75,.45],['rS',-.5,.55],['rA',-.25,.6]]},5:{h:[]}};
+// round 68: the build-up while the outline runs round the blocks (three beats), then smoke and gas. From the live O Superman of Bibi and Rizardo (Burning Man 2026), laid over the original: they take weight out of the song for 3 to 40 beats and slam it back on the one. SoundCloud allows no bass cut, so here the song stands still for whole beats while one drum machine sound keeps time, and both song and gas come in on the pop. r<S C O H> = 909 snare, 909 clap, 909 open hat, 808 closed hat; rh = quiet, duller hit. The gas is never chopped (the user's rule). gP = the gas picked for encircling
+const HH=[...Array(12)].map((_,i)=>[i%2?'rh':'rH',-3+i/4+(i%2?.035:0),[.6,.35,.8,.4][i%4]*(.7+.035*i)]),OH=[-2.5,-1.5,-.5].map((b,i)=>['rO',b,.8+.1*i]),
+Y={1:{h:HH,stops:[[-3,0,3]]},2:{h:OH,stops:[[-3,0,3]]},3:{h:[['rC',-2,.6],['rC',-1,.75]],stops:[[-2,0,2]]},4:{h:OH},5:{h:[]}};
 for(const n in CHOP){const y=Y[n];FX['x'+n]={...y,h:[...y.h,['gP',0,1]],pre:y.h.length?Math.ceil(-y.h[0][1]):0,poly:!y.mono};EXTRA.chop.o['x'+n]=[CHOP[n],'cannon']}
 for(const n in SNARE){FX['b'+n]={cut:8,h:KG.map((b,i)=>[+n?'ns'+n+'abcb'[i%4]:'old',b,.5])};EXTRA.bomb.o['b'+n]=[SNARE[n]]}
-const V='?72',K='bp-gassnare',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+const V='?73',K='bp-gassnare',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const set=()=>DR[a.s]||'A';let a={i:0,s:'badwolf',gas:'',sn:{},...lsGet(K,{})};if(a.r!==55){a.r=55;a.gas=''}if(a.r2!==67){if(!(a.r2>63)){a.gas='2';a.gasd='5'}a.r2=67;a.chop=''}let kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
+const set=()=>DR[a.s]||'A';let a={i:0,s:'badwolf',gas:'',sn:{},...lsGet(K,{})};if(a.r!==55){a.r=55;a.gas=''}if(a.r2!==68){if(!(a.r2>63)){a.gas='2';a.gasd='5'}a.r2=68;a.chop=''}let kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="${/^(cannon|bomb|drop)$/.test(x[0])?'auto':'metadata'}" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
 const LIST=['cannon','chop','drop','bomb'],heard=new Set(),step=()=>LIST[a.i],opt=()=>EXTRA[step()].o,sn=()=>step()==='bomb',picked=()=>sn()?a.sn[a.s]:step()==='chop'?a.chop:step()==='drop'?a.gasd:a.gas;let shown='';
 const list=()=>{if(shown===step())return;shown=step();$('opts').innerHTML=Object.entries(opt()).sort((x,y)=>(x[0][1]==='0')-(y[0][1]==='0')).map(([k,o])=>`<div class="o"><button data-p="${k}">▶ ${o[0]}</button><button class="pick" data-c="${k[1]}">Pick</button></div>`).join('')+'<button data-c="none">None of them fits</button>'};
@@ -105,7 +106,7 @@ function fire(k,b,ok){if(k==='drop'&&!ok)return toDrop(b);k=opt()[kit][1]||k;wak
  make(k,s).then(B=>{if(film!==f)return;const F_r=F.spb/s,r=B.own?1:F_r;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-(B.pre||0)-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+Math.max(B.duration/r,((v.duration||0)-F.at)/F_r-.1)+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={beat:music?(pos()+end-now()-song.T0)/s:0,end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
 const g_=(o,k)=>k==='none'?'none fits':o[k];
-const text=()=>'Gas and snare, round 67, delay '+Math.round(lat*1000)+' ms\n'+(a.gas?'Gas for encircle: '+g_(GAS,a.gas)+'\n':'')+(a.gasd?'Gas for the drop: '+g_(GAS,a.gasd)+'\n':'')+(a.chop?'Build-up: '+g_(CHOP,a.chop)+'\n':'')+songs.filter(x=>a.sn[x.id]).map(x=>'Snare for '+x.title+': '+g_(SNARE,a.sn[x.id])+'\n').join('');
+const text=()=>'Gas and snare, round 68, delay '+Math.round(lat*1000)+' ms\n'+(a.gas?'Gas for encircle: '+g_(GAS,a.gas)+'\n':'')+(a.gasd?'Gas for the drop: '+g_(GAS,a.gasd)+'\n':'')+(a.chop?'Build-up: '+g_(CHOP,a.chop)+'\n':'')+songs.filter(x=>a.sn[x.id]).map(x=>'Snare for '+x.title+': '+g_(SNARE,a.sn[x.id])+'\n').join('');
 function draw(){list();for(const b of $('jump').children){const k=LIST[b.dataset.j];b.setAttribute('aria-pressed',+b.dataset.j===a.i);b.classList.toggle('done',!!(k==='bomb'?a.sn[a.s]:k==='chop'?a.chop:k==='drop'?a.gasd:a.gas))}if(song)$('songs').value=song.id;
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',picked()===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(set()+b.dataset.p));$('copy').disabled=!a.gas&&!a.gasd&&!a.chop&&!Object.values(a.sn).some(Boolean)}
 // the type of sound and the song are two separate controls: changing one never touches the other
