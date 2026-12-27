@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Gas and snare, round 55</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Gas and snare, round 56</title>
 <!-- Compare new game sounds over a real SoundCloud song. Reads data/songs.json, stands apart from the game. Answers stay on the phone (bp-sounds-46) until copied. -->
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><style>
 :root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ video{display:block;width:100%;border-radius:12px;background:#000}video[hidden]{
 <p class="n"><b>3</b> Listen, then pick the best</p>
 <div id="body"><div><div id="vids"></div><p id="now"></p></div><div id="opts"></div></div>
 <button id="copy" disabled>Copy my answers</button><div id="out" aria-live="polite"></div>
-<small>The music plays from SoundCloud. Version 61. The sounds are cut from free recordings on Freesound (CC0) or made for the game.</small></main>
+<small>The music plays from SoundCloud. Version 62. The sounds are cut from free recordings on Freesound (CC0) or made for the game.</small></main>
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>{
 // V: raise it whenever a sound file changes, or phones keep playing the old one
@@ -36,15 +36,15 @@ const S=[['cannon','Cannon','One colour fully surrounds the other, or you set of
 ];
 const TYPE='tech',long=q=>/^g/.test(q),
 // round 53, the user: fewer sounds, but a better gas and a better snare. Gas: at the cannon and at the drop, the same one. Snare: the bomb, twice as fast in steps, one loudness; it may differ per song. The song is never stopped.
-// round 55: ge1 to ge4 follow a film of the cannon at Amnesia that the user sent: one steady roar, open up to 10 kHz, that shuts off within .14 s while the smoke hangs there in silence
+// round 55: ge1 to ge4 follow a film of the cannon at Amnesia that the user sent: one steady roar, open up to 10 kHz, that shuts off within .14 s while the smoke hangs there in silence; ge5 follows a second film (TikTok), where it opens on the drop itself and runs on under the music, only heard between the hits
 // ns<1-4><a-c> are from round 53; a, b and c are three takes of one snare, used in turn, so a fast roll does not sound like one recording over and over
-GAS={1:'Like Amnesia',2:'Like Amnesia, short',3:'Like Amnesia, soft end',4:'Real CO2, tone of Amnesia'},SNARE={1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
+GAS={1:'Like Amnesia',2:'Like Amnesia, short',3:'Like Amnesia, soft end',4:'Real CO2, tone of Amnesia',5:'Under the music, long'},SNARE={1:'Crisp',2:'Fat',3:'Short and sharp',4:'With a room around it',0:'The one from before'},
 DR={control:'A',ritmo:'A',pap:'A',internet:'A',feel:'A',funky:'A',keepup:'A',badwolf:'B',mystery:'B',becca:'B',cantstop:'B',kingston:'B',know:'B',fire:'B',apologize:'C',girl:'C',love:'C',never:'C',musik:'D',marido:'D',baile:'D',turnme:'D'},
 KG=[0,1],FX={},EXTRA={cannon:{o:{}},drop:{o:{}},bomb:{o:{}}},NAMES={cannon:'Gas: cannon',drop:'Gas: drop',bomb:'Snare: bomb'};
 for(let b=2,st=.5;b<8;b+=st){if(b===4)st=.25;if(b===6)st=.125;KG.push(b)}
 for(const g in GAS){const q='ge'+g;FX['c'+g]=FX['d'+g]={h:[[q,0,1]]};EXTRA.cannon.o['c'+g]=EXTRA.drop.o['d'+g]=[GAS[g]]}
 for(const n in SNARE){FX['b'+n]={cut:8,h:KG.map((b,i)=>[+n?'ns'+n+'abcb'[i%4]:'old',b,.5])};EXTRA.bomb.o['b'+n]=[SNARE[n]]}
-const V='?60',K='bp-gassnare',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
+const V='?61',K='bp-gassnare',$=i=>document.getElementById(i),now=()=>performance.now()/1000,msg=$('msg');
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const set=()=>DR[a.s]||'A';let a={i:0,s:'badwolf',gas:'',sn:{},...lsGet(K,{})};if(a.r!==55){a.r=55;a.gas=''}let kit='';const lat=(+lsGet('rider-lat',0)||0)/1000;
 $('vids').innerHTML=S.map(x=>`<video id="v-${x[0]}" muted playsinline preload="${/^(cannon|bomb|drop)$/.test(x[0])?'auto':'metadata'}" poster="${x[0]}.jpg${V}" src="${x[0]}.mp4${V}"${x[0]==='cannon'?'':' hidden'}></video>`).join('');
@@ -102,7 +102,7 @@ function fire(k,b,ok){if(k==='drop'&&!ok)return toDrop(b);k=opt()[kit][1]||k;wak
  make(k,s).then(B=>{if(film!==f)return;const r=B.own?1:F.spb/s;src=ac.createBufferSource();const g=ac.createGain();src.buffer=B;src.playbackRate.value=r;g.gain.value=vol(music?pos()+end-now():song?song.part:0);window.__full=music?full(pos()+end-now()):1;window.__g=g.gain.value;src.connect(g);g.connect(ac.out);const d=end-(B.pre||0)-now();src.start(ac.currentTime+Math.max(0,d),Math.max(0,-d)*r);f.off=end+Math.max(B.duration/r,music&&FX[kit].stops&&FX[kit].stops.length?FX[kit].stops.at(-1)[1]*s:0)+.1;window.__pk=Math.max(...[...Array(B.numberOfChannels)].map((_,i)=>B.getChannelData(i).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));window.__pos=pos;window.__fired={beat:music?(pos()+end-now()-song.T0)/s:0,end,r,music,at:F.at,s,T0:song.T0}},()=>{msg.textContent='The sound did not load. Tap it again.';stop()})}
 // ---- picking
 const g_=(o,k)=>k==='none'?'none fits':o[k];
-const text=()=>'Gas and snare, round 55, delay '+Math.round(lat*1000)+' ms\n'+(a.gas?'Gas: '+g_(GAS,a.gas)+'\n':'')+songs.filter(x=>a.sn[x.id]).map(x=>'Snare for '+x.title+': '+g_(SNARE,a.sn[x.id])+'\n').join('');
+const text=()=>'Gas and snare, round 56, delay '+Math.round(lat*1000)+' ms\n'+(a.gas?'Gas: '+g_(GAS,a.gas)+'\n':'')+songs.filter(x=>a.sn[x.id]).map(x=>'Snare for '+x.title+': '+g_(SNARE,a.sn[x.id])+'\n').join('');
 function draw(){list();for(const b of $('jump').children){const k=LIST[b.dataset.j];b.setAttribute('aria-pressed',+b.dataset.j===a.i);b.classList.toggle('done',!!(k==='bomb'?a.sn[a.s]:a.gas))}if(song)$('songs').value=song.id;
  for(const b of document.querySelectorAll('[data-c]'))b.setAttribute('aria-pressed',picked()===b.dataset.c);for(const b of $('opts').querySelectorAll('[data-p]'))b.classList.toggle('heard',heard.has(set()+b.dataset.p));$('copy').disabled=!a.gas&&!Object.values(a.sn).some(Boolean)}
 // the type of sound and the song are two separate controls: changing one never touches the other
