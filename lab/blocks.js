@@ -362,9 +362,9 @@ let jumpT=-99,jumpK=0,holdG=0;
 function holdShow(t,dF,cols,kick){const v=held?.15+.85*Math.min(1,sq.length/24):0;holdG+=(v-holdG)*Math.min(1,dF*(v>holdG?3:7));{const u=(beatAt(t)-beatAt(jumpT))/3;FX.uJump.value=u>=0&&u<1?jumpK*(1-u*u):0}if(holdG<.03)return;
   const n=2*Math.ceil(holdG*5);for(let i=0;i<n;i++){const s=i&1?1:-1,j=(i>>1)+1;beam(s*(j-.5)*2.6,0,-44,s*j*.09*(1+.12*Math.sin(beatAt(t)*PI/4+j)),1,.12,40,2.2,cols[(i>>1)&1],Math.min(1,holdG*10-(i>>1)*2)*(1.1+(CALM?.4:1.5)*kick))}glowAt(0,3,-46,14+34*holdG,cols[1],.12+.3*holdG)}
 // The cannon stands at the stage and fires straight at the screen, at you on the dancefloor (the user's wish, after the one in Amnesia): out of the room, over the board and into your face, while fog fills the screen
-const SOON=false,KICKIN=false;/* two choices shown to the user on film, not decided yet: the smoke of a drop clears sooner after the white; the end of an intro always gets thin smoke */let nozY=9;const FOG0=.24;
+const KICKIN=false;/* shown to the user on film, not decided yet: the end of an intro always gets thin smoke */let nozY=9;const FOG0=.24;
 // quick: after an encircling you play on, so its smoke clears in about half the time (the user's wish); only a drop gets the long one, and only a drop turns the screen white: the other is half as thick, so the stack stays in view
-function jetShow(t,cols){jetsF=jetsF.filter(j=>t-j.t0<4.4&&t-j.t0>-4);for(const j of jetsF){let a=t-j.t0;if(j.quick&&a>.75)a+=.95*(a-.75)**2;else if(SOON&&!j.quick&&a>1.35)a+=1.1*(a-1.35)**2;if(a<=FOG0||a>4.4)continue;lz(6,VW/2,-S,VW/2,VH+S,VW*.6,(CALM?.5:1)*(j.quick?.5:1),a,cols[1])}
+function jetShow(t,cols){jetsF=jetsF.filter(j=>t-j.t0<4.4&&t-j.t0>-4);for(const j of jetsF){let a=t-j.t0;if(j.quick&&a>.75)a+=.95*(a-.75)**2;else if(!j.quick&&a>1.35)a+=1.1*(a-1.35)**2; /* a drop: all white, then the new room is back soon (v47, the user's choice from a film) */if(a<=FOG0||a>4.4)continue;lz(6,VW/2,-S,VW/2,VH+S,VW*.6,(CALM?.5:1)*(j.quick?.5:1),a,cols[1])}
   fogOn=jetsF.some(j=>{const a=t-j.t0;return a>FOG0&&a<(j.quick?2.2:3)})}
 // CO2 cannons: white plumes blasted up from both sides of the track
 const CP=26,CJ=8,co2=lights(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{uTop:{value:99},tN:{value:CLOUD.value||CLOUD},uTint:{value:new THREE.Color(1,1,1)}},
