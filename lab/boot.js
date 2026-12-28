@@ -5,7 +5,7 @@
 window.INTRO=(()=>{const WORLDS=__WORLDS__,q=new URLSearchParams(location.search),get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 try{for(const s of get('htb-mine',[]))if(/^u\d+$/.test(s.id))WORLDS[s.id]=[0,1,2,3,4].includes(s.world)?s.world:0}catch(e){} // songs the player added
 // which room, and with it which song: the one asked for, or any song that starts in the next room
-let id=q.get('s'),w=WORLDS[id];const asked=w!==undefined;if(!asked){const away=get('htb-hidden',[]),last=get('htb-room',1);for(let i=1;i<6&&w===undefined;i++){const r=(last+2*i)%5,l=Object.keys(WORLDS).filter(k=>WORLDS[k]===r&&!away.includes(k));if(l.length){w=r;id=l[Math.floor(Math.random()*l.length)]}}if(w===undefined){id=Object.keys(WORLDS)[0];w=WORLDS[id]}}
+let id=q.get('s'),w=WORLDS[id];const asked=w!==undefined;if(!asked){const away=get('htb-hidden',[]),last=get('htb-room',1);/* the very first song: one that reaches a drop within a minute or so */let fresh=false;try{fresh=get('htb-new',0)<1&&!get('htb-learned',false)&&!Object.keys(localStorage).some(k=>/^htb-best\d?-/.test(k))}catch(e){}const EARLY=__EARLY__;for(let i=1;i<6&&w===undefined;i++){const r=(last+2*i)%5,l=Object.keys(WORLDS).filter(k=>WORLDS[k]===r&&!away.includes(k)&&(!fresh||EARLY.includes(k)));if(l.length){w=r;id=l[Math.floor(Math.random()*l.length)]}}if(w===undefined){id=Object.keys(WORLDS)[0];w=WORLDS[id]}}
 try{localStorage.setItem('htb-room',w)}catch(e){}
 const COLS=[['#ff7a22','#2ab4ff'],['#ff35dc','#2a9cff'],['#ff2a1a','#2ad4ff'],['#ff2a22','#4a70ff'],['#ff9a34','#5a3cff']][w];
 // ---- the faces: solid blocks and rings, as in the game, plain or with a letter

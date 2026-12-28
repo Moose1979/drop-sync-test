@@ -100,7 +100,7 @@ OPENING = """
 #labstart .in{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom)*.6 + 12px);display:grid;justify-items:center;gap:2px}
 #labstart button{margin:0;background:none;color:#fff;font:600 16px system-ui;padding:8px 16px;min-height:40px}
 #labstart button.go{width:250px;padding:0;height:62px;margin-bottom:4px;border-radius:20px;background:#080510b0;border:3px solid var(--k);font:900 24px system-ui;letter-spacing:.14em;text-indent:.14em;box-shadow:0 0 26px var(--k),inset 0 0 22px var(--k)}#labstart button.go:active{transform:scale(.95)}
-#labstart .lv{display:flex;margin-bottom:12px;border-radius:14px;background:#080510b0;border:1px solid #ffffff38;overflow:hidden}#labstart .lv button{min-width:112px;font:700 16px system-ui;color:#ffffffa8;border-radius:0}#labstart .lv button[aria-pressed=true]{background:#fff;color:#120a18}
+#labstart .lv{position:relative;display:flex;margin-bottom:12px;border-radius:14px;background:#080510b0;border:1px solid #ffffff38}#labstart .lv button:first-child{border-radius:13px 0 0 13px}#labstart .lv button:nth-child(2){border-radius:0 13px 13px 0}#labstart .lv button{min-width:112px;font:700 16px system-ui;color:#ffffffa8}#labstart .lv p{position:absolute;left:-60px;right:-60px;top:-26px;margin:0;font:600 14px system-ui;color:#fff;text-shadow:0 1px 6px #000,0 0 3px #000}#labstart .lv button[aria-pressed=true]{background:#fff;color:#120a18}
 #labstart .pick{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #labstart .row{display:flex;justify-content:center;flex-wrap:wrap}#labstart .row button{font:600 13px system-ui;color:#ffffffb0;padding:8px 9px}
 #labstart .rival{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 18px);margin:0 auto;padding:10px 16px;max-width:none;font-size:15px;color:#fff;text-shadow:0 1px 8px #000,0 0 3px #000}#labstart .rival b{font-size:20px;color:#ffe08a}
@@ -137,7 +137,7 @@ def build(name, title, to=None):
     first = ""
     if name == "blocks":  # the loading page comes first, and the game lets it be seen before it starts its own work
         head = swap(head, '<div id="load">loading…</div>', '<div id="load" style="display:none"></div>')
-        first = "<script>\n" + read("lab/boot.js").replace("__WORLDS__", json.dumps({s["id"]: s["world"] for s in songs()}, separators=(",", ":"))) + "</script>\n"
+        first = "<script>\n" + read("lab/boot.js").replace("__WORLDS__", json.dumps({s["id"]: s["world"] for s in songs()}, separators=(",", ":"))).replace("__EARLY__", json.dumps([s["id"] for s in songs() if any(True for x in s["secs"] if x["kind"] != "intro") and 35 <= next(x["drop"] for x in s["secs"] if x["kind"] != "intro") <= 80])) + "</script>\n"
         js = swap(js, "// ================= songs =================\n", "await INTRO.shown;\n// ================= songs =================\n")
     if name == "blocks" and to:
         js = swap(js, "SND='../snd/'", "SND='snd/'")
