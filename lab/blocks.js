@@ -205,7 +205,7 @@ const TOPR=[3,5,6,8,8],PERB=[1.1,1.5,2,2.6,2.6];const rung=i=>Math.max(2,Math.mi
 const mult=()=>CLEAR[Math.min(CLEAR.length-1,streak)]+(streak>=5?climb:0);
 function climbUp(n){if(streak<5||n<rung(climb))return false;climbT=0;const was=climb;climb=Math.min(4,climb+(n>=12?2:1));return climb>was}
 // hold the light: good play fills a meter; one press parks the light for 12 to 20 beats, until the music comes round, and then it crosses a full board
-const HOLD=26,PAY=qs.get('a')==='2'?[[5,1.1],[7,1.2],[12,1.3],[20,1.4],[30,1.5]]:[[5,1.2],[7,1.3],[10,1.4],[16,1.6],[22,1.8],[30,2]], // `?a=2`: at most ×1.5, being compared by judges
+const HOLD=26,PAY=[[5,1.2],[7,1.3],[10,1.4],[16,1.6],[22,1.8],[30,2]],
  holdPay=n=>PAY.reduce((a,x)=>n>=x[0]?x[1]:a,1);
 const quietSoon=t=>SECS.some(x=>x.a>t&&x.a-t<5*BAR)||t>END-10*BAR;
 function letGo(){if(!held)return;held.b=Math.min(held.b,Math.ceil((beatAt(gt())+.35)/N)*N);held.go=true;holdOn=-1}
