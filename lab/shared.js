@@ -38,7 +38,7 @@ const _lp=new THREE.Vector3(),_ld=new THREE.Vector3(),_lq=new THREE.Quaternion()
 const put=(o,x,y,z,q,sx,sy,sz,col,k)=>{if(o.used>=NLB||k<.004)return;const i=o.used++;o.setMatrixAt(i,_lm.compose(_lp.set(x,y,z),q,_ls.set(sx,sy,sz)));o.setColorAt(i,_lc.copy(col).multiplyScalar(k))};
 const beam=(x,y,z,dx,dy,dz,len,w,col,k)=>put(LB,x,y,z,_lq.setFromUnitVectors(_U,_ld.set(dx,dy,dz).normalize()),w,len,w,col,k);
 const glowAt=(x,y,z,s,col,k)=>put(LG,x,y,z,_li,s,s,1,col,k);
-const ringAt=(x,y,z,s,col,k)=>put(LR,x,y,z,_li,s,1,s,col,k);
+const ringAt=(x,y,z,s,col,k)=>put(LR,x,y,z,_li,s,1,s,col,y<7?k*(.12+.88*Math.min(1,Math.max(0,Math.abs(.44*s+z)-4)/4)):k); // a ring is faint while it passes under your feet, or the strip below the board flashes with it
 const lightsStart=wi=>{labRoot.position.copy(ROOMS[wi].root.position);labRoot.quaternion.copy(ROOMS[wi].root.quaternion);for(const o of[LB,LG,LR])o.used=0};
 const lightsEnd=()=>{for(const o of[LB,LG,LR]){o.count=o.used;o.visible=o.used>0;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
   gate.visible=false;for(const m of laneTgt)m.visible=false};
