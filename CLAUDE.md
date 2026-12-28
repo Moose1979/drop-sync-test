@@ -6,12 +6,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v46 is the latest version, so the next is v47** (v23 was never published; v44 went live together with v45, never on its own; v36 is only the step before v37). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v46 is the latest live version; v47 is built and waits for the user's go-ahead, so the next is v48** (v23 was never published; v44 went live together with v45, never on its own; v36 is only the step before v37). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 47                      # src/ + lab/ + data/ -> v47/index.html and v47/snd/ (also rebuilds lab/)
+python build_lab.py 48                      # src/ + lab/ + data/ -> v47/index.html and v47/snd/ (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -94,7 +94,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
   - `shift`: every 4 bars room and blocks turn to new colours (`comp.hue`, last step of the picture); likelier after a long breakdown. Never a red and green pair, never red in the blue room.
   - `third` (a third colour): likelier in quieter slots. A spotlight (squares under it paid ×3) was removed in v45 at the user's wish.
   - **Blackout** (`darks`): the room goes dark for up to 7 bars before one or two drops.
-- **Stars:** points per second of song against that song's own target (`par` in `data/songs.json`, `starAt()`), set from bot runs of every song, not from people. If a rule changes scores, run them again.
+- **Stars:** points per second of song against that song's own target (`par` in `data/songs.json`, `starAt()`), set from bot runs of every song, not from people. Since v47 the three stars are at .5, 1.3 and 2.1 times that (.35, .95 and 1.6 before), because the new scoring pays more; `par` itself was left alone, also for songs the players added. Bots on Bad Wolf, Know and Funky, seed 31 onwards: clumsy 1.6, middle 2.7, fast but careless 2.1 (it overflows three times a song). If a rule changes scores, run them again.
 - **Race your best:** the score is stored every 2 seconds of the best run (`htb-line4-<song>`) and compared live. Scores under older rules are kept apart (`htb-best3-` for v29 to v46, `htb-best2-`, `htb-best-`).
 - **Calm lights** (`CALM`): same show without flashing. Any new flashing effect must respect it.
 - **Readable first:** the glass behind the blocks is darker in busy rooms (`BACK`), and takes the room's colour in breakdowns so bright things don't turn grey. In the red room the blocks are red and ice blue (never red and green) while the room stays red and amber (`rcols`). Messages (`show()`) are drawn behind the blocks, keep clear of the falling one, and never cover the top line.
