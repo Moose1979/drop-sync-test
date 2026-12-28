@@ -874,5 +874,173 @@
   "par": 92,
   "world": 4,
   "kit": "tech"
+ },
+ {
+  "id": "discoteca",
+  "title": "Discoteca",
+  "artist": "Keinemusik, Sofie",
+  "url": "https://soundcloud.com/keinemusik/keinemusik-me-rampa-adam-port-discoteca-feat-sofie",
+  "dur": 418.377,
+  "bpm": 120,
+  "T0": 0.16,
+  "secs": [
+   {
+    "a": 160.16,
+    "drop": 192.16,
+    "kind": "break"
+   },
+   {
+    "a": 256.16,
+    "drop": 320.16,
+    "kind": "break"
+   }
+  ],
+  "par": 95,
+  "world": 3,
+  "kit": "deep"
+ },
+ {
+  "id": "noend",
+  "title": "No End",
+  "artist": "Da Africa Deep, NuroGroove",
+  "url": "https://soundcloud.com/da-africa-deep/no-end-da-africa-deep-nurogroove",
+  "dur": 464.379,
+  "bpm": 120,
+  "T0": 0.548,
+  "secs": [
+   {
+    "a": 56.548,
+    "drop": 64.548,
+    "kind": "lift"
+   },
+   {
+    "a": 184.548,
+    "drop": 264.548,
+    "kind": "lift"
+   }
+  ],
+  "par": 99,
+  "world": 4,
+  "kit": "deep"
+ },
+ {
+  "id": "whisper",
+  "title": "Whisper To Me",
+  "artist": "Jimi Jules, Modern Tales",
+  "url": "https://soundcloud.com/paragoniamusic/jimi-jules-modern-tales-whisper-to-me",
+  "dur": 373.038,
+  "bpm": 125,
+  "T0": 0,
+  "secs": [
+   {
+    "a": 53.76,
+    "drop": 61.44,
+    "kind": "break"
+   },
+   {
+    "a": 122.88,
+    "drop": 130.56,
+    "kind": "break"
+   },
+   {
+    "a": 168.96,
+    "drop": 253.44,
+    "kind": "break"
+   }
+  ],
+  "par": 85,
+  "world": 1,
+  "kit": "deep"
+ },
+ {
+  "id": "nguewe",
+  "title": "Nguewe (Da Africa Deep Remix)",
+  "artist": "Valexx, Tabia",
+  "url": "https://soundcloud.com/myothersideofthemoon/valexx-ft-tabia-nguewe-da",
+  "dur": 464.3,
+  "bpm": 122,
+  "T0": 0.03,
+  "secs": [
+   {
+    "a": 94.456,
+    "drop": 141.669,
+    "kind": "break"
+   },
+   {
+    "a": 220.358,
+    "drop": 299.046,
+    "kind": "break"
+   }
+  ],
+  "par": 98,
+  "world": 2,
+  "kit": "deep"
+ },
+ {
+  "id": "yourlove",
+  "title": "Your Love (Caiiro Remix)",
+  "artist": "Hyenah, Nanghiti",
+  "url": "https://soundcloud.com/deephouse_sa/dhsa-premiere-hyenah-x-nanghiti-your-love-caiiro-remix-rise-music",
+  "dur": 520.882,
+  "bpm": 120,
+  "T0": 0.14,
+  "secs": [
+   {
+    "a": 192.14,
+    "drop": 256.14,
+    "kind": "break"
+   }
+  ],
+  "par": 110,
+  "world": 0,
+  "kit": "deep"
+ },
+ {
+  "id": "babyrun",
+  "title": "Baby Run",
+  "artist": "Jimi Jules",
+  "url": "https://soundcloud.com/circolocorecords/jimi-jules-baby-run-1",
+  "dur": 287.033,
+  "bpm": 120,
+  "T0": 0,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 24,
+    "kind": "intro"
+   },
+   {
+    "a": 172,
+    "drop": 188,
+    "kind": "break"
+   }
+  ],
+  "par": 96,
+  "world": 2,
+  "kit": "deep"
+ },
+ {
+  "id": "dancing",
+  "title": "Dancing",
+  "artist": "Grigoré, Serve Cold, Jaguar Jaguar",
+  "url": "https://soundcloud.com/defectedrecords/grigore-serve-cold-x-jaguar-jaguar-dancing",
+  "dur": 446.824,
+  "bpm": 121,
+  "T0": 0.52,
+  "secs": [
+   {
+    "a": 63.991,
+    "drop": 79.859,
+    "kind": "break"
+   },
+   {
+    "a": 254.405,
+    "drop": 317.876,
+    "kind": "break"
+   }
+  ],
+  "par": 97,
+  "world": 3,
+  "kit": "classic"
  }
 ]
