@@ -141,6 +141,7 @@ def build(name, title, to=None):
         js = swap(js, "// ================= songs =================\n", "await INTRO.shown;\n// ================= songs =================\n")
     if name == "blocks" and to:
         js = swap(js, "SND='../snd/'", "SND='snd/'")
+        js = swap(js, "PIC='../rooms/'", "PIC='rooms/'")
     out = ROOT / (to or f"lab/{name}") / "index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(head + first + '<script type="module">\n' + js + read("src/foot.html"), encoding="utf-8", newline="\n")
@@ -148,6 +149,9 @@ def build(name, title, to=None):
         (out.parent / "snd").mkdir(exist_ok=True)
         for f in (ROOT / "lab/snd").glob("*.wav"):
             (out.parent / "snd" / f.name).write_bytes(f.read_bytes())
+        (out.parent / "rooms").mkdir(exist_ok=True)
+        for f in (ROOT / "lab/rooms").glob("*.jpg"):  # the pictures in the song list
+            (out.parent / "rooms" / f.name).write_bytes(f.read_bytes())
     print("wrote", out.relative_to(ROOT), f"({out.stat().st_size // 1024} KB)")
 
 
