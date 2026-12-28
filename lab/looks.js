@@ -63,7 +63,7 @@ MK.old=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.material.isMeshBasicMateria
 HI.levels.forEach(L=>tint(L.mesh)); // ready before play: a colour added later makes a phone stop for a moment
 // what a room looks like, on top of what it does by itself
 function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniforms.uK.value=MK.disc.uniforms.uK.value=kick;MK.win.uniforms.uT.value=MK.disc.uniforms.uT.value=bt;
- for(const o of MK.old)o.visible=WILD;
+ for(const o of MK.old)o.visible=WILD||(!q&&!PSY&&levelNow()===3);
  if(wi===0){MK.hf.uniforms.uK.value=kick;MK.hf.uniforms.uT.value=beatAt(t);MK.hf.uniforms.uA.value.set(q?0xffa040:0xffd9a8);MK.hf.uniforms.uB.value.set(0x2a6cff);MK.hf.uniforms.uS.value=0;MK.hf.uniforms.uL.value.set(3.5*Math.sin(beatAt(t)*Math.PI/8+.6),-30+6*Math.sin(beatAt(t)*Math.PI/4));// the disc lies in the air over the dance floor: it sinks and rises, and leans one way and then the other
   const bt=beatAt(t),A=q?.8:1.1,y=1.6*Math.sin(bt*Math.PI/8)*A,rx=.16*Math.sin(bt*Math.PI/4)*A,rz=.13*Math.cos(bt*Math.PI/8)*A;HALL.disc.visible=HALL.rim.visible=!HALL.lava.visible;
   for(const o of[HALL.disc,HALL.rim]){o.position.set(0,(o===HALL.disc?15.4:15.3)+y,-50);o.rotation.set(rx,0,rz);o.scale.setScalar(1)}HALL.rim.material.color.multiplyScalar(1.5);HALL.discGlow.position.z=14;HALL.discGlow.material.opacity*=1.5;
@@ -102,11 +102,11 @@ function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T
  if(psyG>0)comp.sat*=1+(.35*PSY+(WILD?.15*(1-PSY):0));
  danceF.renderOrder=4;danceF.position.y=.05;if(tileK>.02&&!WILD){const u=tileK*(1-PSY);comp.exposure*=1+.22*u;comp.sat*=1+.18*u}
  if(WILD){halo.visible=wi!==4;return}
- danceF.visible=tileK>.02;halo.visible=dashK>.02;eq.visible=floorL.visible=false;frames3.forEach((o,i)=>o.visible=archK>.02&&i===wi);
+ danceF.visible=tileK>.02;const HU=on&&!PSY&&levelNow()===3;halo.visible=dashK>.02||HU;eq.visible=floorL.visible=false;frames3.forEach((o,i)=>o.visible=(archK>.02||HU)&&i===wi); // Hands Up: the big frames fly at you as up to v48, one a beat (the user missed them)
  // the floor lights up row by row, from your blocks to the stage
  if(danceF.visible){const sa=bt-tileAt,F=danceF.instanceColor.array;for(let k=0;k<TRW;k++){const lit=Math.max(0,Math.min(1,sa*7-k))*tileK*1.35,e=Math.exp(-((sa*7-k)**2)*.18);for(let c=0;c<TC;c++){const i=(k*TC+c)*3;for(let j=0;j<3;j++)F[i+j]=(F[i+j]+.015)*lit+e*(j===2?1.1:.9)}}danceF.instanceColor.needsUpdate=true}
  // light runs round the stage; in Pacha round a hexagon, like the ceiling
- if(halo.visible){const sa=bt-dashAt,z=(1+.9*Math.exp(-sa*1.4))*dashK,F=halo.instanceColor.array,run=(bt*.5)%1,R=wi===4?8.4:6.9;
+ if(halo.visible&&!HU){const sa=bt-dashAt,z=(1+.9*Math.exp(-sa*1.4))*dashK,F=halo.instanceColor.array,run=(bt*.5)%1,R=wi===4?8.4:6.9;
   for(let i=0;i<HN*2;i++){const inn=i>=HN,u=(i%HN)/HN,a=u*PI*2,d=((u-run*(inn?-1:1))%1+1)%1,v=(.05+7*Math.exp(-d*9)+7*Math.exp(-((d+.5)%1)*9))*z*(.8+.5*kick),c=cols[inn?1:0],s=(Math.floor((a-PI/6)/(PI/3))+.5)*PI/3+PI/6,r=(wi===4?R*Math.cos(PI/6)/Math.cos(a-s):R)*(inn?.88:1);
    F[i*3]=c.r*v;F[i*3+1]=c.g*v;F[i*3+2]=c.b*v;_lq.setFromAxisAngle(_zx,(wi===4?s:a)-PI/2);halo.setMatrixAt(i,_lm.compose(_lp.set(Math.cos(a)*r,HY[wi]+Math.sin(a)*r,-34),_lq,_ls.set(PI*2*R/HN*.8,inn?.5:1+.5*kick,1)))}halo.instanceColor.needsUpdate=halo.instanceMatrix.needsUpdate=true}
  // arches come towards you, one on every bar: few, in full colour, brighter as they near. The first two bars come faster
