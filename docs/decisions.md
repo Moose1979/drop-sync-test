@@ -46,6 +46,10 @@ The user picked what to build from a list in which these stood under "skip".
 
 - **The hold bonus** (up to ×2, v48): one judge wanted less, one wanted it kept. Kept.
 
+## v47 against v49, played blind-ish (two new judges)
+
+Both would rather play v49 (about 80% sure each); overall 6.5 for v47, 7 for v49, against 9 for Lumines Arise and Tetris Effect. Both guessed which was newer, because agents get CLAUDE.md loaded by themselves: a truly blind test needs agents that start outside this repository. Not taken up so far, one judge each: SWIPE DOWN covers the middle of the stack; cubes circle over "DROP ×1.9"; one big hold can decide a score.
+
 ## Still open
 
 - The snare roll: "As it is now" or "On the beat" (the music judge wants the second). The user picks by ear on the sounds page; `ONGRID` in `lab/blocks.js`.

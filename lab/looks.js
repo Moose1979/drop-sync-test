@@ -89,11 +89,13 @@ const swellP=(bt,c,r)=>psyG&&!CALM?psyG*(.07+.21*Math.sin(bt*PI/2-Math.hypot(c-3
 const PSW=[0,1].map(k=>[...Array(24)].map((_,i)=>{const w=.5+.5*Math.sin(i/24*PI*2);return new THREE.Color().setHSL(k?.49+.2*w:(.90+.22*w)%1,1,k?.52:.5)})),psA=[WHITE,WHITE,WHITE];
 // a finished patch has one colour, that of its lowest left block, so it says "this matched" at a glance (both judges)
 let psyAtT=-1;const psyRoot=new Map(),psyRoots=t=>{if(psyAtT===t)return;psyAtT=t;psyRoot.clear();for(let c=0;c<N;c++)for(let r=M-1;r>=0;r--){const k0=r*N+c;if(!mark.has(k0)||psyRoot.has(k0)||!grid[k0])continue;const st=[k0];psyRoot.set(k0,k0);while(st.length){const k=st.pop(),x=k%N;for(const n of[x?k-1:-1,x<N-1?k+1:-1,k-N,k+N])if(n>=0&&n<N*M&&mark.has(n)&&!psyRoot.has(n)&&grid[n]&&grid[n].c===grid[k0].c){psyRoot.set(n,k0);st.push(n)}}}};
-const psyCols=(cols,bt,c,r)=>{if(psyB<.02)return cols;psyRoots(bt);const k0=psyRoot.get(r*N+c);if(k0!==undefined){c=k0%N;r=Math.floor(k0/N)}const i=((Math.floor((Math.hypot(c-3.5,r-6)*.05-bt/12)*24)%24)+24)%24;for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(PSW[k][i],psyB);psA[2]=cols[2];return psA},_pc=[new THREE.Color(),new THREE.Color()];
-const ARCH=[[0xffa020,0x18a0ff],[0xff20c8,0x2060ff],[0xff3a10,0x18e0c0],[0xff2080,0x2060ff],[0xff20a0,0x1870ff]].map(a=>a.map(x=>new THREE.Color(x)));
+const PSYONE=false,GOLD=new THREE.Color(0xffc02a),psyAll=(cols,bt)=>{const u=((bt/32%1)+1)%1*24,i=Math.floor(u);for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(_px.copy(PSW[k][i]).lerp(PSW[k][(i+1)%24],u-i),psyB);psA[2]=cols[2];return psA},_px=new THREE.Color();
+const psyCols=(cols,bt,c,r)=>{if(psyB<.02||PSYONE)return cols;psyRoots(bt);const k0=psyRoot.get(r*N+c);if(k0!==undefined){c=k0%N;r=Math.floor(k0/N)}const i=((Math.floor((Math.hypot(c-3.5,r-6)*.05-bt/12)*24)%24)+24)%24;for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(PSW[k][i],psyB);psA[2]=cols[2];return psA},_pc=[new THREE.Color(),new THREE.Color()];
+let psyHold=1;const ARCH=[[0xffa020,0x18a0ff],[0xff20c8,0x2060ff],[0xff3a10,0x18e0c0],[0xff2080,0x2060ff],[0xff20a0,0x1870ff]].map(a=>a.map(x=>new THREE.Color(x)));
 // the moments: how far each one is up, and what it does
 function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T0&&!q,m=psyMoment(t),go=(v,k,u=4,d=1.6)=>v+((k?1:0)-v)*Math.min(1,dF*(k?u:d));
- PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.6:0);psyB=coach?0:WILD&&!OPEN?1:PSY;
+ PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.6:0);{const to=coach||(tw&&tw.k==='third')||(cur2&&[cur2,...queue].some(b=>b.k.some(o=>o&&o.c===2)))||grid&&grid.some(o=>o&&o.c===2)?0:1;psyHold+=(to-psyHold)*Math.min(1,dF*3)} // while a third colour is about, the stack keeps the plain colours: a changing one could look just like it
+ psyB=coach?0:(WILD&&!OPEN?1:PSY)*psyHold;
  if(bt<tileAt||bt<dashAt||bt<archAt)tileAt=dashAt=archAt=bt-64;
  const T=on&&!OPEN&&(m||levelNow()===3),A=on&&(m||archTime(t)),S2=on&&!PSY&&(dbl()||encOn);
  if(T&&tileK<.02)tileAt=bt;if(A&&archK<.02)archAt=bt;if(S2&&dashK<.02)dashAt=bt;tileK=go(tileK,T);archK=go(archK,A,5);dashK=go(dashK,S2);
@@ -105,7 +107,7 @@ function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T
  if(danceF.visible){const sa=bt-tileAt,F=danceF.instanceColor.array;for(let k=0;k<TRW;k++){const lit=Math.max(0,Math.min(1,sa*7-k))*tileK*1.35,e=Math.exp(-((sa*7-k)**2)*.18);for(let c=0;c<TC;c++){const i=(k*TC+c)*3;for(let j=0;j<3;j++)F[i+j]=(F[i+j]+.015)*lit+e*(j===2?1.1:.9)}}danceF.instanceColor.needsUpdate=true}
  // light runs round the stage; in Pacha round a hexagon, like the ceiling
  if(halo.visible){const sa=bt-dashAt,z=(1+.9*Math.exp(-sa*1.4))*dashK,F=halo.instanceColor.array,run=(bt*.5)%1,R=wi===4?8.4:6.9;
-  for(let i=0;i<HN*2;i++){const inn=i>=HN,u=(i%HN)/HN,a=u*PI*2,d=((u-run*(inn?-1:1))%1+1)%1,v=(.05+3.4*Math.exp(-d*10)+3.4*Math.exp(-((d+.5)%1)*10))*z*(.8+.5*kick),c=cols[inn?1:0],s=(Math.floor((a-PI/6)/(PI/3))+.5)*PI/3+PI/6,r=(wi===4?R*Math.cos(PI/6)/Math.cos(a-s):R)*(inn?.88:1);
+  for(let i=0;i<HN*2;i++){const inn=i>=HN,u=(i%HN)/HN,a=u*PI*2,d=((u-run*(inn?-1:1))%1+1)%1,v=(.05+7*Math.exp(-d*9)+7*Math.exp(-((d+.5)%1)*9))*z*(.8+.5*kick),c=cols[inn?1:0],s=(Math.floor((a-PI/6)/(PI/3))+.5)*PI/3+PI/6,r=(wi===4?R*Math.cos(PI/6)/Math.cos(a-s):R)*(inn?.88:1);
    F[i*3]=c.r*v;F[i*3+1]=c.g*v;F[i*3+2]=c.b*v;_lq.setFromAxisAngle(_zx,(wi===4?s:a)-PI/2);halo.setMatrixAt(i,_lm.compose(_lp.set(Math.cos(a)*r,HY[wi]+Math.sin(a)*r,-34),_lq,_ls.set(PI*2*R/HN*.8,inn?.5:1+.5*kick,1)))}halo.instanceColor.needsUpdate=halo.instanceMatrix.needsUpdate=true}
  // arches come towards you, one on every bar: few, in full colour, brighter as they near. The first two bars come faster
  if(archK>.02){const o=frames3[wi],sp=32,sa=bt-archAt,far=bt*8+32*(1-Math.exp(-sa*.4)),off=((far%sp)+sp)%sp,idx=Math.floor(far/sp),P=PSY>.3?PAL3(wi,cols):ARCH[wi],z=1+.8*Math.exp(-sa*.3);
