@@ -53,3 +53,7 @@ Both would rather play v49 (about 80% sure each); overall 6.5 for v47, 7 for v49
 ## Still open
 
 - The snare roll: "As it is now" or "On the beat" (the music judge wants the second). The user picks by ear on the sounds page; `ONGRID` in `lab/blocks.js`.
+
+## Blocks per room, two judges, blind A/B on films (for v50, nothing built yet)
+
+Both judges gave the same answer in all five rooms, with A and B swapped for the second one: Pacha's hexagon clearly better than today's blocks; mirrors in Stereo clearly worse; Hi's thin frames (one clearly, one slightly), the gold ring in the Hall and the neon gaps in DC10 (both slightly) worse than today's. Their rule: a room may change the middle of the speaker and the finished square with one simple shape; the speaker keeps a solid colour and a dark cone, the lamp one thick ring with an open middle; never the same ornament on both.
