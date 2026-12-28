@@ -1,0 +1,44 @@
+# Decided against the judges
+
+What the judges (computer players in four roles: new player, puzzle expert, visuals, music and sound) asked for and we chose not to do. Started 28 December 2026, after the second round on v47.
+
+**How to use it:** read it before sending judges in, and give them the first two lists so they don't ask again. When a judge asks for something that stands here, leave it out of the report, unless there is a new reason; then say what is new. Add a line whenever the user turns a suggestion down.
+
+## The user decided
+
+| The judges want | We keep | Why | Look again if |
+|---|---|---|---|
+| Music the game can shape (filters, cuts) | SoundCloud, song untouched | The user's choice; SoundCloud gives no access to the sound | The game ever plays the user's own files |
+| Sounds for clears, chains, lasers, landing | Only three sound moments (encircling, drop, bomb), plus the kick after an intro | Many rounds by ear: more sounds were "too noisy" | The user asks |
+| A bang or last snare as the bomb goes off | Silence at zero | The user's choice by ear; every ending tried was turned down | The user asks |
+| Sounds chosen per song | One set per group of songs | "Simplify and keep consistent within each group of songs" | The user asks |
+| A break, or a card to tap, between songs | Songs run on | The user's rule from early on | - |
+| Coloured or thinner smoke at a drop | Always white, all white for a moment | The user's rule. Since v47 it clears about .8 s sooner, chosen from a film | It hides play on a real phone |
+| One harder game | Two levels, Normal and Hard | Friends are new, the user has played for weeks | Nobody uses one of them |
+
+## I advised against it, and the user went along
+
+The user picked what to build from a list in which these stood under "skip".
+
+| The judges want | We keep | Why | Look again if |
+|---|---|---|---|
+| Win a lost star back at a drop | A lost star stays lost | A swiped drop always clears the board, so stars would come back for free | Players stop caring after losing all three |
+| Clear most of the old stack for new players | The stack carries over | Part of the game; the first 8 bars cost no star | Real friends get stuck there |
+| Warm and cool colours in Colour Shift too | Any new pair of colours | New colours are the point of it, and the shapes still tell the blocks apart | Someone really mixes them up |
+| On Hard, pay a ring only if your own block closes it | Every ring pays | One more rule to explain | Rings by luck decide scores on Hard |
+| Normal falls in step with the beat | Only Hard does | It means falling 8% faster; slower players then overflow far more often | - |
+
+## My advice, not confirmed by the user yet
+
+| The judges want | We keep | Why |
+|---|---|---|
+| The run ends after three overflows | It costs a star, the music goes on | The songs should never stop |
+| Drop encircling, too much luck | Encircling stays, luck pays less since v47 | It was the user's idea |
+| Longer bombs on Hard (20 beats) | 16 beats | Two passes of the light; the music judge liked 16 better |
+| Other loudness between our sounds | As it is | Measured by a judge who can't hear; only the user's ear can say |
+| An effect of its own for a new song | The room changes, a card shows the result | Not needed so far |
+
+## Still open
+
+- The snare roll: "As it is now" or "On the beat" (the music judge wants the second). The user picks by ear on the sounds page; `ONGRID` in `lab/blocks.js`.
+- The song list in the colours of the rooms (the visuals judge). For later.
