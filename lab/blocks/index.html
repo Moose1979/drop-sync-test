@@ -648,14 +648,12 @@ void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+vec2(px.x,0.)).rgb+te
  c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,transparent:true});
 
  // lens: motion blur along each pixel's real path, bloom, light scatter toward the stage, filmic curve, grade
- const lensM=mat({t:U(null),tB:U(mips[0].texture),tS:U(mips[2].texture),tDepth,toRoom,toPrev,roomPrev,uTravel,uStill,px,uBloom:U(.5),uShut:U(.7),uC:U(new THREE.Vector2(.5,.5)),uExp:U(1),uHue:U(0),uSat:U(1),uPsy:U(new THREE.Vector2(0,0)),uPunch:FX.uPunch,uT:FX.uT,uBlur:U(1)},IGN+`uniform sampler2D t,tB,tS,tDepth;uniform mat4 toRoom,toPrev,roomPrev;uniform float uTravel,uStill;uniform vec2 px,uC;uniform float uBloom,uShut,uExp,uHue,uSat,uPunch,uT,uBlur;
-uniform vec2 uPsy; // psychedelic: how much the picture sways like water, and how far it folds into a kaleidoscope
-vec2 wob(vec2 p){if(uPsy.x+uPsy.y<=0.)return p;vec2 q=p-vec2(.5,.62);q.x*=px.y/px.x;if(uPsy.y>0.){float a=atan(q.y,q.x)+uT*.12,l=length(q),s=1.0472;a=abs(mod(a,s)-s*.5)+uT*.22;q=mix(q,vec2(cos(a),sin(a))*l,uPsy.y);}q+=uPsy.x*vec2(sin(q.y*13.+uT*1.7)+.5*sin(q.y*29.-uT*2.3),sin(q.x*15.+uT*1.3))*.014;q.x*=px.x/px.y;return abs(1.-abs(1.-(q+vec2(.5,.62))));}
+ const lensM=mat({t:U(null),tB:U(mips[0].texture),tS:U(mips[2].texture),tDepth,toRoom,toPrev,roomPrev,uTravel,uStill,px,uBloom:U(.5),uShut:U(.7),uC:U(new THREE.Vector2(.5,.5)),uExp:U(1),uHue:U(0),uSat:U(1),uPunch:FX.uPunch,uT:FX.uT,uBlur:U(1)},IGN+`uniform sampler2D t,tB,tS,tDepth;uniform mat4 toRoom,toPrev,roomPrev;uniform float uTravel,uStill;uniform vec2 px,uC;uniform float uBloom,uShut,uExp,uHue,uSat,uPunch,uT,uBlur;
 vec4 before(vec4 clip,vec4 r){ // where this pixel was last frame: the room rides along with you, the track does not
  vec4 w=toPrev*clip;float ds=r.z<-96.?0.:uTravel;if(uStill>.5&&r.y>4.8&&r.z>-60.)ds=0.;
  vec4 q=roomPrev*vec4(r.xy,r.z-ds,1.);return abs(r.x)<2.4&&r.y<4.5?w:q;}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
-void main(){vec2 v=wob(v);vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c;
+void main(){vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c;
  vec4 clip=vec4(vec3(v,texture2D(tDepth,v).r)*2.-1.,1.),r=toRoom*clip;r.xyz/=r.w;vec4 q=before(clip,r);vec2 mv=(v-(q.xy/q.w*.5+.5))*uShut;
  // the track and the notes on it stay sharp
  float lane=(1.-smoothstep(2.5,3.6,abs(r.x)))*(1.-smoothstep(3.2,4.4,r.y));mv*=(1.-lane)*uBlur*smoothstep(.1,.42,length(g*vec2(1.,.8)));float ml=length(mv);mv*=min(1.,.016/max(ml,1e-5));
@@ -667,7 +665,7 @@ void main(){vec2 v=wob(v);vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*
  c=mix(c,c*c*(3.-2.*c),.22);c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,uSat);if(uHue!=0.){float a=uHue*6.28318,k=cos(a);c=clamp(c*k+cross(vec3(.57735),c)*sin(a)+(c.r+c.g+c.b)/3.*(1.-k),0.,1.);}c+=(ign(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.014;gl_FragColor=vec4(c,1.);}`);
 
  let w=4,h=4,reset=2,cur=0,n=0,lastP=0;const VP=new THREE.Matrix4(),VPj=new THREE.Matrix4(),inv=new THREE.Matrix4(),invS=new THREE.Matrix4(),prevVP=new THREE.Matrix4(),prevRoot=new THREE.Matrix4(),root=new THREE.Matrix4(),P=new THREE.Matrix4(),J=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]];
- const self={main,Q,strength:.5,exposure:1,hue:0,sat:1,sway:0,fold:0,mist:1,dt:16.7,travel:0,still:0,cut(){reset=2},
+ const self={main,Q,strength:.5,exposure:1,hue:0,sat:1,mist:1,dt:16.7,travel:0,still:0,cut(){reset=2},
   setSize(W,H){const r=renderer.getPixelRatio();w=Math.max(8,Math.round(W*r));h=Math.max(8,Math.round(H*r));main.setSize(w,h);ao.setSize(w>>1,h>>1);hist.forEach(x=>x.setSize(w,h));mips.forEach((m,i)=>m.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1))));px.value.set(1/w,1/h);reset=2},
   render(){const dt=self.dt;n++;frameN.value=n%8;P.copy(cam.projectionMatrix);const j=J[n%8],jx=Q.taa?(j[0]-.5)*2/w:0,jy=Q.taa?(j[1]-.5)*2/h:0;
    cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();VP.multiplyMatrices(P,cam.matrixWorldInverse);
@@ -679,7 +677,7 @@ void main(){vec2 v=wob(v);vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*
    const T=taaM.uniforms;T.tH.value=hist[cur].texture;T.uReset.value=reset||!Q.taa?1:0;T.uAO.value=Q.ao;T.uMist.value=self.mist;cur^=1;draw(taaM,hist[cur]);const src=hist[cur];
    let a=src;for(let i=0;i<NB;i++){downM.uniforms.t.value=a.texture;downM.uniforms.px.value.set(1/a.width,1/a.height);downM.uniforms.first.value=i?0:1;draw(downM,mips[i]);a=mips[i]}
    const ac=renderer.autoClear;renderer.autoClear=false;for(let i=NB-1;i>0;i--){upM.uniforms.t.value=mips[i].texture;upM.uniforms.px.value.set(1/mips[i].width,1/mips[i].height);upM.uniforms.k.value=.72;draw(upM,mips[i-1])}renderer.autoClear=ac;
-   const L=lensM.uniforms;L.t.value=src.texture;L.uBloom.value=self.strength*.75;L.uExp.value=self.exposure;L.uHue.value=self.hue;L.uSat.value=self.sat;L.uPsy.value.set(self.sway,self.fold);L.uBlur.value=reset?0:Q.blur;L.uShut.value=Math.min(.5,.2*16.7/Math.max(8,dt||16.7));draw(lensM,null);
+   const L=lensM.uniforms;L.t.value=src.texture;L.uBloom.value=self.strength*.75;L.uExp.value=self.exposure;L.uHue.value=self.hue;L.uSat.value=self.sat;L.uBlur.value=reset?0:Q.blur;L.uShut.value=Math.min(.5,.2*16.7/Math.max(8,dt||16.7));draw(lensM,null);
    cam.projectionMatrix.copy(P);cam.projectionMatrixInverse.copy(P).invert();prevVP.copy(VP);if(reset)reset--}};
  return self}
 // ================= physically based materials: normal + roughness maps made here, lit by an HDR probe of each room =================
@@ -1364,7 +1362,7 @@ const callLine=()=>{const l=Call.list;if(!l.length)return '';const b=l.reduce((m
 let lastC=null;const N=8,M=12,CLEAR=[1,1.5,2,2.5,3,4];
 const store2={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // calm lights: the same show without the flashing. On by default if the phone asks for reduced motion
-let WILD=!!store2.get('htb-wild',0),PSY=0,psyAt=-99,psyG=0,tileK=0,tileAt=-99,dashK=0,dashAt=-99,archK=0,archAt=-99;
+let WILD=!!store2.get('htb-wild',0),PSY=0,psyAt=-99,psyG=0,psyB=0,tileK=0,tileAt=-99,dashK=0,dashAt=-99,archK=0,archAt=-99;
 let CALM=store2.get('htb-calm',!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches));
 // stars: points for every second of the song, against what a steady player makes on that song (par), so every song asks the same of you
 // two levels (v47, the user's wish: the game was too easy for a player of some weeks, but not for friends). Hard falls half as fast again, all song long at one speed, gives no easy blocks after a drop, and its bombs are shorter. It pays more, and has its own best scores and stars. A new choice counts from the next song; a shared link carries its level
@@ -1841,8 +1839,7 @@ function roomMoves(t,dF,wi,q,kick,hat,cols,ten,zone,lv){const bt=beatAt(t),b=Mat
 // Only the kick's own light moves on the beat; rings, rigs, ball and neons take their own time (the user's rule).
 // WILD: psychedelic all the time, a choice in the settings. The room then glides and moves as it did up to v48, in colours that keep changing.
 // a drop opens the moment one bar later, as the smoke clears (the user's idea)
-const PSYT=qs.get('psy'),PSYL=+(PSYT||1);// &psy=1, 2 or 3: how far it goes, always on, to compare
-const psyMoment=t=>PSYT&&!OPEN&&!calm(t)||!OPEN&&!calm(t)&&t>=psyAt+BAR&&t<psyAt+9*BAR;
+const psyMoment=t=>!OPEN&&!calm(t)&&t>=psyAt+BAR&&t<psyAt+9*BAR;
 const archTime=t=>afterDrop(t-BAR)&&!calm(t)&&!OPEN;
 const PAL3=(()=>{const A=[0xffc040,0x7a3cff,0xffa420,0xc030ff,0xff2c9c].map(x=>new THREE.Color(x));return(wi,cols)=>[cols[0],A[wi],cols[1]]})();
 // the three colours of a room take turns, and the light, the floor and the arches change together
@@ -1898,6 +1895,7 @@ void main(){vec3 c=tun(HX,PH);
 }
 // the old game's square gates over the track
 MK.old=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.material.isMeshBasicMaterial&&o.instanceMatrix.count===144)MK.old.push(o)});
+HI.levels.forEach(L=>tint(L.mesh)); // ready before play: a colour added later makes a phone stop for a moment
 // what a room looks like, on top of what it does by itself
 function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniforms.uK.value=MK.disc.uniforms.uK.value=kick;MK.win.uniforms.uT.value=MK.disc.uniforms.uT.value=bt;
  for(const o of MK.old)o.visible=WILD;
@@ -1924,13 +1922,12 @@ function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniform
 const swellP=(bt,c,r)=>psyG&&!CALM?psyG*(.07+.21*Math.sin(bt*PI/2-Math.hypot(c-3.5,r-6)*.85)):0;
 // every block takes part: solids run through the warm colours, rings through the cool ones, so the two can never be mixed up
 const PSW=[0,1].map(k=>[...Array(24)].map((_,i)=>{const w=.5+.5*Math.sin(i/24*PI*2);return new THREE.Color().setHSL(k?.49+.2*w:(.90+.22*w)%1,1,k?.52:.5)})),psA=[WHITE,WHITE,WHITE];
-const psyCols=(cols,bt,c,r)=>{if(PSYL<2||PSY<.02)return cols;const i=((Math.floor((Math.hypot(c-3.5,r-6)*.11-bt/8)*24)%24)+24)%24;for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(PSW[k][i],PSY);psA[2]=cols[2];return psA},_pc=[new THREE.Color(),new THREE.Color()];
+const psyCols=(cols,bt,c,r)=>{if(psyB<.02)return cols;const i=((Math.floor((Math.hypot(c-3.5,r-6)*.11-bt/8)*24)%24)+24)%24;for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(PSW[k][i],psyB);psA[2]=cols[2];return psA},_pc=[new THREE.Color(),new THREE.Color()];
 // the moments: how far each one is up, and what it does
 function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T0&&!q,m=psyMoment(t),go=(v,k,u=4,d=1.6)=>v+((k?1:0)-v)*Math.min(1,dF*(k?u:d));
- PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.45:0);
+ PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.6:0);psyB=WILD&&!OPEN?1:PSY;
  const T=on&&!OPEN&&(m||levelNow()===3),A=on&&(m||archTime(t)),S2=on&&(m||dbl()||encOn);
  if(T&&tileK<.02)tileAt=bt;if(A&&archK<.02)archAt=bt;if(S2&&dashK<.02)dashAt=bt;tileK=go(tileK,T);archK=go(archK,A,5);dashK=go(dashK,S2);
- {const far=PSYL>2?PSY:0;comp.sway=far*(CALM?.35:1);comp.fold=CALM?0:far;if(far>.01){const L=turnCols(t,wi,cols);danceMat.color.lerp(_pc[0].copy(L[1]).multiplyScalar(1.6+1.4*kick),far);cam.rotateZ(far*.05*Math.sin(bt*PI/16))}}
  if(psyG>0)comp.sat*=1+(.35*PSY+(WILD?.15*(1-PSY):0));
  danceF.renderOrder=4;danceF.position.y=.05;if(WILD){halo.visible=wi!==4;return}
  danceF.visible=tileK>.02;halo.visible=dashK>.02;eq.visible=floorL.visible=false;frames3.forEach((o,i)=>o.visible=archK>.02&&i===wi);
@@ -2257,7 +2254,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   // blocks that land send a shockwave through the stack
   const quake=(x,y)=>{let v=0;for(const w of rings2){const d=Math.hypot(x-w.x,y-w.y)/S-(1-w.life)*9;v+=Math.exp(-d*d*.9)*w.life}return Math.min(1.2,v)};
   const patchSet=new Set(q?patch.ks:[]);for(let r=0;r<M;r++)for(let c=0;c<N;c++){const o=at(c,r);if(!o)continue;o.hot=Math.max(0,(o.hot||0)-dF*3);o.dy=o.dy?o.dy*Math.pow(.0002,dF):0;if(Math.abs(o.dy)<.01)o.dy=0;const [x,y0]=cellXY(c,r),y=y0-(o.dy+sinkY)*S-(o.dy>.3?0:mark.has(r*N+c)?hop[3]:hop[c]),m=mark.has(r*N+c),inP=q&&!fuse&&patch.n>=4&&patchSet.has(r*N+c),same=(a,b)=>a>=0&&a<N&&b>=0&&b<M&&mark.has(b*N+a)&&grid[b*N+a].c===o.c&&Math.abs((grid[b*N+a].dy||0)-(o.dy||0))<.06&&!!grid[b*N+a].lit===!!o.lit;{ // solid blocks jump on the kick, rings on the hat between kicks; it ripples out from the middle of the board
-      const hbP2=.5+.5*Math.sin(t*5);const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c!==1||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):Math.max(hb,ten*ten*Math.random()*.8);if(hush)continue;const qk=quake(x,y),ll=q?hbP:o.c===1&&hatsOn(t)?(lag+.5)%1:lag;if(inP)o.hot=Math.max(o.hot,.55+.4*hbP2);const rest=!(m||o.lit||o.bomb||o.spark||PSYL>1&&PSY>.5);tile(x,y+(m?0:qk*S*.16),m?S:S*(1+swell(ll)+.1*qk+swellP(bt,c,r)),o,psyCols(cols,bt,c,r),o.lit?1:Math.min(1.3,Math.max(o.hot,(m?.4:.06)+.95*hk*(rest?.45:1)*Math.max(.8,amp)+.8*qk)),rest?.99:1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
+      const hbP2=.5+.5*Math.sin(t*5);const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c!==1||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):Math.max(hb,ten*ten*Math.random()*.8);if(hush)continue;const qk=quake(x,y),ll=q?hbP:o.c===1&&hatsOn(t)?(lag+.5)%1:lag;if(inP)o.hot=Math.max(o.hot,.55+.4*hbP2);const rest=!(m||o.lit||o.bomb||o.spark||psyB>.5);tile(x,y+(m?0:qk*S*.16),m?S:S*(1+swell(ll)+.1*qk+swellP(bt,c,r)),o,psyCols(cols,bt,c,r),o.lit?1:Math.min(1.3,Math.max(o.hot,(m?.4:.06)+.95*hk*(rest?.45:1)*Math.max(.8,amp)+.8*qk)),rest?.99:1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
     }
   // Hard: the next row, small and dim under the floor, pushing up as its bar line comes
   if(rowN&&playing){const u=Math.min(1,(t-rowN.t)/BAR),p=u*u,wt=t-rowN.t>BAR*1.1;for(let c=0;c<N;c++){const [x]=cellXY(c,0);tile(x,BY+S*(M+.62-.2*p),S*(.6+.22*p),{c:rowN.row[c]},cols,wt?.1:.15+.5*p*kick,Math.min(1,u*4)*(wt?.45:.5+.35*p),0)}}

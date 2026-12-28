@@ -15,6 +15,10 @@ What the judges (computer players in four roles: new player, puzzle expert, visu
 | A break, or a card to tap, between songs | Songs run on | The user's rule from early on | - |
 | Coloured or thinner smoke at a drop | Always white, all white for a moment | The user's rule. Since v47 it clears about .8 s sooner, chosen from a film | It hides play on a real phone |
 | One harder game | Two levels, Normal and Hard | Friends are new, the user has played for weeks | Nobody uses one of them |
+| Columns for the equaliser in Hi (both judges, v49) | Lines that grow from the middle | The user prefers the horizontal one | The user asks |
+| Rigs, rings, ball and neons that move on the beat | Each in its own time | "Not everything needs to move to the exact beat" | - |
+| A lit floor all the time | A plain, still floor full of people | The user's choice; the tiles are for Hands Up and psychedelic | - |
+| Dimmer tiles behind the stack in psychedelic | The old floor as it was | The user wants that floor back, unchanged | The stack turns out hard to read on a phone |
 
 ## I advised against it, and the user went along
 
@@ -38,7 +42,10 @@ The user picked what to build from a list in which these stood under "skip".
 | Other loudness between our sounds | As it is | Measured by a judge who can't hear; only the user's ear can say |
 | An effect of its own for a new song | The room changes, a card shows the result | Not needed so far |
 
+## Where the judges disagreed
+
+- **The hold bonus** (up to ×2, v48): one judge wanted less, one wanted it kept. Kept.
+
 ## Still open
 
 - The snare roll: "As it is now" or "On the beat" (the music judge wants the second). The user picks by ear on the sounds page; `ONGRID` in `lab/blocks.js`.
-- The song list in the colours of the rooms (the visuals judge). For later.

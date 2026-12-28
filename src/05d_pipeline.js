@@ -57,14 +57,12 @@ void main(){vec3 c=texture2D(t,v).rgb*4.;c+=(texture2D(t,v+vec2(px.x,0.)).rgb+te
  c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.*k,1.);}`,{blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,transparent:true});
 
  // lens: motion blur along each pixel's real path, bloom, light scatter toward the stage, filmic curve, grade
- const lensM=mat({t:U(null),tB:U(mips[0].texture),tS:U(mips[2].texture),tDepth,toRoom,toPrev,roomPrev,uTravel,uStill,px,uBloom:U(.5),uShut:U(.7),uC:U(new THREE.Vector2(.5,.5)),uExp:U(1),uHue:U(0),uSat:U(1),uPsy:U(new THREE.Vector2(0,0)),uPunch:FX.uPunch,uT:FX.uT,uBlur:U(1)},IGN+`uniform sampler2D t,tB,tS,tDepth;uniform mat4 toRoom,toPrev,roomPrev;uniform float uTravel,uStill;uniform vec2 px,uC;uniform float uBloom,uShut,uExp,uHue,uSat,uPunch,uT,uBlur;
-uniform vec2 uPsy; // psychedelic: how much the picture sways like water, and how far it folds into a kaleidoscope
-vec2 wob(vec2 p){if(uPsy.x+uPsy.y<=0.)return p;vec2 q=p-vec2(.5,.62);q.x*=px.y/px.x;if(uPsy.y>0.){float a=atan(q.y,q.x)+uT*.12,l=length(q),s=1.0472;a=abs(mod(a,s)-s*.5)+uT*.22;q=mix(q,vec2(cos(a),sin(a))*l,uPsy.y);}q+=uPsy.x*vec2(sin(q.y*13.+uT*1.7)+.5*sin(q.y*29.-uT*2.3),sin(q.x*15.+uT*1.3))*.014;q.x*=px.x/px.y;return abs(1.-abs(1.-(q+vec2(.5,.62))));}
+ const lensM=mat({t:U(null),tB:U(mips[0].texture),tS:U(mips[2].texture),tDepth,toRoom,toPrev,roomPrev,uTravel,uStill,px,uBloom:U(.5),uShut:U(.7),uC:U(new THREE.Vector2(.5,.5)),uExp:U(1),uHue:U(0),uSat:U(1),uPunch:FX.uPunch,uT:FX.uT,uBlur:U(1)},IGN+`uniform sampler2D t,tB,tS,tDepth;uniform mat4 toRoom,toPrev,roomPrev;uniform float uTravel,uStill;uniform vec2 px,uC;uniform float uBloom,uShut,uExp,uHue,uSat,uPunch,uT,uBlur;
 vec4 before(vec4 clip,vec4 r){ // where this pixel was last frame: the room rides along with you, the track does not
  vec4 w=toPrev*clip;float ds=r.z<-96.?0.:uTravel;if(uStill>.5&&r.y>4.8&&r.z>-60.)ds=0.;
  vec4 q=roomPrev*vec4(r.xy,r.z-ds,1.);return abs(r.x)<2.4&&r.y<4.5?w:q;}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
-void main(){vec2 v=wob(v);vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c;
+void main(){vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*uPunch);vec3 c;
  vec4 clip=vec4(vec3(v,texture2D(tDepth,v).r)*2.-1.,1.),r=toRoom*clip;r.xyz/=r.w;vec4 q=before(clip,r);vec2 mv=(v-(q.xy/q.w*.5+.5))*uShut;
  // the track and the notes on it stay sharp
  float lane=(1.-smoothstep(2.5,3.6,abs(r.x)))*(1.-smoothstep(3.2,4.4,r.y));mv*=(1.-lane)*uBlur*smoothstep(.1,.42,length(g*vec2(1.,.8)));float ml=length(mv);mv*=min(1.,.016/max(ml,1e-5));
@@ -76,7 +74,7 @@ void main(){vec2 v=wob(v);vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*
  c=mix(c,c*c*(3.-2.*c),.22);c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,uSat);if(uHue!=0.){float a=uHue*6.28318,k=cos(a);c=clamp(c*k+cross(vec3(.57735),c)*sin(a)+(c.r+c.g+c.b)/3.*(1.-k),0.,1.);}c+=(ign(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.014;gl_FragColor=vec4(c,1.);}`);
 
  let w=4,h=4,reset=2,cur=0,n=0,lastP=0;const VP=new THREE.Matrix4(),VPj=new THREE.Matrix4(),inv=new THREE.Matrix4(),invS=new THREE.Matrix4(),prevVP=new THREE.Matrix4(),prevRoot=new THREE.Matrix4(),root=new THREE.Matrix4(),P=new THREE.Matrix4(),J=[[.5,.333],[.25,.667],[.75,.111],[.125,.444],[.625,.778],[.375,.222],[.875,.556],[.0625,.889]];
- const self={main,Q,strength:.5,exposure:1,hue:0,sat:1,sway:0,fold:0,mist:1,dt:16.7,travel:0,still:0,cut(){reset=2},
+ const self={main,Q,strength:.5,exposure:1,hue:0,sat:1,mist:1,dt:16.7,travel:0,still:0,cut(){reset=2},
   setSize(W,H){const r=renderer.getPixelRatio();w=Math.max(8,Math.round(W*r));h=Math.max(8,Math.round(H*r));main.setSize(w,h);ao.setSize(w>>1,h>>1);hist.forEach(x=>x.setSize(w,h));mips.forEach((m,i)=>m.setSize(Math.max(2,w>>(i+1)),Math.max(2,h>>(i+1))));px.value.set(1/w,1/h);reset=2},
   render(){const dt=self.dt;n++;frameN.value=n%8;P.copy(cam.projectionMatrix);const j=J[n%8],jx=Q.taa?(j[0]-.5)*2/w:0,jy=Q.taa?(j[1]-.5)*2/h:0;
    cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();VP.multiplyMatrices(P,cam.matrixWorldInverse);
@@ -88,6 +86,6 @@ void main(){vec2 v=wob(v);vec2 g=v-.5;float rr=dot(g,g);vec2 ca=g*rr*(.003+.022*
    const T=taaM.uniforms;T.tH.value=hist[cur].texture;T.uReset.value=reset||!Q.taa?1:0;T.uAO.value=Q.ao;T.uMist.value=self.mist;cur^=1;draw(taaM,hist[cur]);const src=hist[cur];
    let a=src;for(let i=0;i<NB;i++){downM.uniforms.t.value=a.texture;downM.uniforms.px.value.set(1/a.width,1/a.height);downM.uniforms.first.value=i?0:1;draw(downM,mips[i]);a=mips[i]}
    const ac=renderer.autoClear;renderer.autoClear=false;for(let i=NB-1;i>0;i--){upM.uniforms.t.value=mips[i].texture;upM.uniforms.px.value.set(1/mips[i].width,1/mips[i].height);upM.uniforms.k.value=.72;draw(upM,mips[i-1])}renderer.autoClear=ac;
-   const L=lensM.uniforms;L.t.value=src.texture;L.uBloom.value=self.strength*.75;L.uExp.value=self.exposure;L.uHue.value=self.hue;L.uSat.value=self.sat;L.uPsy.value.set(self.sway,self.fold);L.uBlur.value=reset?0:Q.blur;L.uShut.value=Math.min(.5,.2*16.7/Math.max(8,dt||16.7));draw(lensM,null);
+   const L=lensM.uniforms;L.t.value=src.texture;L.uBloom.value=self.strength*.75;L.uExp.value=self.exposure;L.uHue.value=self.hue;L.uSat.value=self.sat;L.uBlur.value=reset?0:Q.blur;L.uShut.value=Math.min(.5,.2*16.7/Math.max(8,dt||16.7));draw(lensM,null);
    cam.projectionMatrix.copy(P);cam.projectionMatrixInverse.copy(P).invert();prevVP.copy(VP);if(reset)reset--}};
  return self}

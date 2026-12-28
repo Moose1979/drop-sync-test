@@ -4,8 +4,7 @@
 // Only the kick's own light moves on the beat; rings, rigs, ball and neons take their own time (the user's rule).
 // WILD: psychedelic all the time, a choice in the settings. The room then glides and moves as it did up to v48, in colours that keep changing.
 // a drop opens the moment one bar later, as the smoke clears (the user's idea)
-const PSYT=qs.get('psy'),PSYL=+(PSYT||1);// &psy=1, 2 or 3: how far it goes, always on, to compare
-const psyMoment=t=>PSYT&&!OPEN&&!calm(t)||!OPEN&&!calm(t)&&t>=psyAt+BAR&&t<psyAt+9*BAR;
+const psyMoment=t=>!OPEN&&!calm(t)&&t>=psyAt+BAR&&t<psyAt+9*BAR;
 const archTime=t=>afterDrop(t-BAR)&&!calm(t)&&!OPEN;
 const PAL3=(()=>{const A=[0xffc040,0x7a3cff,0xffa420,0xc030ff,0xff2c9c].map(x=>new THREE.Color(x));return(wi,cols)=>[cols[0],A[wi],cols[1]]})();
 // the three colours of a room take turns, and the light, the floor and the arches change together
@@ -61,6 +60,7 @@ void main(){vec3 c=tun(HX,PH);
 }
 // the old game's square gates over the track
 MK.old=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.material.isMeshBasicMaterial&&o.instanceMatrix.count===144)MK.old.push(o)});
+HI.levels.forEach(L=>tint(L.mesh)); // ready before play: a colour added later makes a phone stop for a moment
 // what a room looks like, on top of what it does by itself
 function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniforms.uK.value=MK.disc.uniforms.uK.value=kick;MK.win.uniforms.uT.value=MK.disc.uniforms.uT.value=bt;
  for(const o of MK.old)o.visible=WILD;
@@ -87,13 +87,12 @@ function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniform
 const swellP=(bt,c,r)=>psyG&&!CALM?psyG*(.07+.21*Math.sin(bt*PI/2-Math.hypot(c-3.5,r-6)*.85)):0;
 // every block takes part: solids run through the warm colours, rings through the cool ones, so the two can never be mixed up
 const PSW=[0,1].map(k=>[...Array(24)].map((_,i)=>{const w=.5+.5*Math.sin(i/24*PI*2);return new THREE.Color().setHSL(k?.49+.2*w:(.90+.22*w)%1,1,k?.52:.5)})),psA=[WHITE,WHITE,WHITE];
-const psyCols=(cols,bt,c,r)=>{if(PSYL<2||PSY<.02)return cols;const i=((Math.floor((Math.hypot(c-3.5,r-6)*.11-bt/8)*24)%24)+24)%24;for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(PSW[k][i],PSY);psA[2]=cols[2];return psA},_pc=[new THREE.Color(),new THREE.Color()];
+const psyCols=(cols,bt,c,r)=>{if(psyB<.02)return cols;const i=((Math.floor((Math.hypot(c-3.5,r-6)*.11-bt/8)*24)%24)+24)%24;for(const k of[0,1])psA[k]=_pc[k].copy(cols[k]).lerp(PSW[k][i],psyB);psA[2]=cols[2];return psA},_pc=[new THREE.Color(),new THREE.Color()];
 // the moments: how far each one is up, and what it does
 function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T0&&!q,m=psyMoment(t),go=(v,k,u=4,d=1.6)=>v+((k?1:0)-v)*Math.min(1,dF*(k?u:d));
- PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.45:0);
+ PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.6:0);psyB=WILD&&!OPEN?1:PSY;
  const T=on&&!OPEN&&(m||levelNow()===3),A=on&&(m||archTime(t)),S2=on&&(m||dbl()||encOn);
  if(T&&tileK<.02)tileAt=bt;if(A&&archK<.02)archAt=bt;if(S2&&dashK<.02)dashAt=bt;tileK=go(tileK,T);archK=go(archK,A,5);dashK=go(dashK,S2);
- {const far=PSYL>2?PSY:0;comp.sway=far*(CALM?.35:1);comp.fold=CALM?0:far;if(far>.01){const L=turnCols(t,wi,cols);danceMat.color.lerp(_pc[0].copy(L[1]).multiplyScalar(1.6+1.4*kick),far);cam.rotateZ(far*.05*Math.sin(bt*PI/16))}}
  if(psyG>0)comp.sat*=1+(.35*PSY+(WILD?.15*(1-PSY):0));
  danceF.renderOrder=4;danceF.position.y=.05;if(WILD){halo.visible=wi!==4;return}
  danceF.visible=tileK>.02;halo.visible=dashK>.02;eq.visible=floorL.visible=false;frames3.forEach((o,i)=>o.visible=archK>.02&&i===wi);
