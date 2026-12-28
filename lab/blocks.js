@@ -488,7 +488,7 @@ function theShow(t,dF,wi,q,kick,hat,cols,ten){const cols0=cols;const SHOW=WILD||
   const HU=on&&!q&&!PSY&&levelNow()===3;if(HU&&!SHOW)ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on); /* Hands Up has the ring of light on stage, as up to v48 */if(SHOW){ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on);floorShow(t,q,kick,cols,ten,zone,lv,on)}holdShow(t,dF,cols,kick);danceFloor(t,q,kick,hat,cols,ten,zone,lv,on);danceCrowd(t,wi,q);roomMoves(t,dF,wi,q,kick,hat,cols,ten,zone,lv);
   // frames
   const sp=GLIDE,bright=(q?.24+2.4*ten:(.65+1.35*lv+1.*zone))*showB;spinF+=dF*(.05+.25*lv+.5*zone);if(SHOW||HU)frames3.forEach((o,i)=>{o.visible=i===wi;if(i!==wi)return;for(let j=0;j<FR;j++){const n=b+1+j-1,d=(n-bt)*sp;if(d<-4||!on){o.setMatrixAt(j,HIDE);continue}
-      const big=((n%4)+4)%4===0,k=bright*Math.exp(-d*.012)*Math.min(1,(FR*sp-sp-d)/30)*(1+1.6*kick*(j<3?1:.4)),r=(big?1.15:1)*(1+.05*kick);
+      const big=((n%4)+4)%4===0,k=bright*Math.exp(-d*.012)*Math.min(1,Math.max(.08,(d-3)/7))*Math.min(1,(FR*sp-sp-d)/30)*(1+1.6*kick*(j<3?1:.4)),r=(big?1.15:1)*(1+.05*kick);
       _lq.setFromAxisAngle(_ld.set(0,0,1),sc===1?spinF*(n&1?1.4:-1.4):sc===2?n*.21+spinF*.6:Math.sin(spinF+n*.35)*.22*(lv+zone));const sw=sc===3?Math.min(1,d/50):0;o.setMatrixAt(j,_lm.compose(_lp.set(Math.sin(n*.5+spinF)*7*sw,6+Math.cos(n*.37+spinF)*3*sw,-d),_lq,_ls.set(6.6*r,(sc===1||sc===2?7.2:9.4)*r,1)));o.setColorAt(j,_lc.copy(cols[big?1:((n%2)+2)%2]).lerp(WHITE,big?.35:0).multiplyScalar(Math.max(0,k)))}
     o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true});
   // level meters
