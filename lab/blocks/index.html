@@ -1715,7 +1715,7 @@ const TW=1.5,TC=4,TRW=44,danceF=lights(new THREE.PlaneGeometry(1,1).rotateX(-Mat
   fragmentShader:'uniform float uK;uniform vec3 uE;varying vec2 vU;varying vec3 vC;varying float vZ;void main(){vec2 p=abs(vU-.5)*2.;float m=max(p.x,p.y),r=length(p),i=smoothstep(.95,.9,m),bev=i*smoothstep(.74,.9,m);vec3 c=vC*(.5+.75*exp(-r*r*1.5))*i+vC*bev*.7+uE*bev*.1*(1.+uK)+vec3(.012,.011,.016)*i;gl_FragColor=vec4(c*exp(-vZ*.009),1.);}'}),TC*TRW);
 const tileH=[...Array(TC*TRW)].map(()=>new THREE.Color());let tileT=0;
 function danceFloor(t,q,kick,hat,cols,ten,zone,lv,on){for(const o of[tiles,rails,railGlow,paint,beatL,...ghosts,...ghostRail,beads,links])o.visible=false;lasers.visible=laserM.opacity>.01; // the old game's track and notes: empty here, so don't draw them
-  const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,go=Math.max(0,bt)*TW*(WILD?1:3),/* three tiles a beat: nine (up to v48) raced, one felt sleepy */off=((go%TW)+TW)%TW,r0=Math.floor(go/TW),pat=((Math.floor(b/8)%6)+6)%6,dec=Math.exp(-ph*2.4)*(CALM?.25:1);hits=hits.filter(h=>t-h.t<1.6&&t>=h.t);
+  const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,go=floorZ,/* three tiles a beat, six in psychedelic: nine (up to v48) raced, one felt sleepy */off=((go%TW)+TW)%TW,r0=Math.floor(go/TW),pat=((Math.floor(b/8)%6)+6)%6,dec=Math.exp(-ph*2.4)*(CALM?.25:1);hits=hits.filter(h=>t-h.t<1.6&&t>=h.t);
   const f=(n,c,z)=>pat===0?(((c+z+n)&1)?1:0):pat===1?(((z-n*2)%8+8)%8<2?1:0):pat===2?(((Math.abs(c-1.5)+.5+z-n)%4+4)%4<1?1:0):pat===3?(((c+n)&3)===(z&3)?1:0):pat===4?(((z>>2)+n+(c>>1))&1?1:0):(hash(c*3.1+z*7.7+n*1.3)>.62?1:0);
   if(!WILD&&tileK<.02&&!(levelNow()===3||psyMoment(t)))return;const n9=now(),ez=Math.min(1,(n9-tileT)/(CALM?400:110));tileT=n9;danceF.material.uniforms.uK.value=kick;danceF.material.uniforms.uE.value.copy(cols[1]);
   for(let k=0;k<TRW;k++){const z=r0+k,rz=3-k*TW+off;
@@ -1728,7 +1728,7 @@ const DN=132,DL=78,danceMat=(()=>{const m=crowdMat(0x50505a,{free:1,floor:1}),f=
  dancers=[3,4,5].map(i=>{const o=lights(personG[i],danceMat,DN/3);o.instanceColor=null;return o}),
  dSpot=[...Array(DN)].map((_,i)=>[(hash(i)*2-1)*2.75,(i+.7*hash(i*3.3))/DN*DL,.92+.3*hash(i*5.1),(hash(i*9.1)-.5)*1.5]);
 let crowdAt=false;
-function danceCrowd(t,wi,q){const go=Math.max(0,beatAt(t))*TW,C1=ROOMS[wi].crowd;danceMat.color.copy(C1.userData.mat.color);for(const v of metalU.uBend.value)v.set(0,0); // the floor is straight, so the crowd's edge is too
+function danceCrowd(t,wi,q){const go=floorZ,C1=ROOMS[wi].crowd;danceMat.color.copy(C1.userData.mat.color);for(const v of metalU.uBend.value)v.set(0,0); // the floor is straight, so the crowd's edge is too
   if(!WILD){danceMat.color.multiplyScalar(wi===0?.4:.6);if(crowdAt)return;crowdAt=true; // the room stands still and so do they: placed once
     for(let i=0;i<DN;i++){const row=Math.floor(i/6),z=-13-row*2.1-1.1*hash(i*3.3),x=((i%6)-2.5)*1.02+(hash(i*1.7)-.5)*.8;dancers[i%3].setMatrixAt((i/3)|0,_lm.compose(_lp.set(x,-.02,z),_lq.setFromAxisAngle(_U,(hash(i*9.1)-.5)*1.5),_ls.setScalar(.92+.3*hash(i*5.1))))}for(const o of dancers)o.instanceMatrix.needsUpdate=true;return}
   crowdAt=false;for(let i=0;i<DN;i++){const [x0,z0,s,r]=dSpot[i],z=((go+z0)%DL+DL)%DL-DL+4,k=Math.min(1,Math.max(0,(z+27)/13)),e=k*k*(3-2*k),sg=x0<0?-1:1,x=x0+(sg*(3.25+Math.abs(x0)*.55)-x0)*e,g=Math.min(1,(z+DL-4)/5)*(q?1:Math.min(1,Math.max(0,(.42+.2*partyK-hash(i*7.7))*8))); // the floor fills up as the party grows
@@ -1900,7 +1900,7 @@ MK.old=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.material.isMeshBasicMateria
 HI.levels.forEach(L=>tint(L.mesh)); // ready before play: a colour added later makes a phone stop for a moment
 // what a room looks like, on top of what it does by itself
 function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniforms.uK.value=MK.disc.uniforms.uK.value=kick;MK.win.uniforms.uT.value=MK.disc.uniforms.uT.value=bt;
- for(const o of MK.old)o.visible=WILD||(!q&&!PSY&&levelNow()===3);
+ for(const o of MK.old)o.visible=WILD||(!q&&(!!psyMoment(t)||levelNow()===3));
  if(wi===0){MK.hf.uniforms.uK.value=kick;MK.hf.uniforms.uT.value=beatAt(t);MK.hf.uniforms.uA.value.set(q?0xffa040:0xffd9a8);MK.hf.uniforms.uB.value.set(0x2a6cff);MK.hf.uniforms.uS.value=0;MK.hf.uniforms.uL.value.set(3.5*Math.sin(beatAt(t)*Math.PI/8+.6),-30+6*Math.sin(beatAt(t)*Math.PI/4));// the disc lies in the air over the dance floor: it sinks and rises, and leans one way and then the other
   const bt=beatAt(t),A=q?.8:1.1,y=1.6*Math.sin(bt*Math.PI/8)*A,rx=.16*Math.sin(bt*Math.PI/4)*A,rz=.13*Math.cos(bt*Math.PI/8)*A;HALL.disc.visible=HALL.rim.visible=!HALL.lava.visible;
   for(const o of[HALL.disc,HALL.rim]){o.position.set(0,(o===HALL.disc?15.4:15.3)+y,-50);o.rotation.set(rx,0,rz);o.scale.setScalar(1)}HALL.rim.material.color.multiplyScalar(1.5);HALL.discGlow.position.z=14;HALL.discGlow.material.opacity*=1.5;
@@ -1934,37 +1934,38 @@ function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T
  PSY=go(PSY,m,1.6,1.2);psyG=Math.max(PSY,WILD&&on?.6:0);{const to=coach||(tw&&tw.k==='third')||(cur2&&[cur2,...queue].some(b=>b.k.some(o=>o&&o.c===2)))||grid&&grid.some(o=>o&&o.c===2)?0:1;psyHold+=(to-psyHold)*Math.min(1,dF*3)} // while a third colour is about, the stack keeps the plain colours: a changing one could look just like it
  psyB=coach?0:(WILD&&!OPEN?1:PSY)*psyHold;
  if(bt<tileAt||bt<dashAt||bt<archAt)tileAt=dashAt=archAt=bt-64;
- const T=on&&!OPEN&&(m||levelNow()===3),A=on&&(m||archTime(t)),S2=on&&!PSY&&(dbl()||encOn);
+ const T=on&&!OPEN&&(m||levelNow()===3),A=on&&!m&&archTime(t),S2=on&&!PSY&&(dbl()||encOn);
  if(T&&tileK<.02)tileAt=bt;if(A&&archK<.02)archAt=bt;if(S2&&dashK<.02)dashAt=bt;tileK=go(tileK,T);archK=go(archK,A,5);dashK=go(dashK,S2);
  if(psyG>0)comp.sat*=1+(.35*PSY+(WILD?.15*(1-PSY):0));
  danceF.renderOrder=4;danceF.position.y=.05;if(tileK>.02&&!WILD){const u=tileK*(1-PSY);comp.exposure*=1+.22*u;comp.sat*=1+.18*u}
  if(WILD){halo.visible=wi!==4;return}
- danceF.visible=tileK>.02;const HU=on&&!PSY&&levelNow()===3;halo.visible=dashK>.02||HU;eq.visible=floorL.visible=false;frames3.forEach((o,i)=>o.visible=(archK>.02||HU)&&i===wi); // Hands Up: the big frames fly at you as up to v48, one a beat (the user missed them)
+ danceF.visible=tileK>.02;const HU=on&&!PSY&&levelNow()===3;const PS=on&&!!m;halo.visible=dashK>.02||HU||(PS&&wi!==4);eq.visible=floorL.visible=PS;frames3.forEach((o,i)=>o.visible=(archK>.02||HU||PS)&&i===wi); // Hands Up: the big frames fly at you as up to v48, one a beat (the user missed them)
  // the floor lights up row by row, from your blocks to the stage
  if(danceF.visible){const sa=bt-tileAt,F=danceF.instanceColor.array;for(let k=0;k<TRW;k++){const lit=Math.max(0,Math.min(1,sa*7-k))*tileK*1.35,e=Math.exp(-((sa*7-k)**2)*.18);for(let c=0;c<TC;c++){const i=(k*TC+c)*3;for(let j=0;j<3;j++)F[i+j]=(F[i+j]+.015)*lit+e*(j===2?1.1:.9)}}danceF.instanceColor.needsUpdate=true}
  // light runs round the stage; in Pacha round a hexagon, like the ceiling
- if(halo.visible&&!HU){const sa=bt-dashAt,z=(1+.9*Math.exp(-sa*1.4))*dashK,F=halo.instanceColor.array,run=(bt*.5)%1,R=wi===4?8.4:6.9;
+ if(halo.visible&&!HU&&!PS){const sa=bt-dashAt,z=(1+.9*Math.exp(-sa*1.4))*dashK,F=halo.instanceColor.array,run=(bt*.5)%1,R=wi===4?8.4:6.9;
   for(let i=0;i<HN*2;i++){const inn=i>=HN,u=(i%HN)/HN,a=u*PI*2,d=((u-run*(inn?-1:1))%1+1)%1,v=(.05+7*Math.exp(-d*9)+7*Math.exp(-((d+.5)%1)*9))*z*(.8+.5*kick),c=cols[inn?1:0],s=(Math.floor((a-PI/6)/(PI/3))+.5)*PI/3+PI/6,r=(wi===4?R*Math.cos(PI/6)/Math.cos(a-s):R)*(inn?.88:1);
    F[i*3]=c.r*v;F[i*3+1]=c.g*v;F[i*3+2]=c.b*v;_lq.setFromAxisAngle(_zx,(wi===4?s:a)-PI/2);halo.setMatrixAt(i,_lm.compose(_lp.set(Math.cos(a)*r,HY[wi]+Math.sin(a)*r,-34),_lq,_ls.set(PI*2*R/HN*.8,inn?.5:1+.5*kick,1)))}halo.instanceColor.needsUpdate=halo.instanceMatrix.needsUpdate=true}
  // arches come towards you, one on every bar: few, in full colour, brighter as they near. The first two bars come faster
- if(archK>.02){const o=frames3[wi],sp=32,sa=bt-archAt,far=bt*8+32*(1-Math.exp(-sa*.4)),off=((far%sp)+sp)%sp,idx=Math.floor(far/sp),P=PSY>.3?PAL3(wi,cols):ARCH[wi],z=1+.8*Math.exp(-sa*.3);
+ if(archK>.02&&!PS&&!HU){const o=frames3[wi],sp=32,sa=bt-archAt,far=bt*8+32*(1-Math.exp(-sa*.4)),off=((far%sp)+sp)%sp,idx=Math.floor(far/sp),P=PSY>.3?PAL3(wi,cols):ARCH[wi],z=1+.8*Math.exp(-sa*.3);
   for(let j=0;j<o.count;j++){const d=j*sp-off+2;if(j>4){o.setMatrixAt(j,HIDE);continue}const r=6.8*(1+.04*kick),n=((j+idx)%6+6)%6;o.setMatrixAt(j,_lm.compose(_lp.set(0,wi===1||wi===2?6:7,-d),_lq.identity(),_ls.set(r,r*1.12,1)));
    o.setColorAt(j,_lc.copy(P[n%P.length]).multiplyScalar((1.5+1.6*kick)*z*archK*(.7+2*Math.exp(-d*.03))*Math.min(1,d/6)*Math.min(1,Math.max(0,(134-d)/40))))}o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
 }
 
-function theShow(t,dF,wi,q,kick,hat,cols,ten){const cols0=cols;{const P=ROOMS[wi].P;ROOMS[wi].scroll.position.z=WILD?(Math.max(0,beatAt(t))*TW)%P:[6,5,4,6,6][wi]} /* psychedelic full time: the room glides with the tiles, one a beat */if(psyG>0)cols=turnCols(t,wi,cols);const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,on=(playing||OPEN)&&t>T0?1:0,lv=partyK/3*(1-.85*csK),zone=fire>0?1:0,e=Math.min(1.1,Math.max(0,eAt(Math.max(0,t))))**2,sc=((Math.floor(b/32)%4)+4)%4; // the show has four figures and changes every 8 bars
+const GLIDE=9;let glideB=0,glideW=-1,roomZ=0,floorZ=0;
+function theShow(t,dF,wi,q,kick,hat,cols,ten){const cols0=cols;const SHOW=WILD||(!!playing&&!!psyMoment(t)); /* psychedelic is the show of v45 (the user's wish): the ring, the frames and the lights all move with the floor, at two thirds of its speed then */{const P=ROOMS[wi].P,b9=Math.max(0,beatAt(t)),db=Math.min(1,Math.max(0,b9-glideB)),rest=[6,5,4,6,6][wi];glideB=b9;floorZ+=db*(SHOW?GLIDE:GLIDE/2);if(wi!==glideW){glideW=wi;if(!SHOW)roomZ=rest}roomZ=(roomZ+(SHOW?db*GLIDE:Math.min(db*GLIDE,(((rest-roomZ)%P)+P)%P)))%P;ROOMS[wi].scroll.position.z=roomZ}if(psyG>0)cols=turnCols(t,wi,cols);const bt=beatAt(t),b=Math.floor(bt),ph=bt-b,on=(playing||OPEN)&&t>T0?1:0,lv=partyK/3*(1-.85*csK),zone=fire>0?1:0,e=Math.min(1.1,Math.max(0,eAt(Math.max(0,t))))**2,sc=((Math.floor(b/32)%4)+4)%4; // the show has four figures and changes every 8 bars
   if(sc&1)cols=[cols[1],cols[0],cols[2]];// effects take turns, so the room itself stays in view: 0 the ring, 1 frames, 2 lasers and the ring, 3 frames and lasers
   const mixA=Math.min(1,dF*2.5),W=[[1,.22],[.25,1],[.9,.12],[.3,.8]][sc];showA+=((q?1:W[0])-showA)*mixA;showB+=((q?.5:Math.max(W[1],zone*.7))-showB)*mixA;
   {const kd=csN%2*2;showA*=1-.9*csK*mixA*3;showB*=1-.95*csK*mixA*3;sheetK+=((on&&!q&&(csK>.3?kd===2:(sc>1&&lv>.5)||zone)?1:q?.9*ten:0)-sheetK)*mixA;if(csK>.02){comp.exposure*=1-csK*(kd===1?.2:.05);if(kd!==1){glowAt(0,HY[wi],-46,(30+22*kick)*csK,wi===0?SUN:cols[b&1],.5*csK*(CALM?.6:1));for(let j=0;j<3;j++){const a=((ph+j)/3);ringAt(0,HY[wi],-44+a*10,6+a*44,cols[j&1],csK*(1-a)*(1-a)*(.9+.8*kick)*(CALM?.5:1))}}cam.fov-=9*csK*(1-.25*kick);cam.updateProjectionMatrix();if(kd!==2)for(const s of[-1,1]){const y=HY[wi];beam(s*13,24,-30,-s*.55,-.75,.15,34,3.2,WHITE,csK*(2.4+4*kick)*(CALM?.5:1));beam(s*5,26,-34,-s*.16,-1,.1,34,2.4,cols[s>0?1:0],csK*(2.2+3.6*kick)*(CALM?.5:1))}}}sheetShow(t,cols,sheetK,q?bt:b+1-(1-ph)**3,kick);
   const pn=Math.floor(b/32);if(pn!==lastPh){if(lastPh!==null&&pn===lastPh+1&&on&&!q&&(lv>.25||zone))hits.push({t,c:1,k:1.4});lastPh=pn}co2Show(t,cols,kick,wi);
-  const HU=on&&!q&&!PSY&&levelNow()===3;if(HU&&!WILD)ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on); /* Hands Up has the ring of light on stage, as up to v48 */if(WILD){ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on);floorShow(t,q,kick,cols,ten,zone,lv,on)}holdShow(t,dF,cols,kick);danceFloor(t,q,kick,hat,cols,ten,zone,lv,on);danceCrowd(t,wi,q);roomMoves(t,dF,wi,q,kick,hat,cols,ten,zone,lv);
+  const HU=on&&!q&&!PSY&&levelNow()===3;if(HU&&!SHOW)ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on); /* Hands Up has the ring of light on stage, as up to v48 */if(SHOW){ringShow(t,dF,wi,q,kick,hat,cols,ten,zone,lv,sc,on);floorShow(t,q,kick,cols,ten,zone,lv,on)}holdShow(t,dF,cols,kick);danceFloor(t,q,kick,hat,cols,ten,zone,lv,on);danceCrowd(t,wi,q);roomMoves(t,dF,wi,q,kick,hat,cols,ten,zone,lv);
   // frames
-  const sp=zone?20:14,bright=(q?.24+2.4*ten:(.65+1.35*lv+1.*zone))*showB;spinF+=dF*(.05+.25*lv+.5*zone);if(WILD||HU)frames3.forEach((o,i)=>{o.visible=i===wi;if(i!==wi)return;for(let j=0;j<FR;j++){const n=b+1+j-1,d=(n-bt)*sp;if(d<-4||!on){o.setMatrixAt(j,HIDE);continue}
+  const sp=GLIDE,bright=(q?.24+2.4*ten:(.65+1.35*lv+1.*zone))*showB;spinF+=dF*(.05+.25*lv+.5*zone);if(SHOW||HU)frames3.forEach((o,i)=>{o.visible=i===wi;if(i!==wi)return;for(let j=0;j<FR;j++){const n=b+1+j-1,d=(n-bt)*sp;if(d<-4||!on){o.setMatrixAt(j,HIDE);continue}
       const big=((n%4)+4)%4===0,k=bright*Math.exp(-d*.012)*Math.min(1,(FR*sp-sp-d)/30)*(1+1.6*kick*(j<3?1:.4)),r=(big?1.15:1)*(1+.05*kick);
       _lq.setFromAxisAngle(_ld.set(0,0,1),sc===1?spinF*(n&1?1.4:-1.4):sc===2?n*.21+spinF*.6:Math.sin(spinF+n*.35)*.22*(lv+zone));const sw=sc===3?Math.min(1,d/50):0;o.setMatrixAt(j,_lm.compose(_lp.set(Math.sin(n*.5+spinF)*7*sw,6+Math.cos(n*.37+spinF)*3*sw,-d),_lq,_ls.set(6.6*r,(sc===1||sc===2?7.2:9.4)*r,1)));o.setColorAt(j,_lc.copy(cols[big?1:((n%2)+2)%2]).lerp(WHITE,big?.35:0).multiplyScalar(Math.max(0,k)))}
     o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true});
   // level meters
-  if(WILD)for(let i=0;i<EQN;i++){const tt=t-i*.045,p=((beatAt(tt)%1)+1)%1,v=on*(q?.12+.5*ten*Math.random():(.16+.84*Math.exp(-p*4.5)*Math.min(1,.45+e*.6)+(hatsOn(tt)?.35*Math.exp(-(((p+.5)%1))*7):0))),h=.4+v*(10+4*zone)*(.75+.25*Math.sin(i*2.4+b));for(const s of[0,1]){eq.setMatrixAt(i*2+s,_lm.compose(_lp.set((s?1:-1)*(7.6+i*.1),-.2,-20-i*2.5),_li,_ls.set(.62,h,.62)));eq.setColorAt(i*2+s,_lc.copy(cols[1]).lerp(cols[0],Math.min(1,v)).multiplyScalar(.5+1.3*v))}}
+  if(SHOW)for(let i=0;i<EQN;i++){const tt=t-i*.045,p=((beatAt(tt)%1)+1)%1,v=on*(q?.12+.5*ten*Math.random():(.16+.84*Math.exp(-p*4.5)*Math.min(1,.45+e*.6)+(hatsOn(tt)?.35*Math.exp(-(((p+.5)%1))*7):0))),h=.4+v*(10+4*zone)*(.75+.25*Math.sin(i*2.4+b));for(const s of[0,1]){eq.setMatrixAt(i*2+s,_lm.compose(_lp.set((s?1:-1)*(7.6+i*.1),-.2,-20-i*2.5),_li,_ls.set(.62,h,.62)));eq.setColorAt(i*2+s,_lc.copy(cols[1]).lerp(cols[0],Math.min(1,v)).multiplyScalar(.5+1.3*v))}}
   eq.material.uniforms.uK.value=kick;eq.instanceMatrix.needsUpdate=eq.instanceColor.needsUpdate=true;
   // sparks: forward with the kick, sucked in while the drop builds
   travel+=dF*(q?3-46*ten*ten:7+34*kick*on+70*Math.max(0,fire-.7));for(let i=0;i<EM;i++){const m=emB[i],z=(((m[2]-travel*m[3])%80)+80)%80,w=1-.75*ten*(1-z/80);emP[i*3]=m[0]*w+Math.sin(t*.5+i)*.5;emP[i*3+1]=(m[1]-5)*w+5+Math.sin(t*.8+i*1.7)*.4+(i&1?kick:hat)*.7;emP[i*3+2]=-z}
