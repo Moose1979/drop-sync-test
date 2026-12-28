@@ -7,7 +7,7 @@ try{for(const s of get('htb-mine',[]))if(/^u\d+$/.test(s.id))WORLDS[s.id]=[0,1,2
 // which room, and with it which song: the one asked for, or any song that starts in the next room
 let id=q.get('s'),w=WORLDS[id];const asked=w!==undefined;if(!asked){const away=get('htb-hidden',[]),last=get('htb-room',1);for(let i=1;i<6&&w===undefined;i++){const r=(last+2*i)%5,l=Object.keys(WORLDS).filter(k=>WORLDS[k]===r&&!away.includes(k));if(l.length){w=r;id=l[Math.floor(Math.random()*l.length)]}}if(w===undefined){id=Object.keys(WORLDS)[0];w=WORLDS[id]}}
 try{localStorage.setItem('htb-room',w)}catch(e){}
-const COLS=[['#ff7a22','#2ab4ff'],['#ff35dc','#2a9cff'],['#ff2a1a','#2ad4ff'],['#ff2a22','#4a70ff'],['#3a34ff','#ff9a34']][w];
+const COLS=[['#ff7a22','#2ab4ff'],['#ff35dc','#2a9cff'],['#ff2a1a','#2ad4ff'],['#ff2a22','#4a70ff'],['#ff9a34','#5a3cff']][w];
 // ---- the faces: solid blocks and rings, as in the game, plain or with a letter
 const hsl=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m||1e-6;return [60*(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4),100*d/(1-Math.abs(M+m-1)||1)]};
 const face=(x,Z,ch,ring,col)=>{const [H,St]=hsl(col),C=(l,a=1)=>`hsla(${H},${St}%,${l}%,${a})`,k=Z/512;x.save();x.scale(k,k);x.fillStyle='#000';x.fillRect(0,0,512,512);x.lineJoin='round';
