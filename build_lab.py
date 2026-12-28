@@ -128,7 +128,7 @@ def build(name, title, to=None):
     for a, b in ([PICKER, RUN_ON] + LIGHTER + PATCHES[1:] if name == "blocks" else PATCHES):
         js = swap(js, a, b)
     js = js.replace("__SONGS__", json.dumps(songs(), separators=(",", ":")), 1)
-    js += read("lab/shared.js") + "{" + read(f"lab/{name}.js").replace("//__INTRO__", read("lab/intro.js") if name == "blocks" else "") + "}\n"  # own block: names may repeat the engine's
+    js += read("lab/shared.js") + "{" + read(f"lab/{name}.js").replace("//__INTRO__", read("lab/intro.js") if name == "blocks" else "").replace("//__LOOKS__", read("lab/looks.js") if name == "blocks" else "") + "}\n"  # own block: names may repeat the engine's
     head = read("src/head.html").replace("Hit the Beat v__VERSION__", title).replace("Hit the Beat", "Block Party").replace("</style>", CSS + "</style>", 1)
     head = swap(head, "<p>Notes don't count while this is open.</p>", "")
     head = swap(head, '<div id="msg"></div>', '<canvas id="lab"></canvas><div id="msg"></div>')
