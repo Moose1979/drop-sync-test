@@ -1,0 +1,37 @@
+# python3 mktest.py <builder's page> <out dir> : test page, always in Pacha, own scores, a button for today's blocks / new ones
+import sys,os,shutil
+src,out=sys.argv[1:3];s=open(src).read();R='/home/user/drop-sync-test/v50/'
+def sw(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b)
+sw('worldAt=t=>OPEN?OPEN.w:(SONG.world+dropsBefore(t)+roomTurns().filter(x=>t>=x).length)%NWORLD;','worldAt=t=>4;')
+sw('<title>Block Party v49</title>','''<title>Block test</title><meta name="robots" content="noindex">
+<script>
+if(!/[?&]s=/.test(location.search))location.replace(location.pathname+'?s=ritmo');
+// scores and settings made here stay here; the real game's are only read
+(()=>{const P='blocktest:',S=Storage.prototype,g=S.getItem,w=S.setItem,r=S.removeItem;
+S.getItem=function(k){if(k==='htb-look')return null;const v=g.call(this,P+k);return v===null?g.call(this,k):v};
+S.setItem=function(k,v){w.call(this,P+k,v)};S.removeItem=function(k){r.call(this,P+k)}})();
+</script>''')
+i=s.rindex('</body>')
+s=s[:i]+'''<div id="bt" style="position:fixed;z-index:99999;right:8px;top:calc(env(safe-area-inset-top,0px) + 96px);font:700 10px system-ui;text-align:center;color:#fff">
+<button id="btb" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px">NEW</button><div id="btf" style="margin-top:3px;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none"></div></div>
+<script>(()=>{const b=document.getElementById('btb'),f=document.getElementById('btf');let old=false;
+for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b.addEventListener(e,x=>x.stopPropagation());
+b.addEventListener('click',e=>{e.stopPropagation();old=!old;window.__face=old?0:undefined;b.textContent=old?'TODAY':'NEW'});
+let n=0,slow=0,t0=performance.now(),l=t0;(function k(t){n++;if(t-l>34)slow++;l=t;if(t-t0>2000){f.textContent=Math.round(n*1000/(t-t0))+' fps · '+slow+' slow';n=slow=0;t0=t}requestAnimationFrame(k)})(t0)})();</script>
+'''+s[i:]
+# the room's hexagons in the colours of the blocks: uM 0 = as in v49, 1 = violet and gold, 2 = violet, pink and gold
+T="float k=fract((floor(d*2.-ph))*.5)*2.;return vec3(.012,.012,.09)+mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k)*l*1.25;}"
+assert s.count(T)==2
+s=s.replace(T,"""float n=floor(d*2.-ph),k=fract(n*.5)*2.,m=mod(n,3.);vec3 V=vec3(.30,.07,1.),G=vec3(1.,.50,.05),P=vec3(.80,.06,.95);
+ vec3 a=uM<.5?mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k):uM<1.5?mix(V,G*.9,k):(m<.5?V:m<1.5?P:G*.9);return (uM<.5?vec3(.012,.012,.09):vec3(.022,.010,.075))+a*l*1.25;}""")
+sw("uniform float uK,uT,uV,uS,uF;varying vec2 vL,vC;","uniform float uK,uT,uV,uS,uF,uM;varying vec2 vL,vC;")
+sw("uniform float uK,uT,uV,uF;varying vec2 vL,vU;","uniform float uK,uT,uV,uF,uM;varying vec2 vL,vU;")
+sw("uS:{value:0},uF:{value:0}},mk=mir","uS:{value:0},uF:{value:0},uM:{value:1}},mk=mir")
+sw("u.uK.value=kick;u.uT.value=bt;u.uF.value=t;MK.hv","u.uK.value=kick;u.uM.value=window.__pal??1;u.uT.value=bt;u.uF.value=t;MK.hv")
+sw("""let old=false;""","""let old=false,pal=1;const b2=document.getElementById('btc');b2.addEventListener('click',e=>{e.stopPropagation();pal=(pal+1)%3;window.__pal=pal;b2.textContent=['ROOM NOW','ROOM A','ROOM B'][pal]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b2.addEventListener(e,x=>x.stopPropagation());""")
+sw(""">NEW</button>""",""">BLOCKS NEW</button><br><button id="btc" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">ROOM A</button>""")
+sw("old?'TODAY':'NEW'","old?'BLOCKS TODAY':'BLOCKS NEW'")
+os.makedirs(out,exist_ok=True);open(out+'/index.html','w').write(s)
+for d in('rooms','snd'):shutil.copytree(R+d,out+'/'+d,dirs_exist_ok=True)
