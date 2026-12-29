@@ -4,7 +4,7 @@ src,out=sys.argv[1:3];s=open(src).read();R='/home/user/drop-sync-test/v50/'
 def sw(a,b):
     global s
     assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b)
-sw('worldAt=t=>OPEN?OPEN.w:(SONG.world+dropsBefore(t)+roomTurns().filter(x=>t>=x).length)%NWORLD;','worldAt=t=>window.__room??1;')
+sw('worldAt=t=>OPEN?OPEN.w:(SONG.world+dropsBefore(t)+roomTurns().filter(x=>t>=x).length)%NWORLD;','worldAt=t=>window.__room??4;')
 sw('<title>Block Party v49</title>','''<title>Block test</title><meta name="robots" content="noindex">
 <script>
 if(!/[?&]s=/.test(location.search))location.replace(location.pathname+'?s=ritmo');
@@ -21,9 +21,9 @@ for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','
 b.addEventListener('click',e=>{e.stopPropagation();old=!old;window.__face=old?0:undefined;b.textContent=old?'TODAY':'NEW'});
 let n=0,slow=0,t0=performance.now(),l=t0;(function k(t){n++;if(t-l>34)slow++;l=t;if(t-t0>2000){f.textContent=Math.round(n*1000/(t-t0))+' fps · '+slow+' slow';n=slow=0;t0=t}requestAnimationFrame(k)})(t0)})();</script>
 '''+s[i:]
-# Pacha's colours change every 16 bars, room and blocks together over two bars: always a warm solid and a cool open one
+# Pacha's colours change only where the game would change rooms (a drop, or 64 bars without one), room and blocks together over two bars: always a warm solid and a cool open one
 sw("return w===4?[b,a,bc.clone()]","return w===4&&!pairOff?[a,b,bc.clone()]:w===4?[b,a,bc.clone()]")
-sw("if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));","if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!!OPEN||window.__pal===0;if(w===4&&!pairOff){const u=window.__pal===2?0:Math.max(0,beatAt(gt()))/64,i=Math.floor(u),f=Math.min(1,(u-i)*8),e=i?f*f*(3-2*f):1,P=PAIR[i%3],O=PAIR[(i+2)%3];a.copy(O[0]).lerp(P[0],e);b.copy(O[1]).lerp(P[1],e)}")
+sw("if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));","if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!!OPEN||window.__pal===0;if(w===4&&!pairOff){const t_=gt(),ch=[...SECS.map(x=>x.drop),...roomTurns()].filter(x=>x<=t_).sort((x,y)=>x-y),i=window.__pal===2?0:ch.length,f=i?Math.min(1,(t_-ch[i-1])/(2*BAR)):1,e=i?f*f*(3-2*f):1,P=PAIR[i%3],O=PAIR[(i+2)%3];a.copy(O[0]).lerp(P[0],e);b.copy(O[1]).lerp(P[1],e)}")
 sw("const COL=()=>{","const PAIR=[[0xffa62e,0x7a4cff],[0xff38a8,0x2c78ff],[0xff8a2a,0x10b4ff]].map(p=>p.map(x=>new THREE.Color(x)));const COL=()=>{")
 # the room's hexagons in the colours of the blocks: uM 0 = as in v49, 1 = violet and gold, 2 = violet, pink and gold
 T="float k=fract((floor(d*2.-ph))*.5)*2.;return vec3(.012,.012,.09)+mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k)*l*1.25;}"
@@ -34,8 +34,8 @@ sw("uniform float uK,uT,uV,uS,uF;varying vec2 vL,vC;","uniform float uK,uT,uV,uS
 sw("uniform float uK,uT,uV,uF;varying vec2 vL,vU;","uniform float uK,uT,uV,uF,uM;uniform vec3 uG,uV2;varying vec2 vL,vU;")
 sw("uS:{value:0},uF:{value:0}},mk=mir","uS:{value:0},uF:{value:0},uM:{value:1},uG:{value:new THREE.Color()},uV2:{value:new THREE.Color()}},mk=mir")
 sw("u.uK.value=kick;u.uT.value=bt;u.uF.value=t;MK.hv","u.uK.value=kick;u.uM.value=window.__pal??1;{let c=COL();if(PSYONE&&psyB>.02)c=psyAll(c,bt);const f=(o,x)=>{o.copy(x);const m=Math.max(o.r,o.g,o.b,.01);o.multiplyScalar(1/m)};f(u.uG.value,c[0]);f(u.uV2.value,c[1])}u.uT.value=bt;u.uF.value=t;MK.hv")
-sw("""let old=false;""","""let old=false,pal=1;const b3=document.getElementById('btr');let ri=0;b3.addEventListener('click',e=>{e.stopPropagation();const L=[[1,'HI'],[4,'PACHA']];ri=(ri+1)%L.length;window.__room=L[ri][0];b3.textContent=L[ri][1]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b3.addEventListener(e,x=>x.stopPropagation());const b2=document.getElementById('btc');b2.addEventListener('click',e=>{e.stopPropagation();pal=(pal+1)%3;window.__pal=pal;b2.textContent=['ROOM v49','COLOURS CHANGE','COLOURS STAY'][pal]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b2.addEventListener(e,x=>x.stopPropagation());""")
-sw(""">NEW</button>""",""">BLOCKS NEW</button><br><button id="btr" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">HI</button><br><button id="btc" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">COLOURS CHANGE</button>""")
+sw("""let old=false;""","""let old=false,pal=1;const b3=document.getElementById('btr');let ri=0;b3.addEventListener('click',e=>{e.stopPropagation();const L=[[4,'PACHA'],[1,'HI']];ri=(ri+1)%L.length;window.__room=L[ri][0];b3.textContent=L[ri][1]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b3.addEventListener(e,x=>x.stopPropagation());const b2=document.getElementById('btc');b2.addEventListener('click',e=>{e.stopPropagation();pal=(pal+1)%3;window.__pal=pal;b2.textContent=['ROOM v49','COLOURS CHANGE','COLOURS STAY'][pal]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b2.addEventListener(e,x=>x.stopPropagation());""")
+sw(""">NEW</button>""",""">BLOCKS NEW</button><br><button id="btr" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">PACHA</button><br><button id="btc" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">COLOURS CHANGE</button>""")
 sw("old?'TODAY':'NEW'","old?'BLOCKS TODAY':'BLOCKS NEW'")
 os.makedirs(out,exist_ok=True);open(out+'/index.html','w').write(s)
 for d in('rooms','snd'):shutil.copytree(R+d,out+'/'+d,dirs_exist_ok=True)
