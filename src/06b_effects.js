@@ -46,7 +46,7 @@ const jetM=()=>fxMat(`float age=uPl,y=1.-vU.y,x=(vU.x-.5)*2.;vec2 q=vec2(vU.x*.5
 // drifting smoke with a glow inside it; thins out toward the floor so it never covers the notes
 const smokeM=(k,seed,glow)=>fxMat(`vec2 p=vL.xy*vec2(.021,.034);float n=texture2D(tN,p+vec2(uT*.012+${seed.toFixed(2)},uT*.004)).r,m=texture2D(tN,p*2.1+vec2(-uT*.017,${seed.toFixed(2)})).g;float d=smoothstep(.28,.78,n*.62+m*.45);
  float r=length(vL.xy*vec2(.055,.13)+vec2(0.,.25));a=clamp(d*${k.toFixed(2)}+.12,0.,1.)*smoothstep(0.,.3,vU.y)*smoothstep(0.,.3,1.-vU.y)*smoothstep(0.,.32,min(vU.x,1.-vU.x));
- c=(vec3(.24,.012,.022)+vec3(1.,.24,.04)*exp(-r*r*1.6)*${glow.toFixed(2)}*(.65+.7*uKick+.8*uFire))*(.12+1.2*d)*uLit;`,{transparent:true,depthWrite:false});
+ c=(vec3(.24,.012,.022)+vec3(1.,.17,.02)*exp(-r*r*1.6)*${glow.toFixed(2)}*(.42+.4*uKick+.12*uFire))/* v51: brighter than this it burnt out to cream, brown behind the glass */*(.12+1.2*d)*uLit;`,{transparent:true,depthWrite:false});
 
 // ---- mirror ball: fan of hard white beams that snaps to a new spread on every kick; one gold spotlight in the breakdown
 const fanM=fxMat(`vec2 p=vL.xy;float r=length(p),an=atan(p.x,p.y),dust=.55+.9*texture2D(tN,p*.03+vec2(uT*.01,uT*.006)).g,st=floor(uBeat),sn=1.-exp(-fract(uBeat)*13.),f=0.;
