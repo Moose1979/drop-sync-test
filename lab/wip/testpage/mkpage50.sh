@@ -1,2 +1,3 @@
 # all/final/new.html -> site/blocks-test : test page first, then Pacha's and Hi's screens on top
 cd /tmp/claude-0/s/670453322674/scratchpad/tp && cp ../all/final/new.html allnew.html && rm -rf site && python3 mktest4.py allnew.html $PWD/site/blocks-test && python3 ../all/screen.py site/blocks-test/index.html site/x.html && python3 ../all/screen_hi.py site/x.html site/blocks-test/index.html && python3 ../all/colours_stereo.py site/blocks-test/index.html site/x.html && mv site/x.html site/blocks-test/index.html
+python3 ../all/wait1.py site/blocks-test/index.html site/x.html && mv site/x.html site/blocks-test/index.html
