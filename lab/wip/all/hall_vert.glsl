@@ -1,6 +1,7 @@
- if(Rm==1){float s=max(aB.z-1.,0.),a=mod(s,256.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,0.,0.); // where its field stands
-  if(!lamp){float hh=floor((aB.w+8.)/16.),H9=max(hh/64.,.1);vQ[1]=sl?vec4(aB.y,H9,aB.x,aB.w-16.*hh):vec4(.45,.45,0.,0.);if(sl&&aB.y>.5){float t=smoothstep(1.15,1.6,aB.y/H9);vQ[0].zw=vec2(aB.y*t,H9*(1.-t))/3.;} // half the size of the whole window, the block's place in it. Bars: one upright and two across; in a wide window the upright parts in two and the others close up, so they slide and never jump
-   vE4.zw=vec2(.36*sin(T*.45),-.20+.26*cos(T*.31)); // the sun behind the glass
-   vQ[2]=vec4(c_+vec3(.0,.22,.015)*c_.r,(sl?floor(s/256.)/16.:aB.y)*1.6);vQ[3]=vec4(mix(vQ[2].rgb,vec3(1.42,1.10,.58),lf<.9?.26:1.),0.);} // gold, and the white of the sun
-  else{float rr=sl?floor((aB.x+16.)/32.):0.,R=max(rr/32.,.4),l=bI*1.5708;vQ[0].z=aB.x-32.*rr;vQ[0].w=1./R;vE4.zw=vec2(cos(l),sin(l)); // where its heart is, how much room there; the light that runs round
-   for(int i=0;i<3;i++){float f=float(i),an=-.24+.07*sin(bI*.7854-f*.6);vQ[1+i]=vec4(cos(an),sin(an),.030*sin(bI*.7854-f*.6-.5),-.060+(.075-.006*f)*f);}vB.x=hit(fract(KP+.86),3.4)*am;vB.z=hit(fract(KP+.72),3.4)*am;}} // three rings hang one under another, seen from below, all leaning the same way, each swaying a little after the one above; the kick goes down through them
+#if RM==1
+ if(Rm==1){float s=mod(max(aB.z-1.,0.),256.),k=fract(uBt),l9=uLive,j=(sl?1.:.85)*(l9<.4?mix(.12,.45,l9*2.5):mix(.45,1.,l9*1.667-.667)),js=(sl?1.:.85)*(l9<.4?mix(.05,.28,l9*2.5):mix(.28,1.,l9*1.667-.667)),x=max(k-.14,0.),m=mod(floor(aB.x*16.+.5),32.);ivec2 A=ivec2(int(mod(s,10.))*16,144+int(s/10.));
+  vQ[2]=vec4(j*hit(k,4.),js*smoothstep(0.,.14,k)*exp(-x*3.6)*(.35+.65*cos(x*6.))*(1.-smoothstep(.88,1.,k))+(1.-l9)*.16*sin(uHp.y*1.3+m),cos(aP.w),sin(aP.w));vQ[1]=vec4(vec2(A),0.,0.); // the kick; the spring in a crown; how far the block is turned (the horizon stays level); where its list of bodies stands
+  if(lamp){vQ[0]=vec4(0.,0.,.5,1.+2.*m);if(!sl){float y=fract(uHp.z+m*.29),an=m*2.74+7.854*smoothstep(.28,.98,y)+uHp.y*.5;vQ[3]=vec4(smoothstep(.30,.46,y)*(1.-smoothstep(.80,.94,y)),cos(an),sin(an),0.);}}
+  else{if(sl){vQ[0]=texelFetch(uFi,A,0);vQ[3]=texelFetch(uFi,A+ivec2(1,0),0);}else{vQ[0]=vec4(0.,.44,.25,1.+2.*m);vQ[3]=vec4(.82,2.7,1.,0.);}
+   float K=uHp.x,f=fract(K);vQ[0].z*=1.+(sl?.17:.13)*vQ[2].x+.025*sin(uHp.y*1.7+m);vQ[1].z=vQ[3].w;vQ[1].w=floor(K)+mix(f,1.-(1.-f)*(1.-f)*(1.-f),.55*l9*l9);}} // the arcs: one sets off on each beat, quickly first (quickly only in psychedelic). uLive: 0 Calm, .4 normal, 1 psychedelic; uHp: how far the arcs, the slow clock and the slipping discs are, kept in step in the page (HL)
+#endif
