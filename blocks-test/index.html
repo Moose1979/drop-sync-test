@@ -2118,15 +2118,15 @@ p=q*(uPass>.5?1.12:1.75);float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y
   if(!lamp){vQ[2]=vec4(c_*.70+vec3(.75,.62,.60),0.);vQ[3]=vec4(mix(c_,vec3(1.25,.50,.19),.80),0.);}} // where its field stands; solid: white with a breath of its colour, and its warm end
  if(Rm==3){bool sm=aB.x<-5000.;float sd=sl?(sm?-aB.x-6000.:0.):aB.x,s=max(floor(aB.z)-1.,0.),bt=floor(uBt),r1=fract(sin(bt*12.99+sd*78.2)*4375.85),u=(fract(uBt)-.15-.5*fract(r1*7.))*7.;vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(s/16.)*10.+5.)/160.,sd,sl||r1<.90||uCa>.5?1.:1.-.55*smoothstep(0.,.4,1.-abs(u))); // where its line is noted; its own moment; now and then a tube flickers, one beat in ten, never with Calm lights
   vQ[1]=vec4(max(hue(c_,.22),0.)*1.25+vec3(.10,.03,.0),sl?(sm?0.:aB.x<-500.?1.:2.):0.);vQ[2]=vec4(max(hue(c_,.30),0.)*.55+vec3(1.25,1.12,1.0),sl?fract(aB.z)*1.1111:0.);} // the glow and the white-hot core; .w: which line (0 its own, 1 an old one going out, 2 the patch's), and how far out, or how bright the tip
- if(Rm==3&&!lamp){float ta=uBt*(1.-.5*uCa)*.589049+(sl?aB.w-2.:aB.x)*6.28319;vQ[0].xy=vec2(2.620+.930*sin(ta+.800),5.340+.600*sin(ta+.800));vQ[3]=vec4(5.560+1.420*sin(ta+.410),1.940+1.450*sin(ta+4.130),1.990+.750*sin(ta+6.260),0.);} // solid: its own moment in the round of figures
+ if(Rm==3&&!lamp){float ta=(2.*uFlow-uBt*(1.-.5*uCa))*.589049+(sl?aB.w-2.:aB.x)*6.28319;vQ[0].xy=vec2(2.620+.930*sin(ta+.800),5.340+.600*sin(ta+.800));vQ[3]=vec4(5.560+1.420*sin(ta+.410),1.940+1.450*sin(ta+4.130),1.990+.750*sin(ta+6.260),0.);} // solid: its own moment in the round of figures
  if(Rm==4){float sd=sl?0.:aB.x+aB.y*3.,pk=min(1.,uAmp*2.)*(1.-.62*uCa); // where the field stands; for the speaker how far its folds have wandered, and its breath
   if(P5){float s=mod(aB.z-1.,256.);vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(s/16.)*10.+5.)/160.,0.,0.);}
-  if(!lamp)vQ[1]=vec4(0.,0.,fract(T*.40+sd*.31),sin(T*1.9+sd));
+  if(!lamp)vQ[1]=vec4(0.,0.,fract(T*.20+uFlow*.1+sd*.31),sin(T*1.9+sd));
   else vQ[1]=vec4(max(hue(c_,-.42),0.),0.);}
 #if RM==4
  vW9=w/uS;
 #endif
- if(Rm==5){vQ[1]=vec4(c_*vec3(1.34,1.22,1.)+vec3(.02,.02,.010),max(min(1.,uAmp*2.),.45)*(1.-.6*uCa)*1.3*smoothstep(0.,.07,KP)*exp(-KP*4.5)*cos(KP*7.5));vQ[2]=vec4(lamp?max(hue(c_,.62),0.)*.95+vec3(.10,.0,.05):max(hue(c_,-.95),0.)*1.05+vec3(.10,.03,.06),KP);vQ[3]=vec4(max(hue(c_,-.30),0.)*.85+vec3(.0,.04,.05),0.); // gold: its light; violet: the pink and the blue of the room's screen
+ if(Rm==5){vQ[1]=vec4(c_*vec3(1.34,1.22,1.)+vec3(.02,.02,.010),max(min(1.,uAmp*2.),.45)*(1.-.6*uCa)*1.3*smoothstep(0.,.07,KP)*exp(-KP*4.5)*cos(KP*7.5)*mix(.5,1.,uShow));vQ[2]=vec4(lamp?max(hue(c_,.62),0.)*.95+vec3(.10,.0,.05):max(hue(c_,-.95),0.)*1.05+vec3(.10,.03,.06),uShow>.5?KP:fract(uFlow*.8));vQ[3]=vec4(max(hue(c_,-.30),0.)*.85+vec3(.0,.04,.05),0.); // gold: its light; violet: the pink and the blue of the room's screen
   if(P5){float s=aB.z-1.,a=mod(s,256.);s=floor(s/256.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,mod(s,64.)/16.-2.,floor(s/64.)/16.-2.);}} // where the block's field stands, and how far its flow still is from the common one
 gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`,FS=`#version 300 es
 #ifndef RM
@@ -2291,16 +2291,16 @@ const int F=RM;
    vec2 P=p*.5;vec3 or_=vQ[1].rgb,ho=vQ[2].rgb,pk=vec3(c.r*1.15,c.g*.35+.02,c.r*.20+c.b*.3)*1.15,k_;bool ow=sl&&vB.w>=1000.;
    #define WV(D_,K_,F_,f_,g_) {float q_=(K_)*dot(D_,z)+F_;f_+=cos(q_);g_-=(K_)*sin(q_)*D_;}
    #define TREM(z_,A_,B_) (z_+(A_)*vec2(sin(z_.y*B_+bI*14.52992),sin(z_.x*B_*.87-bI*12.37002)))
-   float f9=0.,sd=sl?(ow?0.:vB.w-2.):vB.x;vec2 g9=vec2(0.),PF=P+vB.xy;float wl=w_>.999?1.:clamp(w_*2.3-2.6*(.5-max(abs(P.x),abs(P.y))),0.,1.);vec2 gw=wl>0.&&wl<1.?15.6*wl*(1.-wl)*(abs(P.x)>abs(P.y)?vec2(sign(P.x),0.):vec2(0.,sign(P.y))):vec2(0.);wl*=wl*(3.-2.*wl); // the change begins where blocks touch, so their lines meet first, and runs inwards
+   float sh=uShow,fl=2.*uFlow-bI,f9=0.,sd=sl?(ow?0.:vB.w-2.):vB.x;vec2 g9=vec2(0.),PF=P+vB.xy;float wl=w_>.999?1.:clamp(w_*2.3-2.6*(.5-max(abs(P.x),abs(P.y))),0.,1.);vec2 gw=wl>0.&&wl<1.?15.6*wl*(1.-wl)*(abs(P.x)>abs(P.y)?vec2(sign(P.x),0.):vec2(0.,sign(P.y))):vec2(0.);wl*=wl*(3.-2.*wl); // the change begins where blocks touch, so their lines meet first, and runs inwards
    if(wl<.999){float f1=0.;vec2 g1=vec2(0.),z=P;
-    if(ow){float tb=bI+.55*sin(bI*.785398),k2=5.9,v9=vB.w-1000.;z=P+vec2(mod(v9,64.),floor(v9/64.));z=TREM(z,.010+.022*hk,8.);
+    if(ow){float tb=fl+.55*sin(fl*.785398),k2=5.9,v9=vB.w-1000.;z=P+vec2(mod(v9,64.),floor(v9/64.));z=TREM(z,mix(.003,.010,sh)+mix(.013,.022,sh)*hk,8.);
     WV(vec2(.955,.296),k2,.300+0.58905*tb,f1,g1)
     WV(vec2(.014,1.000),k2,2.000-0.58905*tb,f1,g1)
     WV(vec2(-.947,.322),k2,4.000+0.39270*tb,f1,g1)
     WV(vec2(-.599,-.801),k2,1.000-0.39270*tb,f1,g1)
     WV(vec2(.576,-.817),k2,5.000+0.78540*tb,f1,g1)
     f1+=.12;}
-    else{z=TREM(z,.007+.020*hk,14.);float qd=floor(sd);if(qd>2.5)z=vec2(z.y,-z.x);else if(qd>1.5)z=-z;else if(qd>.5)z=vec2(-z.y,z.x); // its own moment in the round, turned its own way
+    else{z=TREM(z,mix(.002,.007,sh)+mix(.012,.020,sh)*hk,14.);float qd=floor(sd);if(qd>2.5)z=vec2(z.y,-z.x);else if(qd>1.5)z=-z;else if(qd>.5)z=vec2(-z.y,z.x); // its own moment in the round, turned its own way
     WV(vec2(.955,.296),8.5,vQ[0].x,f1,g1)
     WV(vec2(.014,1.000),8.5,vQ[0].y,f1,g1)
     WV(vec2(-.947,.322),8.5,vQ[3].x,f1,g1)
@@ -2308,37 +2308,37 @@ const int F=RM;
     WV(vec2(.576,-.817),8.5,vQ[3].z,f1,g1)
     f1+=.07;if(qd>2.5)g1=vec2(-g1.y,g1.x);else if(qd>1.5)g1=-g1;else if(qd>.5)g1=vec2(g1.y,-g1.x);}
     f9=f1*(1.-wl);g9=g1*(1.-wl)-f1*gw;}
-   if(wl>.001){float f2=.12,tb=bI+.55*sin(bI*.785398),k2=5.9;vec2 g2=vec2(0.),z=TREM(PF,.010+.022*hk,8.);
+   if(wl>.001){float f2=.12,tb=fl+.55*sin(fl*.785398),k2=5.9;vec2 g2=vec2(0.),z=TREM(PF,mix(.003,.010,sh)+mix(.013,.022,sh)*hk,8.);
     WV(vec2(.955,.296),k2,.300+0.58905*tb,f2,g2)
     WV(vec2(.014,1.000),k2,2.000-0.58905*tb,f2,g2)
     WV(vec2(-.947,.322),k2,4.000+0.39270*tb,f2,g2)
     WV(vec2(-.599,-.801),k2,1.000-0.39270*tb,f2,g2)
     WV(vec2(.576,-.817),k2,5.000+0.78540*tb,f2,g2)
     f9+=f2*wl;g9+=g2*wl+f2*gw;}
-   float d_=abs(f9)/sqrt(dot(g9,g9)+mix(4.,2.,w_)),ed=sr(e-.018,-w1,.5/w1),th=mix(.017,.024,w_)*(1.+.22*hk),q9=max(d_-th,0.); // how far to the next line (uBt starts again every 64 beats: every speed here is a multiple of 2 pi / 32)
+   float d_=abs(f9)/sqrt(dot(g9,g9)+mix(4.,2.,w_)),ed=sr(e-.018,-w1,.5/w1),th=mix(.017,.024,w_)*(1.+mix(.08,.22,sh)*hk),q9=max(d_-th,0.); // how far to the next line (uBt starts again every 64 beats: every speed here is a multiple of 2 pi / 32)
    vec2 y=sl?PF:P+sd*3.7;
    float h9=sin(y.x*1.3+y.y*1.1+bI*.392699),ra=pow(.5+.5*cos(y.x*2.3-y.y*1.7-bI*3.141593),7.)+pow(.5+.5*cos(y.y*2.1+y.x*1.1+bI*2.356194),9.); // red, orange-red, a little pink, drifting; and light that races along the lines
    k_=mix(c*1.35,or_*1.15,smoothstep(-.1,.95,h9));k_=mix(k_,pk*1.35,.65*smoothstep(-.78,-1.,h9));
-   float br=ed*(.86+.30*hk+ra*mix(.40,.90,w_)+.5*w_*(1.-w_)*4.*.5);
-   vec3 gr=c*vec3(.05,.03,.035)+mix(k_,c,.65)*((.36+.20*hk)*exp(-d_*d_*mix(80.,62.,w_))+.02)*(ed*.6+.4); // the glass glows close to the tubes, dark in between
+   float br=ed*(.86+mix(.12,.30,sh)*hk+mix(.05,0.,sh)+ra*mix(.40,.90,w_)*mix(.30,1.,sh)+.5*w_*(1.-w_)*4.*.5);
+   vec3 gr=c*vec3(.05,.03,.035)+mix(k_,c,.65)*((.36+mix(.08,.20,sh)*hk)*exp(-d_*d_*mix(80.,62.,w_))+.02)*(ed*.6+.4); // the glass glows close to the tubes, dark in between
    gr+=k_*(sr(th-d_,-w1,.5/w1)*1.25+.42*exp(-q9*q9*mix(800.,420.,w_)))*br+ho*sr(th*.55-d_,-w1,.5/w1)*br*.95;
    col=c*(.05+.05*dif);col=mix(col,gr*bo,in2);
    col+=(c*.80+vec3(.06))*sr(-abs(e),-.022-w1*.5,1./.016)*(.40+.30*he)*bo;}
 #endif
 
 #if RM<0||RM==3
- for(int o_=(Rm==3&&ty>.5)?0:1;o_<1;o_++){float d9=9.,dk=1.,tp=0.,md=vQ[1].w,fr=vQ[2].w,bo=lf<.9?(sl?1.65:1.45):1.,w1=px*.5;bool pt=sl&&md>.5;float w_=pt?1.:0.;vec2 u=p*.5/(1.+.04*hk);float T=1.13,ph=vQ[0].z,t0=0.,t1=T,sc=1.,s9=0.; // a tube in black glass that winds inwards without end
-   if(pt){vec4 X=texture(uFi,vQ[0].xy+p*.025);u=X.xy*(1.-.05*hk);sc=X.z;T=vB.x<-500.?vB.x+1000.:vB.x;ph=vB.y;t1=T;if(md<1.5){t0=vB.w-2.;dk=1.-.7*fr;}else t1=vB.w-2.;}
+ for(int o_=(Rm==3&&ty>.5)?0:1;o_<1;o_++){float d9=9.,dk=1.,tp=0.,md=vQ[1].w,fr=vQ[2].w,bo=lf<.9?(sl?1.65:1.45):1.,w1=px*.5;bool pt=sl&&md>.5;float w_=pt?1.:0.;float pu=hk*mix(.22,1.,uShow);vec2 u=p*.5/(1.+.04*pu);float T=1.13,ph=vQ[0].z,t0=0.,t1=T,sc=1.,s9=0.; // a tube in black glass that winds inwards without end
+   if(pt){vec4 X=texture(uFi,vQ[0].xy+p*.025);u=X.xy*(1.-.05*pu);sc=X.z;T=vB.x<-500.?vB.x+1000.:vB.x;ph=vB.y;t1=T;if(md<1.5){t0=vB.w-2.;dk=1.-.7*fr;}else t1=vB.w-2.;}
    else if(sl){t0=1.1*fr;dk=1.-.7*fr;}
-   float r9=length(u),wr=bI*mix(.125,.1875,w_),a=fract(atan(u.y,u.x)*.159155-wr+ph);
+   float r9=length(u),wr=(1.5*uFlow-.5*bI)*mix(.125,.1875,w_),a=fract(atan(u.y,u.x)*.159155-wr+ph);
    #define YT(t) (T<1.2?(t<1.?t*t:t)*.225:(t<1.?.5*t*t:t-.5)*.262/(T-.5))
    float jn=min(max(floor((T<1.2?1.:(.335-r9)*(T-.5)*3.81679+.5)-a+.5),max(1.,ceil(t0-a))),max(1.,floor(t1-a))); // the winding next to this point; besides it only the outermost can be nearer
    for(int j=0;j<2;j++){float t=(j==0?0.:jn)+a;if(t<t0||t>t1)continue;float l2=abs(r9-.335+YT(t))*sc;if(l2<d9){d9=l2;s9=t;}}
    for(int j=0;j<2;j++){float t=j==0?t0:t1,f=6.28319*(t+wr-ph);vec2 z=u-vec2(cos(f),sin(f))*(.335-YT(t));float l2=length(z)*sc;if(l2<d9){d9=l2;s9=t;}if(pt&&j==1&&md>1.5&&fr>0.){float m9=l2*l2;tp=fr*exp(-m9*24.);vec2 g9=floor(p*2.)+vQ[0].xy*97.+floor(uT2*16.);float r9_=rnd(g9);if(r9_>.62){vec2 y9=fract(p*2.)-.5-.5*(vec2(rnd(g9+3.1),rnd(g9+7.7))-.5);tp+=fr*1.8*exp(-dot(y9,y9)*110.)*exp(-m9*5.);}}} // both ends round
    col=c*(.001+.004*dif)+c*.004*(.5+.5*sin(bI*.785))*sr(d9,.05,3.)+uRoom*.002; // almost black, with a cool breath
-   float th=mix(.046,.034,w_)*(1.+mix(.20,.30,w_)*hk),z9=(s9-KP*mix(2.6,T+1.5,w_))*1.6,ru=exp(-z9*z9)*am*sr(1.-KP,0.,3.)*dk*(md>1.5?1.-fr:1.),br=(.86+.45*he+mix(.30,.55,w_)*hk+1.1*ru+2.*tp)*bo*vQ[0].w*dk,q_=max(d9-th,0.);
-   col+=c*(exp(-q_*30.)*(.17+.20*he+.6*ru)*dk+tp*.8)*bo;
-   col+=(c*1.0+.14)*sr(-d9,-th-mix(.018,.012,w_)-w1*.5,mix(42.,62.,w_))*br+vec3(.72,.66,.60)*sr(-d9,-th*.72-w1*.3,1./(th*.45))*br;}
+   float th=mix(.032,.0265,w_)*(1.+mix(.22,.34,w_)*pu),z9=(s9-KP*mix(2.6,T+1.5,w_))*1.6,ru=exp(-z9*z9)*am*sr(1.-KP,0.,3.)*dk*(md>1.5?1.-fr:1.),br=(.95+.45*he+mix(.30,.55,w_)*pu+1.1*ru*mix(.3,1.,uShow)+2.*tp)*bo*vQ[0].w*dk,q_=max(d9-th,0.);
+   col+=c*(exp(-q_*26.)*(.23+.20*he+.6*ru)*dk+tp*.8)*bo;
+   col+=(c*1.0+.14)*sr(-d9,-th-mix(.013,.0105,w_)-w1*.5,mix(58.,72.,w_))*br+vec3(.72,.66,.60)*sr(-d9,-th*.72-w1*.3,1./(th*.45))*br;}
 #endif
 
 #if RM<0||RM==4
@@ -2351,7 +2351,7 @@ const int F=RM;
    if(sl)sp=0.;else sp*=.25;float li=max(X.w-1.,0.),re=lf<.9?2.3:1.,w1=px*.5,big=clamp(R*1.8-.63,0.,1.),z9=sr(X.z,0.,9.),r9=mix(length(po)/R,X.y,z9);
    if(sl)in_*=sr(X.x,.036,60.);
    vec3 c9=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.35),0.);
-   float KQ=fract(uBt-dl),am9=min(1.,uAmp*2.)*(1.-.62*uCa),ki=am9*exp(-KQ*3.4)*sr(KQ,0.,14.),pp=ki*(1.+.22*big)+.06*vQ[1].w; // the kick pushes the cone out and it sinks back, a touch later the further from the ball in the room; between the kicks it breathes
+   float KQ=fract(uBt-dl),am9=min(1.,uAmp*2.)*(1.-.62*uCa),ki=am9*mix(.6,1.,uShow)*exp(-KQ*3.4)*sr(KQ,0.,14.),pp=ki*(1.+.22*big)+.06*vQ[1].w; // the kick pushes the cone out and it sinks back, a touch later the further from the ball in the room; between the kicks it breathes. In play the push is .6 of the show's
    float r=r9*.74,Q=r/(1.+.17*pp),pt=w1/R*.74,ht=.30+.55*ki;
    col=c9*(.40+.26*dif-.10*p.y*(sl?0.:1.))+c9*.10*ki; // a speaker, as up to v49: a glowing plate, a dark cone with its folds, a bright cap
    vec3 cn=c9*(.03+.20*smoothstep(.25,.7,Q))*(.8+.5*(1.-z9)*dot(po/max(length(po),1e-4),vec2(-.4,-.8)));{float a=sin(Q*24.-vQ[1].z*6.2832);a*=a;a*=a;cn+=c9*(.13+.16*ki)*a*a*sr(Q,.33,9.)*sr(.73-Q,0.,14.);} // its folds wander slowly outwards
@@ -2374,10 +2374,10 @@ const int F=RM;
    if(sl){X=texture(uFi,vQ[0].xy+p*.025);gx=vB.x*3.;W9=max((vB.w-1.)*3.,2.7);}
 #endif
    if(sl)sp=0.;if(sl)in_*=sr(X.x,.036,60.);float w=min(X.w,1.),li=max(X.w-1.,0.),re=lf<.9?1.9:1.,w1=px*.5,x=X.x-.062; // a sound wave of upright pointed lenses. When blocks join, the middle three of each move apart, the outer two go, and each grows as tall as the form is at its place
-   float qx=q2.x+w*(vB.x*step(.5,st)+q2.x)*.33/(W9-.33),gap=mix(.152,.3333,w),i=clamp(floor(qx/gap+.5),-2.,2.),out9=abs(i)>1.5?(abs(i+gx)<W9&&w>.5?2.*w-1.:max(1.-2.*w,0.)):1.,gi=abs(i+gx*w),m9=min(gi/mix(2.7,W9,w),1.),bt=fract(bI-gi*mix(.16,.10,w)),en=sr(bt,0.,9.)*exp(-bt*2.6)*(1.-.55*uCa),sl9=.5+.5*sin(T*2.3-gi*1.15+(i+gx)*.35); // every lens swells with the music, a little later the further out it stands, and breathes on its own
-   float b=max(X.z*(1.-mix(.62,.40,w)*m9*m9)*(.52+.25*sl9+.33*en)*out9,.004),a=mix(.152,.205,w)*(.20+.09*sl9+.17*en)*out9,yy=X.y/b,ax=abs(qx-i*gap),f=yy<1.?(a*(1.-yy*yy)-ax)/sqrt(1.+4.*a*a*yy*yy/(b*b)):-length(vec2(ax,X.y-b));
-   float rf=fract(yy*.30-T*.45+(i+gx)*.21+(qx<i*gap?.0:.5))-.5,rn=exp(-rf*rf*70.),lw=mix(.010,.0155,w),lk=abs(f);vec3 C=mix(c,vQ[1].rgb,.5+.5*sin(T*.9+(i+gx)*1.1)); // rn = a light that runs along the outlines
-   vec3 L=(C*.95+.34+(.35+.35*w)*en+.7*rn)*sr(lw-lk,-w1,1./(.009+1.5*w1))*(.75+.55*en+.5*rn)+C*exp(-lk*mix(34.,20.,w))*max(1.-ax/gap*2.,0.)*min(1.8,3.*max(1.-ax/gap*2.,0.))*(.16+.45*en+.35*rn);
+   float qx=q2.x+w*(vB.x*step(.5,st)+q2.x)*.33/(W9-.33),gap=mix(.152,.3333,w),i=clamp(floor(qx/gap+.5),-2.,2.),out9=abs(i)>1.5?(abs(i+gx)<W9&&w>.5?2.*w-1.:max(1.-2.*w,0.)):1.,gi=abs(i+gx*w),m9=min(gi/mix(2.7,W9,w),1.),bt=fract(bI-gi*mix(.16,.10,w)),en=sr(bt,0.,9.)*exp(-bt*2.6)*(1.-.55*uCa)*uShow,sl9=.5+.5*mix(sin(uFlow*1.0799-gi*.9+(i+gx)*.3),sin(T*2.3-gi*1.15+(i+gx)*.35),uShow),qu=min(uLive*2.5,1.); // every lens swells with the music, a little later the further out it stands, and breathes on its own. That is the show (uShow 1); in play it only breathes, slowly, with no beat and no light running along it
+   float b=max(X.z*(1.-mix(.62,.40,w)*m9*m9)*mix(.67+(.13+.10*qu)*(sl9-.5),.52+.25*sl9+.33*en,uShow)*out9,.004),a=mix(.152,.205,w)*mix(.265+(.035+.035*qu)*(sl9-.5),.20+.09*sl9+.17*en,uShow)*out9,yy=X.y/b,ax=abs(qx-i*gap),f=yy<1.?(a*(1.-yy*yy)-ax)/sqrt(1.+4.*a*a*yy*yy/(b*b)):-length(vec2(ax,X.y-b));
+   float rf=fract(yy*.30-T*.45+(i+gx)*.21+(qx<i*gap?.0:.5))-.5,rn=exp(-rf*rf*70.)*uShow,lw=mix(.010,.0155,w),lk=abs(f);vec3 C=mix(c,vQ[1].rgb,.5+.5*sin(T*.9+(i+gx)*1.1)); // rn = a light that runs along the outlines
+   en=mix(.24+.10*sl9,en,uShow);vec3 L=(C*.95+.34+(.35+.35*w)*en+.7*rn)*sr(lw-lk,-w1,1./(.009+1.5*w1))*(.75+.55*en+.5*rn)+C*exp(-lk*mix(34.,20.,w))*max(1.-ax/gap*2.,0.)*min(1.8,3.*max(1.-ax/gap*2.,0.))*(.16+.45*en+.35*rn);
    if(w>.01)L+=(C*.9+.10)*sr(lw*.45-abs(f-a*.45),-w1,1./(.008+1.5*w1))*(.25+.7*en)*w;
    col=c*vec3(.004,.006,.010)*(1.+dif)+L*step(.01,out9)*sr(x,.0,14.)*re+c*fo(-max(x,0.)*16.)*.07*re;
    col+=(c*.95+.20)*sr(-abs(x),-.009-w1,1./(.005+w1))*(.55+.10*he)*re+c*fo(-abs(x)*24.)*.18*re;
@@ -2390,10 +2390,11 @@ const int F=RM;
    if(sl)X=texture(uFi,vQ[0].xy+p*.025); // 4 points a unit, 160 points in all
 #endif
    if(sl)sp=0.;float w=X.z,et=clamp(X.y,-.6,.7),bo=lf<.9?1.65:1.,w1=px*.5,cg=0.,nb=1.;if(sl){cg=clamp(w*.5-.5,0.,1.);w=sr(w,0.,4.);nb=1.-.60*fo(-sx*sx*2.2);if(sx>-1.)cg*=sr(sx,.0,.9);} // cg = the clearing light has been here; nb: right beside it the form holds back, or the two together burn to white
-float e=X.x-.02+.010*et*w; // a pool of glowing honey; e = how deep inside its rim
+float e=X.x-.02+.010*et*w; // a pool of glowing honey; e = how deep inside its rim. In play it flows a fifth slower than in the show and the kick moves it less
+   hk*=mix(.6,1.,uShow);K*=mix(.6,1.,uShow);
    vec3 fw=vec3(.5);
 #if RM==5
-   fw=texture(uFl,(p*mix(.85,.5,X.w)+vB.xy+vQ[0].zw*step(X.w,.5)+vec2(.112,-.232)*T)*.25).xyz;fw=mix(vec3(.66,.5,.4),fw,abs(1.-2.*X.w)); // the currents: drawn once a frame for all of them. x = thick or thin, y = its slope towards the light, z = where light gathers
+   fw=texture(uFl,(p*mix(.85,.5,X.w)+vB.xy+vQ[0].zw*step(X.w,.5)+vec2(.056,-.116)*T+vec2(.025,-.05)*uFlow)*.25).xyz;fw=mix(vec3(.66,.5,.4),fw,abs(1.-2.*X.w)); // the currents: drawn once a frame for all of them. x = thick or thin, y = its slope towards the light, z = where light gathers
 #endif
    float rp=0.;if(cg>0.){float r_=(e+.06-sx*.36)*12.;rp=cg*fo(-r_*r_)*sr(sx,.1,3.)*sr(sx,2.8,-.7);}
    if(sl)in_*=mix(1.,sr(X.x,-.13,1./.12),w);
@@ -2401,7 +2402,7 @@ float e=X.x-.02+.010*et*w; // a pool of glowing honey; e = how deep inside its r
    // finished: three soft terraces that follow the outline, each deeper in colour, down to a bright heart that the kick pushes outwards; the currents bend their edges. Single: one bevel around a round heart
    float a=clamp((e+w*(.085*(fw.x-.5)+.035*et))*8.33-.5,0.,2.999),f=floor(a),u=sr(a-f,.18,1./.64),s=f+u,eg=4.*u*(1.-u),co=clamp((e+.09*hk+.06*(fw.z-.4)-.34)/max(vB.w-1.40,.2),0.,1.),
     lv=mix(.40+.62*fo(-dot(p,p)*7.)*(1.+.35*K)-.20*sr(-abs(e-.085),-.075,1./.045),.98-.33*s+co*(1.25+.30*hk)+.12*(fw.x-.5),w)+.10*(fw.y-.5)+.22*et;
-   float q9=6.2832*(fw.x*mix(1.9,1.1,w)+e*mix(1.4,.8,w)-T*.34),sm=.5+.5*cos(q9),pk=sr(cos(q9-2.1),.62,1./.38)*sr(e,.05,1./.08);lv+=mix(.80,.66,w)*(sm-.5)*sr(e,.03,1./.06); // the streams: gold and amber folding into each other, a thin seam of pink between them
+   float q9=6.2832*(fw.x*mix(1.9,1.1,w)+e*mix(1.4,.8,w)-T*.17-uFlow*.08125),sm=.5+.5*cos(q9),pk=sr(cos(q9-2.1),.62,1./.38)*sr(e,.05,1./.08);lv+=mix(.80,.66,w)*(sm-.5)*sr(e,.03,1./.06); // the streams: gold and amber folding into each other, a thin seam of pink between them
    vec3 li=mix(c*vec3(.42,.21,.17),c*vec3(.88,.80,.8),sr(lv,.0,1.25));li=mix(li,vQ[1].rgb*1.12,sr(lv,.45,1./.9));
    li=mix(li,vQ[2].rgb*(.55+.45*sm),pk*mix(.30,.22,w));li+=vQ[1].rgb*sr(cos(q9+.85),mix(.90,.60,w),mix(10.,2.5,w))*sr(e,.05,1./.08)*mix(.42,.20,w); // and a fine bright thread along each stream
 
@@ -2429,10 +2430,10 @@ float PU=vQ[1].w,ph9=vQ[2].w,D=mix(.33,max(vB.w-1.03,.33),w);if(sl)X.x+=.034*(PU
    float br=(.95+.55*he+.45*max(et,0.)+.40*PU)*bo;
    col=c*(.012+.05*dif*(1.-w))+uRoom*.010*(1.-h)*(1.-w);
    col+=c*fo(-l*(e<0.?15.:20.))*(.34+.55*he)*bo; // the light of the outline on the dark
-   if(e>0.){float z=E*mix(6.6,5.3,w)+bI*.25+PU*.36,x=fract(z),k=mod(floor(z),2.),aa=px*1.9,rn=(E-D*(1.-ph9*1.15))*mix(16.,9.,w),
+   if(e>0.){float z=E*mix(6.6,5.3,w)+uFlow*.3125-bI*.0625+PU*.36,x=fract(z),k=mod(floor(z),2.),aa=px*1.9,rn=(E-D*(1.-ph9*1.15))*mix(16.,9.,w),
      li=sr(x,mix(.34,.44,w),mix(2.,2.4,w))*(1.-sr(x,.93-aa,1./(.07+aa)))*sr(E,.055,1./.06)*sr(E,D*1.02,-1./.07),
      dt=.80+.42*cos(p.x*53.407)*cos(p.y*53.407),in3=sr(E,D-mix(.17,.24,w),1./.10);
-    rn=fo(-rn*rn)*(1.12-ph9)*(1.-.5*uCa);
+    rn=fo(-rn*rn)*(1.12-ph9)*(1.-.5*uCa)*abs(1.-2.*uShow); // the ring of light: on every kick in the show, every other beat in play
     vec3 cb=mix(mix(c*1.25+vec3(.10,.07,.10),vQ[3].rgb*1.25+vec3(.02,.05,.10),k),vQ[2].rgb*1.15,in3*.75);
     col+=nb*(cb*li*dt*(1.05+.45*PU+1.5*rn+.6*cg+1.4*rp)*bo*mix(.92,1.,w)+c*(.10*rn+.05*w+.16*cg+.35*rp));}
    col+=(c*.75+vec3(.36,.38,.50))*sr(-l,-.036-w1*.5,1./.024)*br;}
