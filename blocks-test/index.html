@@ -2083,6 +2083,10 @@ const PR=(()=>{const mk=(a,b)=>{const p=gl.createProgram(),s=[a,b].map((x,i)=>{c
 #endif
 #define HF(r) ((r)==5||(r)==2||(r)==4||(r)==1||(r)==3)
 layout(location=0) in vec2 q;layout(location=1) in vec4 aP;layout(location=2) in vec4 aC;layout(location=3) in vec4 aS;layout(location=4) in vec4 aM;layout(location=5) in vec4 aB;layout(location=6) in vec2 aE;
+
+#if RM==4
+out vec2 vW9;uniform float uS;
+#endif
 uniform vec2 uR;uniform float uPass;out vec2 p,w;flat out vec4 vC,vS,vN,vM,vB,vG,vX,vY,vQ[4];flat out vec4 vE4;flat out vec3 vH;uniform float uK,uAmp,uT2,uCa,uBt;float hit(float x,float d){return smoothstep(0.,.10,x)*exp(-max(x-.1,0.)*d)*smoothstep(1.,.86,x);}vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));}
 void main(){
 #if RM>=0
@@ -2106,9 +2110,13 @@ p=q*(uPass>.5?1.12:1.75);float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y
   float s=max(aB.z-1.,0.),a=mod(s,256.),hh=floor((aB.w+8.)/16.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,sl?floor(s/256.)/16.:aB.y,0.);if(!lamp){vQ[0].w=sl?(aB.w-16.*hh)*8./max(hh,1.):0.;vQ[1].z=sl?aB.y:.385;vQ[1].w=sl?max(hh,1.)/8.:1.;}} // where its field stands; which row, how high in the patch; half the width of its bar, half the height of the patch
  if(Rm==3){bool sm=aB.x<-5000.;float sd=sl?(sm?-aB.x-6000.:0.):aB.x,s=max(floor(aB.z)-1.,0.),bt=floor(uBt),r1=fract(sin(bt*12.99+sd*78.2)*4375.85),u=(fract(uBt)-.15-.5*fract(r1*7.))*7.;vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(s/16.)*10.+5.)/160.,sd,sl||r1<.90||uCa>.5?1.:1.-.55*smoothstep(0.,.4,1.-abs(u))); // where its line is noted; its own moment; now and then a tube flickers, one beat in ten, never with Calm lights
   vQ[1]=vec4(max(hue(c_,.22),0.)*1.25+vec3(.10,.03,.0),sl?(sm?0.:aB.x<-500.?1.:2.):0.);vQ[2]=vec4(max(hue(c_,.30),0.)*.55+vec3(1.25,1.12,1.0),sl?fract(aB.z)*1.1111:0.);} // solid: the glow and the white-hot core; .w: which line (0 its own, 1 an old one going out, 2 the patch's), and how far out, or how bright the tip
- if(Rm==4){vQ[1]=vec4(1.);if(P5){int dg=int(aM.y+.5)>>2;vec4 dd=(dg&16)>0?vec4(dg&1,(dg>>1)&1,(dg>>2)&1,(dg>>3)&1):vec4(1.);vec4 a=J.xyxy,b=J.zzww;vQ[1]=(1.-a)*(1.-b)+a*b*(1.-dd);vQ[2]=4.*J*(1.-J)*(1.-.6*uCa);vQ[3]=vec4(dot(vQ[2],vec4(1.)));
-  float s=aB.z-1.;vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(mod(s,256.)/16.)*10.+5.)/160.,0.,0.);}
-  if(lamp)vQ[0].zw=vec2(sin(T*.62),.7*sin(T*.45+1.))*.055;else vQ[0].z=smoothstep(.93,1.,sin(T*.8+(sl?0.:(aB.x+aB.y*3.)*1.7)));} // which corners the box has; the light where blocks have just met, side by side; where the field stands
+ if(Rm==4){float sd=sl?0.:aB.x+aB.y*3.,pk=min(1.,uAmp*2.)*(1.-.62*uCa); // where the field stands; how far the ball has turned; pu = the frame's gentle pump; the coloured light; the white star
+  if(P5){float s=mod(aB.z-1.,256.);vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(s/16.)*10.+5.)/160.,0.,0.);}
+  if(!lamp){vQ[0].z=mod(T*1.55+sd,64.);vQ[0].w=T*2.6+sd;vQ[1]=vec4(fract(T*.36+sd*.31)*4.2,0.,0.,max(hit(KP,2.6)*pk,.14+.12*sin(T*1.9+sd)));float a1=T*.95+sd*2.;vQ[2]=vec4(.62*cos(a1),.12+.42*sin(a1*.7),a1,0.);float s9=.5+.5*sin(T*2.1+sd*1.7);vQ[3]=vec4(-.34+.10*sin(T*.8),-.40+.10*cos(T*.6),s9*s9*s9,0.);}
+  else vQ[1]=vec4(max(hue(c_,-.42),0.),0.);}
+#if RM==4
+ vW9=w/uS;
+#endif
  if(Rm==5){vQ[1]=vec4(c_*vec3(1.34,1.22,1.)+vec3(.02,.02,.010),max(min(1.,uAmp*2.),.45)*(1.-.6*uCa)*1.3*smoothstep(0.,.07,KP)*exp(-KP*4.5)*cos(KP*7.5));vQ[2]=vec4(lamp?max(hue(c_,.62),0.)*.95+vec3(.10,.0,.05):max(hue(c_,-.95),0.)*1.05+vec3(.10,.03,.06),KP);vQ[3]=vec4(max(hue(c_,-.30),0.)*.85+vec3(.0,.04,.05),0.); // gold: its light; violet: the pink and the blue of the room's screen
   if(P5){float s=aB.z-1.,a=mod(s,256.);s=floor(s/256.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,mod(s,64.)/16.-2.,floor(s/64.)/16.-2.);}} // where the block's field stands, and how far its flow still is from the common one
 gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`,FS=`#version 300 es
@@ -2136,6 +2144,9 @@ vec2 turn(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x+s*p.y,-s*p.x
 vec2 hoop(vec2 p,float R,float a,float k){p=turn(p,a);vec2 e=vec2(R,R*k);float m=length(p/e);return vec2(m*(m-1.)/(length(p/(e*e))+.001),p.y);}
 uniform float uCa,uBt;float gE;vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));} // the same colour, a little further round the circle
 
+#if RM==4
+in vec2 vW9;
+#endif
 #if HF(RM)
 uniform highp sampler2D uFi;uniform sampler2D uFl;
 #endif
@@ -2148,7 +2159,7 @@ vec3 box(vec2 p0){vec2 p=p0-vG.xy;float r=.27;vec2 k=abs(p)-vG.zw+r,o=max(k,0.),
   vec2 t=vec2(-1.);if(X&&Y&&!D)t=1.17-a;else if(X&&!Y&&D)t=vec2(a.x-.83,1.17-a.y);else if(Y&&!X&&D)t=vec2(1.17-a.x,a.y-.83);
   if(min(t.x,t.y)>0.){l=length(t);float e=r-l;if(!(X&&Y)||e>b.x){vec2 g=t/l;b=vec3(e,s*(X&&Y?g:X?vec2(-g.x,g.y):vec2(g.x,-g.y)));}}}
  return b;}
-void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995||vM.w>2.5;vec3 c=vC.rgb;vec3 bx=box(p);float d=bx.x,px=fwidth(p.x)*1.1;vec2 g=bx.yz;
+void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995||vM.w>2.5;vec3 c=vC.rgb,cw=c;if(RM==4&&ty<.5)c=vec3(.36,.39,.44);vec3 bx=box(p);float d=bx.x,px=fwidth(p.x)*1.1;vec2 g=bx.yz;
 #if RM<0
 int F=int(vM.z+.5);
 #else
@@ -2310,25 +2321,34 @@ const int F=RM;
 #endif
 
 #if RM<0||RM==4
- for(int o_=(Rm==4&&ty<.5)?0:1;o_<1;o_++){vec2 q2=p*.5/(1.+.03*K);vec4 X=vec4(.43-length(q2),q2/.43,0.); // x = depth inside the shape (in blocks), yz = which way the skin faces, w = how far it has become one
+ for(int o_=(Rm==4&&ty<.5)?0:1;o_<1;o_++){vec2 q2=p*.5;vec2 a9=abs(q2)-.3;vec4 X=vec4(a9.x>0.&&a9.y>0.?.2-length(a9):.5-max(abs(q2.x),abs(q2.y)),0.,0.,0.); // x = depth inside the outline (in blocks), y = inside a ball, z = the glint of a join, w = how far it has become one, above 1 the clearing light
+   vec2 po=q2;float R=.35;
 #if RM==4
-   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
+   if(sl){X=texture(uFi,vQ[0].xy+p*.025);po=q2+vB.xy;R=max(vB.w-1.,.2);}
 #endif
-   if(sl)sp=0.;float w=min(X.w,1.),li=max(X.w-1.,0.),bo=lf<.9?1.75:1.,w1=px*.5,w5=step(.5,w),R=mix(.43,max(vB.w-1.,.43),w5),sz=mix(.27,.40,w5);
-   vec2 N=X.yz;float l2=dot(N,N);if(l2>.985){N*=sqrt(.985/l2);l2=.985;}float nz=sqrt(1.-l2),cy=sqrt(1.-N.y*N.y);vec2 a_=vec2(N.x/cy,N.y),b_=a_*a_,b4=b_*b_;b_=a_*(1.+.15*b_+.29*b4*b4); // b_ = nearly the arc sine of a_
-   vec2 po=q2+vB.xy*w5,
-    g=(R*(b_-N)+po)/sz+vec2(T*.42,.5),i=floor(g),f=fract(g)-.5; // the tiles: straight rows where the skin lies flat, closing up as on a ball where it bends away. They turn past, the light stays
-   float fl=0.;if(sl&&vQ[3].x>.0)fl=dot(vQ[2]*exp(-vec4(q2.x+.5,.5-q2.x,q2.y+.5,.5-q2.y)*7.),max(1.-4.*q2.yyxx*q2.yyxx,0.));vec3 h3=fract(i.xyx*vec3(.1031,.1030,.0973));h3+=dot(h3,h3.yzx+33.33);vec2 nn=fract((h3.xx+h3.yz)*h3.zy);float n=nn.x,n2=nn.y,e9=max(abs(f.x)*1.,abs(f.y)),pt=w1/sz/max(nz,.3);
-   vec2 Nc=N-f*sz*vec2(nz,cy)/R+(vec2(n,n2)-.5)*.30;float dN=min(dot(Nc,Nc),1.),s=max(dot(Nc,vec2(-.47,-.58))+.665*(1.-dN*(.45+.5*dN*dN)),0.),s2=s*s,bk=max(dot(Nc,vec2(.62,.62)),0.); // one flat mirror per tile
-   vec3 wh=vec3(.98,.94,.93),ct=c*.98+vec3(.012)+vec3(1.,.97,1.)*.17*step(.66,n2)*s;float gt=step(.90,n)*smoothstep(.10,.5,s); // gt = the two or three tiles that catch the lamp itself
-   vec3 m=ct*(.05+.30*n2*n2+s2*(.16+.72*n)+bk*bk*(.20+.6*n))+wh*(smoothstep(.86,1.,s)*(.04+.35*n*n)+gt*.75); // a single ball: mirror tiles in light of the block's own colour, white only where the lamp stands
-   if(w5>.5)m=c*(.05+.20*n2)*(1.1-s)+mix(c*.8,vec3(.92,.88,.90),sr(s,.12,2.63))*s2*(.10+.62*n)+vec3(1.,.97,.96)*sr(s,.62,2.63)*(.06+1.9*n*n*n)+c*bk*bk*(.30+.8*n); // the finished form: silver, white from the lamp at the upper left, falling through the colour into the dark, and the colour again from below
-   m*=(.80+.35*he+.5*hk*n)*bo*(1.-.80*smoothstep(.41-pt,.45+pt,e9));
-   m+=(c*.8+vec3(.7,.66,.62))*(fl*.25);float gl=smoothstep(.35,.95,1.-abs(2.*w-1.))*.9;m=mix(m,(c*.95+vec3(.22,.20,.20))*(.7+.6*n),gl); // a little light where they meet; then one glint runs across, and behind it the tiles are those of the large ball
-   float b=X.x;col=c*(.030+.05*dif)+c*fo(min(b,0.)*9.)*(.08+.18*he)*bo;col*=1.-.45*smoothstep(-.10,.0,b)*smoothstep(-.3,.6,N.x+N.y); // the ground, with the ball's shade on it
-   col=mix(col,m*mix(.62,1.,sr(b,.0,9.)),max(sr(b,-w1,.5/w1),gl*sr(b,-.16,8.)));
-   float sk=vQ[0].z*lf;if(sk>0.){vec2 sd=abs(po-R*vec2(-.36,-.42))/mix(1.,1.7,w);col+=vec3(1.,.95,.92)*sk*(exp(-min(sd.x,sd.y)*55.-max(sd.x,sd.y)*9.)*1.6+exp(-dot(sd,sd)*420.)*1.5);} // a star now and then
-   if(li>0.){col=col*(1.+.15*li)+c*.20*li;col*=mix(1.,min(1.,.62/max(max(col.r,max(col.g,col.b)),.01)),li);}}
+   if(sl)sp=0.;float li=max(X.w-1.,0.),re=lf<.9?2.3:1.,w1=px*.5,pu=vQ[1].w,ln=length(po)/R,big=clamp(R*1.8-.63,0.,1.),bd=sl&&X.z>.004?sr(X.y,-w1*.6,.8/w1):sr((1.-ln)*R,-w1*.6,.8/w1);
+   if(sl)in_*=sr(X.x,.036,60.);
+   vec3 sv=vec3(.88,.94,1.);col=vec3(.0024,.0028,.0040)*(1.+dif);
+   if(bd<1.){ // behind the ball: nearly black glass, and on it soft spots of the light that the ball throws about
+    float dd=ln*R,ro=(dd-R)/.17,rj=floor(ro),nr=floor(6.283*(R+(rj+.5)*.17)/.27),u=tn(po.y,po.x)*nr+vQ[0].z*(.62+.2*fract(rj*.618)),hh=fract(sin(mod(floor(u),nr)*12.99+rj*78.2)*437.58);vec2 e=vec2((fract(u)-.5)*.27,(fract(ro)-.5)*.17);
+    float g9=max(1.-dot(e,e)*mix(260.,190.,hh),0.);col+=sv*g9*g9*step(.25,hh)*(.08+.17*hh)*sr(X.x,.05,9.)*sr(R+(R<.6?.14:.10)-max(abs(po.x),abs(po.y)),.0,9.)*re;
+    col+=sv*.022*exp((1.-ln)*R*16.)*(1.+pu)*re;}
+   if(bd>0.){vec2 N=po/(R*max(ln*1.004,1.));float sz=R*mix(.30,.175,big);float l2=dot(N,N),nz=sqrt(max(1.-l2,.01)),cy=sqrt(max(1.-N.y*N.y,.01));vec2 a_=vec2(N.x/cy,N.y),b_=a_*a_,b4=b_*b_;b_=a_*(1.+.15*b_+.29*b4*b4); // b_ = nearly the arc sine of a_
+    vec2 g=R*b_/sz+vec2(vQ[0].z*mix(1.,1.2,big),.5),i=floor(g),f=fract(g)-.5,Nc=N-f*sz/R*vec2(nz,cy);f=abs(f); // small mirrors in rows; the ball turns, the lamps stay
+    vec3 h3=fract(i.xyx*vec3(.1031,.1030,.0973));h3+=dot(h3,h3.yzx+33.33);vec2 nn=fract((h3.xx+h3.yz)*h3.zy);float n=nn.x,n2=nn.y,pt=w1/sz/max(nz,.35);
+    float s=max(dot(Nc,vec2(-.50,-.60))+.62*nz,0.),gt=sr(.5+.5*sin(n*44.+vQ[0].w*(.7+.6*n2)),.80,6.)*(.25+.75*s),bd2=(Nc.x*.7+Nc.y*.5+1.6-vQ[1].x)*3.2,ru=exp(-bd2*bd2); // gt = the mirrors that just catch a lamp; ru = a reflex that runs over the whole ball
+    float v=(.045+.70*s*s*s)*(.14+1.20*n2*n2)+gt*.85+ru*(.10+1.0*n*n)+.10*(1.-nz)*n2;
+    vec3 m=sv*v;vec2 lp=vQ[2].xy,e=Nc-lp; // a little coloured light falls on it: a soft patch that wanders from ball to ball, and now and then a single mirror that catches it
+#if RM==4
+    if(sl){vec2 l9=vW9-po;float a1=vQ[2].z-l9.x*.7-l9.y*.4;lp=vec2(.62*cos(a1),.12+.42*sin(a1*.7));e=Nc-lp;}
+#endif
+    float cl=exp(-dot(e,e)*7.),sk=sr(.5+.5*sin(n2*61.+n*17.+vQ[0].w*(.6+.5*n)),.95,24.)*step(.55,n2)*(.4+.6*s);
+    m=mix(m,cw*(.06+1.25*v)+sv*.30*v,cl*(.24+.30*n));m=mix(m,cw*1.15+.30,sk*.8);
+    m*=1.-.86*sr(max(f.x,f.y),.415-pt,1./(.05+2.*pt));
+    vec2 st=abs(N-vQ[3].xy)*R;m+=sv*vQ[3].z*exp(-(st.x+st.y)*mix(12.,8.,big))*(1.5*exp(-min(st.x,st.y)*75.)+.25); // a small white star that comes and goes
+    if(sl)m=mix(m,sv*(.45+.7*n),X.z*.55);m*=1.+.8*li;m+=sv*li*.07;
+    col=mix(col,m*re,bd);}
+   float x=X.x-.058;col+=sv*sr(-abs(x),-.006-.007*pu-w1,1./(.004+w1))*(.16+.50*pu+.5*li)*re*(1.-.9*bd);}
 #endif
 
 #if RM<0
@@ -2339,26 +2359,19 @@ const int F=RM;
      A=vec3(cy*A.x+sy*A.z,A.y,cy*A.z-sy*A.x);A=vec3(A.x,cx*A.y-sx*A.z,sx*A.y+cx*A.z);B=vec3(cy*B.x+sy*B.z,B.y,cy*B.z-sy*B.x);B=vec3(B.x,cx*B.y-sx*B.z,sx*B.y+cx*B.z);vec2 P=A.xy*sz/(1.-.14*A.z),Q=B.xy*sz/(1.-.14*B.z)-P,w=v-P;float t=clamp(dot(w,Q)/dot(Q,Q),0.,1.),l=length(w-Q*t),z=clamp(mix(A.z,B.z,t)*.5+.5,0.,1.),wd=mix(.030,.062,z)*mix(1.,.72,g_);vec3 M=mix(A,B,t);float r3=(M.x+M.y*.8-wk)/.55,ru=exp(-r3*r3)*lf;
      col=max(col,((c*.85+.45+vec3(.9)*ru)*smoothstep(wd+.03,wd-.01,l)*1.35+c*exp(-l*13.)*(.40+.8*ru))*mix(.40,1.1,z)*lit);}}if(sl)col*=vE4.w;}
 #elif RM==4
- for(int o_=(Rm==4&&ty>.5)?0:1;o_<1;o_++){vec2 q2=p*.5/(1.+.03*K),sw=vQ[0].zw;vec4 X=vec4(.5-max(abs(q2.x),abs(q2.y)),0.,0.,0.);
+ for(int o_=(Rm==4&&ty>.5)?0:1;o_<1;o_++){vec2 q2=p*.5;vec2 a9=abs(q2)-.3;vec4 X=vec4(a9.x>0.&&a9.y>0.?.2-length(a9):.5-max(abs(q2.x),abs(q2.y)),abs(q2.y),.32,0.);float gx=0.,W9=.9; // x = depth inside the outline (in blocks), y = how far from the middle of the lens, z = half the height there is for it
 #if RM==4
-   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
+   if(sl){X=texture(uFi,vQ[0].xy+p*.025);gx=vB.x*3.;W9=max((vB.w-1.)*3.,2.7);}
 #endif
-   if(sl)sp=0.;float w=min(X.w,1.),li=max(X.w-1.,0.),bo=lf<.9?1.55:1.,w1=px*.5,f0=.135,f1=mix(.315,.43,w),k=clamp((X.x-f0)/(f1-f0),0.,1.),F2=.5-max(abs(q2.x-sw.x*k),abs(q2.y-sw.y*k)); // a box you look into: its front edge follows the outline, its back edge the same outline, smaller and deeper. It sways, so the back moves against the front
-   vec2 gW=abs(q2.x)>abs(q2.y)?vec2(-sign(q2.x),0.):vec2(0.,-sign(q2.y));
-#if RM==4
-   if(sl){F2=texture(uFi,vQ[0].xy+(p-2.*sw*k)*.025).x;gW=vec2(dFdx(X.x),-dFdy(X.x));gW/=length(gW)+1e-5;}
-#endif
-   float fl=0.;if(sl&&vQ[3].x>.0)fl=dot(vQ[2]*exp(-vec4(q2.x+.5,.5-q2.x,q2.y+.5,.5-q2.y)*7.),max(1.-4.*q2.yyxx*q2.yyxx,0.));float a0=abs(X.x-f0),a1=abs(F2-f1),in0=sr(X.x,f0-w1,.5/w1),bk=sr(F2,f1-w1,.5/w1);vec2 s=vec2(q2.x<0.?-1.:1.,q2.y<0.?-1.:1.),A=s*(.5-f0),B=s*(.5-f1)+sw-A,z=q2-A;float t=clamp(dot(z,B)/dot(B,B),0.,1.),a2=length(z-B*t),
-    cn=sl?(s.y<0.?(s.x<0.?vQ[1].x:vQ[1].y):(s.x<0.?vQ[1].z:vQ[1].w)):1.; // the edges into the depth stand where the outline has a corner
-   vec2 po=q2+vB.xy*(sl?1.:0.);float wk=.5+.5*sin((po.x+po.y*.8)*1.9-bI*1.5708),ru=wk*wk*wk*wk*lf,br=(.88+.50*he+.45*hk)*bo+.75*ru;
-   col=c*(.008+.05*dif*(1.-in0))+c*fo(-a0*(X.x<f0?15.:9.))*(.34+.45*he+.4*ru)*bo;
-   col+=in0*(1.-bk)*c*(.13+.30*max(-gW.y,0.)+.16*max(gW.x,0.)+.05*max(-gW.x,0.))*(1.-.62*k)*(.9+.5*he+.8*hk)*bo+bk*c*(.004+(.13+.22*hk)*fo(-max(F2-f1,0.)*7.)); // four walls, each in its own light: that makes it deep
-   vec3 e=c*1.05+.42;float d1=.030*mix(1.,1.15,w),d0=mix(.040,.050,w),d2=mix(d0,d1,t)*.9;
-   col=max(col,e*.62*br*sr(-a1,-d1-w1*.6,1./.018));col=max(col,e*mix(.95,.62,t)*br*cn*sr(-a2,-d2-w1*.6,1./.018));col+=c*(fo(-a1*20.)*.20+fo(-a2*20.)*.22*cn)*in0*br;
-   col=max(col,(e+vec3(.30)*sr(-a0,-.022,1./.022))*br*sr(-a0,-d0-w1*.6,1./.018));
-   if(sl&&vB.w>1.98){float u=F2-f1,D=vB.w-1.-f1,k3=step(.62,u),at=mix(.42,.82,k3);col+=e*br*w*mix(.30,.13,k3)*sr(D-at,.14,4.)*(sr(-abs(u-at),-mix(.024,.017,k3)-w1*.6,1./.018)+.16*fo(-abs(u-at)*16.));} // very large boxes only: behind the back edge one or two more, ever fainter, so the middle isn't empty
-   col+=(c*.8+.35)*fl*.30*in0;
-   col=col*(1.+.2*li)+c*.20*li;}
+   if(sl)sp=0.;if(sl)in_*=sr(X.x,.036,60.);float w=min(X.w,1.),li=max(X.w-1.,0.),re=lf<.9?1.9:1.,w1=px*.5,x=X.x-.062; // a sound wave of upright pointed lenses. When blocks join, the middle three of each move apart, the outer two go, and each grows as tall as the form is at its place
+   float qx=q2.x+w*(vB.x*step(.5,st)+q2.x)*.33/(W9-.33),gap=mix(.152,.3333,w),i=clamp(floor(qx/gap+.5),-2.,2.),out9=abs(i)>1.5?(abs(i+gx)<W9&&w>.5?2.*w-1.:max(1.-2.*w,0.)):1.,gi=abs(i+gx*w),m9=min(gi/mix(2.7,W9,w),1.),bt=fract(bI-gi*mix(.16,.10,w)),en=sr(bt,0.,9.)*exp(-bt*2.6)*(1.-.55*uCa),sl9=.5+.5*sin(T*2.3-gi*1.15+(i+gx)*.35); // every lens swells with the music, a little later the further out it stands, and breathes on its own
+   float b=max(X.z*(1.-mix(.62,.40,w)*m9*m9)*(.52+.25*sl9+.33*en)*out9,.004),a=mix(.152,.205,w)*(.20+.09*sl9+.17*en)*out9,yy=X.y/b,ax=abs(qx-i*gap),f=yy<1.?(a*(1.-yy*yy)-ax)/sqrt(1.+4.*a*a*yy*yy/(b*b)):-length(vec2(ax,X.y-b));
+   float rf=fract(yy*.30-T*.45+(i+gx)*.21+(qx<i*gap?.0:.5))-.5,rn=exp(-rf*rf*70.),lw=mix(.010,.0155,w),lk=abs(f);vec3 C=mix(c,vQ[1].rgb,.5+.5*sin(T*.9+(i+gx)*1.1)); // rn = a light that runs along the outlines
+   vec3 L=(C*.95+.34+(.35+.35*w)*en+.7*rn)*sr(lw-lk,-w1,1./(.009+1.5*w1))*(.75+.55*en+.5*rn)+C*exp(-lk*mix(34.,20.,w))*max(1.-ax/gap*2.,0.)*min(1.8,3.*max(1.-ax/gap*2.,0.))*(.16+.45*en+.35*rn);
+   if(w>.01)L+=(C*.9+.10)*sr(lw*.45-abs(f-a*.45),-w1,1./(.008+1.5*w1))*(.25+.7*en)*w;
+   col=c*vec3(.004,.006,.010)*(1.+dif)+L*step(.01,out9)*sr(x,.0,14.)*re+c*fo(-max(x,0.)*16.)*.07*re;
+   col+=(c*.95+.20)*sr(-abs(x),-.009-w1,1./(.005+w1))*(.55+.10*he)*re+c*fo(-abs(x)*24.)*.18*re;
+   col=col*(1.+.45*li)+c*.10*li;}
 #endif
 
 #if RM<0||RM==5
@@ -2449,7 +2462,7 @@ float PU=vQ[1].w,ph9=vQ[2].w,D=mix(.33,max(vB.w-1.03,.33),w);if(sl)X.x+=.034*(PU
  else if(uLook>2.5&&uLook<3.5){vec2 q=(st>.5?w/uS*2.:p)*2.5,i=floor(q),f=abs(fract(q)-.5);float k=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);col=col*(.6+.9*pow(.5+.5*sin(uT*1.6+k*6.28),3.))+(c*.5+.5)*pow(.5+.5*sin(uT*1.1+k*40.),18.)*(.5+.6*uK);col*=1.-.55*smoothstep(.42,.5,max(f.x,f.y));}
  else if(uLook>3.5)col+=.2*(.5+.5*cos(6.28*(dot(p,vec2(.35,.25))+uT*.18+w.y/uS*.12+vec3(0.,.33,.67))))*(1.-.4*h)*(.8+.5*uK);
 #endif
- col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*(HF(F)&&st>.5?.10:F>0&&st>.5?.7-.6*h:.7)+uRoom*up*(.2+.8*uK);
+ col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*(HF(F)&&st>.5?.10:F>0&&st>.5?.7-.6*h:.7)+(RM==4?vec3(.10,.11,.13):uRoom)*up*(.2+.8*uK);
  if(vM.y>1.5){float b=.5+.5*uK,br=length(p-vec2(.52,-.52)),bm=max(abs(p.x),abs(p.y));col+=vec3(1.,.96,.88)*smoothstep(.1,.03,abs(bm-.88))*(.35+.5*b);col=mix(col,vec3(.015),smoothstep(.5,.44,br))+vec3(1.,.96,.88)*(smoothstep(.09,.03,abs(br-.45))*(.5+b)+exp(-br*br*70.)*(.8+2.2*b));} // bomb: a small dark ball with a burning fuse in the corner. The middle stays free, because you must see whether it is a speaker or a lamp (v49, a judge)
  else if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
  if(rest)col*=.36; // blocks that only lie in the stack step back, so the falling one, finished squares and the light stand out (v47)
@@ -2621,71 +2634,59 @@ function pool(dF){const G=8,W=PO.W,n0=now()/1000;PO.used=0;const pr9=r=>r===5||r
 return pool};
 // pool_stereo.js
 const mkPool4=FACE=>{
-// ---- Pacha: the finished patches as fields. Every block carries 8 by 8 points: F = how deep inside the shape (blocks), H = the height of the waves, B = how far it has become one, A = how far its flow has joined the common one.
-// A single block's field is its hexagon; when blocks join, the field runs over into that of the whole shape like a spring, starting at the seams, so walls open, necks grow and the liquid settles
-const PO={n:0,tl:0,ac:0,g:8,W:N*8,on:false,buf:new Float32Array(160*160*4),used:0,dirty:0},pF=new Float32Array(N*8*M*8),pH=new Float32Array(N*8*M*8),pV=new Float32Array(N*8*M*8),pB=new Float32Array(N*8*M*8),pA=new Float32Array(N*8*M*8),pD=new Float32Array(N*8*M*8),pO=new Int16Array(N*8*M*8);
-const poHex=(x,y)=>{x=Math.abs(x);y=Math.abs(y);return Math.max(x*.866+y*.5,y)},poOne=(c,x,y)=>PO.rm===4?(c?.5-Math.max(Math.abs(x),Math.abs(y)):.43-Math.hypot(x,y)):(c?.355:.365)-poHex(x,y),poSeed=o=>o.s||(o.s=[Math.floor(Math.random()*64)/16,Math.floor(Math.random()*64)/16]),wr=v=>v-4*Math.floor((v+2)/4);
-function pool(dF){const G=8,W=PO.W,n0=now()/1000;PO.used=0;if(!(FACE.r>3||FACE.was>3)||look){PO.on=false;return}PO.on=true;const rm=PO.rm=FACE.r>3?FACE.r:FACE.was,S4=rm===4;const cells=[],id=new Map();
+// ---- Stereo: the finished patches as fields. Every block carries 8 by 8 points, four numbers each:
+// F = how deep inside the outline (blocks); U, V = for the sound wave how far above or below the middle of its lens, and half the height a lens may have there; for the balls how deep inside a ball, and the glint of a join; B = how far it has become one, above 1 the clearing light
+const PO={n:0,W:N*8,buf:new Float32Array(160*160*4),used:0},G=8,pO=new Int16Array(N*M),S1=.35; // S1 = the ball of a single block
+const poOne=(x,y)=>Math.min(Math.abs(x),Math.abs(y))>.3?.2-Math.hypot(Math.abs(x)-.3,Math.abs(y)-.3):.5-Math.max(Math.abs(x),Math.abs(y));
+const f64=()=>new Float32Array(64),ease=(t,k)=>{t=Math.min(1,Math.max(0,t/k));return t*t*(3-2*t)};
+function pool(dF){const n0=now()/1000;PO.used=0;if(!(FACE.r>3||FACE.was>3)||look)return;const cells=[],id=new Map();
   for(const k of mark){const o=grid[k];if(!o||o.c>1)continue;if(!o.id)o.id=++PO.n;id.set(k,o);cells.push(k)}
-  for(const o of grid)if(o&&o.q&&!(o.c<2&&mark.size&&cells.length&&[...id.values()].includes(o)))o.q=null;
+  {const live=new Set(id.values());for(const o of grid)if(o&&o.q&&!live.has(o))o.q=null}
   // which blocks hang together: neighbours of one colour that lie level. What nearly lies level is laid level, so no crack or step shows
   const seen=new Set(),D4=[[-1,0],[1,0],[0,-1],[0,1]],nb=(k,a,b)=>{const c=k%N+a,r=((k/N)|0)+b;return c<0||c>=N||r<0||r>=M?null:id.get(r*N+c)||null},lev=(o,p)=>Math.abs((o.dy||0)-(p.dy||0))<.09,wt=new Set(),lk=(o,p)=>!!p&&p.c===o.c&&lev(o,p)&&(!!(o.q&&o.q.L[p.id]!==undefined)||!wt.has(o)&&!wt.has(p));
   for(const k0 of cells){if(seen.has(k0))continue;const l=[k0];let up=false;seen.add(k0);for(const k of l){const o=id.get(k);for(const [a,b] of D4){const p=nb(k,a,b),k2=k+a+b*N;if(!p||p.c!==o.c)continue;if(!lev(o,p))up=true;if(!seen.has(k2)){seen.add(k2);l.push(k2)}}}if(up)for(const k of l)wt.add(id.get(k))}seen.clear(); // still on its way down: nobody joins before all have landed, then all at once
   pO.fill(-1);let cn=0;const comps=[];
   for(const k0 of cells){if(seen.has(k0))continue;const l=[k0];seen.add(k0);for(const k of l){const o=id.get(k);for(const [a,b] of D4){const p=nb(k,a,b);if(!lk(o,p))continue;p.dy=o.dy;const k2=k+a+b*N;if(!seen.has(k2)){seen.add(k2);l.push(k2)}}}comps.push(l)}
-  for(const l of comps){const a=id.get(l[0]),inL=new Set(l),has=(k,x,y)=>{const c=k%N+x,r=((k/N)|0)+y;return c>=0&&c<N&&r>=0&&r<M&&inL.has(r*N+c)};
-    let sig=rm+':';for(const k of l)sig+=id.get(k).id+','+(k%N-l[0]%N)+','+(((k/N)|0)-((l[0]/N)|0))+';';const fresh=l.some(k=>!id.get(k).q||id.get(k).q.sig!==sig);
-    if(fresh){const seams=[];let host=null,hv=-1;const cnt={};for(const k of l){const q=id.get(k).q;if(q){cnt[q.sig]=(cnt[q.sig]||0)+1;if(cnt[q.sig]>hv){hv=cnt[q.sig];host=k}}}
-      const hq=host===null?null:id.get(host).q;let bx,by;if(hq&&hq.big){bx=hq.tx-host%N;by=hq.ty-((host/N)|0)}else{const z=poSeed(id.get(l[0]));bx=z[0]-l[0]%N;by=z[1]-((l[0]/N)|0)} // the flow of the oldest patch stays, the others join it
-      for(const k of l){const o=id.get(k),c=k%N,r=(k/N)|0;if(!o.q){o.q={F:new Float32Array(64),F0:null,S:null,H:new Float32Array(64),V:new Float32Array(64),B:new Float32Array(64),B0:null,A:new Float32Array(64),L:{},NX:new Float32Array(64),NY:new Float32Array(64),t:n0,tx:poSeed(o)[0],ty:poSeed(o)[1],ox:0,oy:0,h:[0,0,1,1.8,0,0]};for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x9=(i+.5)/G-.5,y9=(j+.5)/G-.5;o.q.F[j*G+i]=poOne(o.c,x9,y9);o.q.NX[j*G+i]=x9/.43;o.q.NY[j*G+i]=y9/.43}}
-        const q=o.q,L={};D4.forEach(([a2,b2],s)=>{if(!has(k,a2,b2))return;const p=id.get(k+a2+b2*N);if(q.L[p.id]!==undefined)L[p.id]=q.L[p.id];else{L[p.id]=n0;seams.push([c+a2*.5,r+b2*.5,a2?0:.5,a2?.5:0])}});q.L=L;q.sig=sig;const lone=l.length<2,X=lone?q.tx:c+bx,Y=lone?q.ty:r+by,dx=wr(q.tx-X),dy=wr(q.ty-Y);if(dx||dy){q.ox=dx;q.oy=dy;q.A.fill(0)}q.tx=X;q.ty=Y;q.big=!lone}
-      let dm=0;const cs=l.map(k=>k%N),rs=l.map(k=>(k/N)|0),wd9=Math.max(...cs)-Math.min(...cs)+1,ht9=Math.max(...rs)-Math.min(...rs)+1,IN=wd9*ht9===l.length?.17:.10,cut=[],is9=(c,r)=>c>=0&&c<N&&r>=0&&r<M&&inL.has(r*N+c);
-      // every outer corner is cut along a side of a hexagon, as far as the edges beside it are long: four blocks become one hexagon, a long piece gets hexagonal ends, a step a small straight corner
-      for(const k of l){const c=k%N,r=(k/N)|0;for(const e of[-1,1])for(const f of[-1,1]){if(is9(c+e,r)||is9(c,r+f))continue;let lh=1,lv=1;while(is9(c-e*lh,r)&&!is9(c-e*lh,r+f))lh++;while(is9(c,r-f*lv)&&!is9(c+e,r-f*lv))lv++;const V=Math.min(lv*.5,lh*.5,1.3);cut.push([c+e*.5,r+f*.5,e,f,S4?Math.min(lv,lh)*.36:.036+.5*V])}}
-      const new9=S4?l.filter(k=>id.get(k).q.B[0]<.5):[],nw9=Math.min(1,Math.max(0,new9.length-1)/3),dg9=new9.map(k=>k%N+((k/N)|0)),lo9=new9.length?Math.min(...dg9):0,sp9=new9.length?Math.max(...dg9)-lo9+2:1; // the ones that have just come: the glint runs over them. One or two that join a large ball get it at once, so their old outline never shows
-      for(const k of l){const o=id.get(k),q=o.q,c=k%N,r=(k/N)|0,gold=o.c===0;q.F0=q.F.slice();q.X0=q.NX.slice();q.Y0=q.NY.slice();q.B0=q.B.slice();q.S=new Float32Array(64);q.E=new Float32Array(64).fill(9);q.t=n0;q.go=seams.length>0;
-        const dep=S4?(x,y)=>{let s=9; // Stereo. The box: the outline itself, with sharp corners. The ball: every outer corner is a circle as large as the edges beside it allow, so a square becomes a ball
-          for(let b=-3;b<=3;b++)for(let a2=-3;a2<=3;a2++){if(has2(a2,b))continue;const u=Math.max(Math.abs(x-a2)-.5,0),v=Math.max(Math.abs(y-b)-.5,0);s=Math.min(s,gold?Math.hypot(u,v)-.035:Math.max(u,v))}
-          if(gold)for(const [cx9,cy9,e,f,R9] of cut){const u=(cx9-c-x)*e,v=(cy9-r-y)*f;if(u<R9&&v<R9&&u>-.2&&v>-.2)s=Math.min(s,R9-.035-Math.hypot(R9-u,R9-v))}
-          return s}:(x,y)=>{let s=9;
-          for(let b=-3;b<=3;b++)for(let a2=-3;a2<=3;a2++){if(has2(a2,b))continue;const u=Math.max(Math.abs(x-a2)-.5,0),v=Math.max(Math.abs(y-b)-.5,0);s=Math.min(s,u>0&&v>0?Math.max(u-.05,v-IN,.866*u+.5*v-.5*IN):u>0?u-.05:v-IN)}
-          for(const [cx9,cy9,e,f,cc] of cut){const u=(cx9-c-x)*e,v=(cy9-r-y)*f;if(u<0||v<0||u>2||v>2)continue;s=Math.min(s,.866*u+.5*v-cc)}
-          return s};
-        for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=(i+.5)/G-.5,y=(j+.5)/G-.5;if(l.length<2){q.S[j*G+i]=poOne(o.c,x,y);continue}
-          const s=(dep(x-.075,y-.075)+dep(x+.075,y-.075)+dep(x-.075,y+.075)+dep(x+.075,y+.075))*.25;dm=Math.max(dm,s); // four looks, so that slanted corners don't run in steps
-          q.S[j*G+i]=s;let e=9;for(const [sx,sy,wx,wy] of seams){const u=Math.max(Math.abs(c+x-sx)-wx,0),v=Math.max(Math.abs(r+y-sy)-wy,0);e=Math.min(e,S4&&!gold?Math.max(u,v):Math.hypot(u,v))}q.E[j*G+i]=e;if(S4){if(!q.R)q.R=new Float32Array(64);q.R[j*G+i]=(c+x+r+y+1-lo9)/sp9;q.nw=nw9}}
-        function has2(a2,b){return a2===0&&b===0||has(k,a2,b)}}
-      if(S4){ // the ball's roundness: a skin blown up from the outline (over a circle this is exactly a ball). NX, NY = which way it faces
-        for(const k of l){const q=id.get(k).q;q.X1=new Float32Array(64);q.Y1=new Float32Array(64);if(l.length<2)for(let j=0;j<G;j++)for(let i=0;i<G;i++){q.X1[j*G+i]=((i+.5)/G-.5)/.43;q.Y1[j*G+i]=((j+.5)/G-.5)/.43}}
-        if(l.length>1&&a.c===0){const c0=Math.min(...cs),r0=Math.min(...rs),w9=wd9*G+2,h9=ht9*G+2,u=new Float32Array(w9*h9),sf=new Float32Array(w9*h9).fill(-.11),D=1/G;
-          for(const k of l){const q=id.get(k).q,c=(k%N-c0)*G+1,r=(((k/N)|0)-r0)*G+1;for(let j=0;j<G;j++)for(let i=0;i<G;i++)sf[(r+j)*w9+c+i]=q.S[j*G+i]}
-          for(let z=0;z<u.length;z++)u[z]=sf[z]>0?sf[z]*(dm-sf[z]*.5)*.5:sf[z]*dm*.5;
-          for(let n=0;n<70;n++)for(let y=1;y<h9-1;y++)for(let x=1;x<w9-1;x++){const z=y*w9+x;if(sf[z]>0)u[z]+=1.75*((u[z-1]+u[z+1]+u[z-w9]+u[z+w9]+D*D)*.25-u[z])}
-          for(const k of l){const q=id.get(k).q,c=(k%N-c0)*G+1,r=(((k/N)|0)-r0)*G+1;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=(r+j)*w9+c+i,gx=-(u[z+1]-u[z-1])*G,gy=-(u[z+w9]-u[z-w9])*G,L=Math.hypot(gx,gy,Math.sqrt(Math.max(4*u[z],0)))+1e-5;q.X1[j*G+i]=gx/L;q.Y1[j*G+i]=gy/L}}}}
-      const st=l.length<2?(S4?.43:.8):dm;for(const k of l){const q=id.get(k).q;q.st=st;if(!q.sp)q.sp=st}} // the deepest point: the bands get narrower towards it
-    for(const k of l){const o=id.get(k),q=o.q,c=k%N,r=(k/N)|0,t=n0-q.t;q.sp+=(q.st-q.sp)*Math.min(1,dF*8);
-      const run=t<(S4?.7:1.6),g4=S4?q.sp*Math.pow(Math.min(1,t/.27),1.5):0,open=S4&&o.c===1;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=j*G+i,w=(r*G+j)*W+c*G+i;
-        if(run){const e=q.E[z],u=Math.max(0,t-(q.go?Math.min(e,2.5)*.18:0)),v4=27-12*(q.nw===undefined?1:q.nw),w0=S4?1-Math.exp(-v4*t)*(1+v4*t):1-Math.exp(-4.9*u)*(Math.cos(6.3*u)+.778*Math.sin(6.3*u)),nk=q.go&&!S4?.12*Math.exp(-e*e*18)*Math.exp(-Math.pow((t-.16)/.10,2)):0;
-          if(open){const f4=t>=.27?q.S[z]:Math.min(q.S[z],e+g4);q.F[z]=q.F0[z]+(f4-q.F0[z])*Math.min(1,t/.06)}else q.F[z]=q.F0[z]+(q.S[z]-q.F0[z])*w0+nk;if(S4){const v0=Math.min(1,Math.max(0,w0));q.NX[z]=q.X0[z]+(q.X1[z]-q.X0[z])*v0;q.NY[z]=q.Y0[z]+(q.Y1[z]-q.Y0[z])*v0}const b=S4?(open?Math.min(1,t/.12):Math.min(1,Math.max(0,t+.05-.17*(q.nw||0)-(.06+.20*(q.nw||0))*(q.R?q.R[z]:0))/(.24-.09*(q.nw||0)))):Math.min(1,Math.max(0,u-.12)/.5);if(l.length>1)q.B[z]=Math.max(q.B0[z],b*b*(3-2*b));
-          if(q.go&&t>.03&&t<.20)q.V[z]+=dF*130*Math.exp(-e*e*26)*(CALM?.4:1)}else{q.F[z]=q.S[z];if(S4){q.NX[z]=q.X1[z];q.NY[z]=q.Y1[z]}}
-        if(l.length>1&&q.A[z]<1){const g9=Math.min(1,Math.max(0,(t+.02-.3*Math.min(q.E[z],1.5))/.42));q.A[z]=Math.max(q.A[z],g9*g9*(3-2*g9))}if(o.lit&&!q.lt)q.lt=n0;if(!o.lit)q.lt=0;if(q.lt&&n0-q.lt<.12)q.V[z]+=dF*26*(CALM?.4:1);
-        pO[w]=cn;pF[w]=q.F[z];pH[w]=q.H[z];pV[w]=q.V[z];pB[w]=q.B[z];pA[w]=q.A[z];pD[w]=q.sp}}
-    // where walls open the field is smoothed a little, so that no edge between two blocks shows
-    const q0=a.q,t9=n0-q0.t;if(!S4&&l.length>1&&q0.go&&t9<.6)for(let n=0;n<4;n++)for(const k of l){const q=id.get(k).q,c=(k%N)*G,r=((k/N)|0)*G;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const e=q.E[j*G+i];if(e>.4)continue;const w=(r+j)*W+c+i,x=c+i,y=r+j,h=pF[w],m=(d,ok)=>ok&&pO[w+d]===cn?pF[w+d]:h;pF[w]+=((m(-1,x>0)+m(1,x<W-1)+m(-W,y>0)+m(W,y<M*G-1))*.25-h)*.8*Math.exp(-e*e*14)*(1-t9/.6)}}
-    if(S4&&l.length>1){for(const k of l){const o=id.get(k),q=o.q;q.lv=(q.lv||0)+((o.lit?1:0)-(q.lv||0))*Math.min(1,dF*9)}
-      const at=(c,r,z)=>is4(c,r)?id.get(r*N+c).q.lv:z,is4=(c,r)=>c>=0&&c<N&&r>=0&&r<M&&inL.has(r*N+c);
-      for(const k of l){const q=id.get(k).q,c=k%N,r=(k/N)|0,z=q.lv;for(let j=0;j<G;j++)for(let i=0;i<G;i++){if(q.B[j*G+i]<.999)continue;const x=(i+.5)/G-.5,y=(j+.5)/G-.5,a2=x<0?-1:1,b2=y<0?-1:1,u=Math.abs(x),v=Math.abs(y),h1=at(c+a2,r,z),h2=at(c,r+b2,z),h3=at(c+a2,r+b2,(h1+h2)/2);pB[(r*G+j)*W+c*G+i]=1+(z*(1-u)+h1*u)*(1-v)+(h2*(1-u)+h3*u)*v}}}
+  for(const l of comps){const a=id.get(l[0]),gold=a.c===0,one=l.length<2,inL=new Set(l),is9=(c,r)=>c>=0&&c<N&&r>=0&&r<M&&inL.has(r*N+c);
+    let sig='';for(const k of l)sig+=id.get(k).id+','+(k%N-l[0]%N)+','+(((k/N)|0)-((l[0]/N)|0))+';';const fresh=l.some(k=>!id.get(k).q||id.get(k).q.sig!==sig);
+    if(fresh){const seams=[],cut=[];
+      for(const k of l){const o=id.get(k),c=k%N,r=(k/N)|0;if(!o.q){const q=o.q={F:f64(),U:f64(),V:f64(),B:f64(),A:new Float32Array(1),L:{},t:n0,b:[0,0,S1],h:[0,0,1,1,0,0],gx:0,wd:.9,lv:0};for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=j*G+i,x=(i+.5)/G-.5,y=(j+.5)/G-.5;q.F[z]=poOne(x,y);if(gold)q.U[z]=S1-Math.hypot(x,y);else{q.U[z]=Math.abs(y);q.V[z]=.32}}}
+        const q=o.q,L={};D4.forEach(([a2,b2])=>{if(!is9(c+a2,r+b2))return;const p=id.get(k+a2+b2*N);if(q.L[p.id]!==undefined)L[p.id]=q.L[p.id];else{L[p.id]=n0;seams.push([c+a2*.5,r+b2*.5,a2?0:.5,a2?.5:0])}});q.L=L;q.sig=sig;q.big=!one;
+        for(const e of[-1,1])for(const f of[-1,1])if(!is9(c+e,r)&&!is9(c,r+f))cut.push([c+e*.5,r+f*.5,e,f])}
+      const cs=l.map(k=>k%N),x0=Math.min(...cs),x1=Math.max(...cs),run=(c,r)=>{if(!is9(c,r))return null;let t=r,b=r;while(is9(c,t-1))t--;while(is9(c,b+1))b++;return[t-.5,b+.5]};
+      // the balls: the outline is laid out with squares, the largest first, one round ball in each. A ball that is there already keeps its place
+      if(gold){const left=new Set(l),old=(c,r,s)=>{let n=0;for(let y=0;y<s;y++)for(let x=0;x<s;x++){const b=id.get((r+y)*N+c+x).q.b;if(Math.abs(c+x+b[0]-c-(s-1)/2)<.1&&Math.abs(r+y+b[1]-r-(s-1)/2)<.1&&b[2]>.5)n++}return n};
+        for(let s=Math.min(5,Math.floor(Math.sqrt(l.length)));s>0;s--)for(;;){let best=null,bv=-1;for(const k of left){const c=k%N,r=(k/N)|0;let ok=1;for(let y=0;y<s&&ok;y++)for(let x=0;x<s;x++)if(c+x>=N||!left.has((r+y)*N+c+x)){ok=0;break}if(ok){const v=s>1?old(c,r,s)*100+r*N+c:1;if(v>bv){bv=v;best=[c,r]}if(s<2)break}}if(!best)break;
+          const [c,r]=best;for(let y=0;y<s;y++)for(let x=0;x<s;x++){const k=(r+y)*N+c+x,q=id.get(k).q;left.delete(k);q.bf=q.b.slice();q.bt=[(s-1)/2-x,(s-1)/2-y,s<2?(one?S1:.375):s/2-.105]}}}
+      for(const k of l){const q=id.get(k).q,c=k%N,r=(k/N)|0;q.F0=q.F.slice();q.U0=q.U.slice();q.V0=q.V.slice();q.B0=q.B.slice();q.S=f64();q.U1=f64();q.V1=f64();q.E=f64().fill(9);q.t=n0;q.go=seams.length>0;q.xt=c-(x0+x1)/2;q.wt=one?.9:(x1-x0+1)/2;
+        if(one){for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=j*G+i,x=(i+.5)/G-.5,y=(j+.5)/G-.5;q.S[z]=poOne(x,y);q.U1[z]=gold?S1-Math.hypot(x,y):Math.abs(y);q.V1[z]=gold?0:.32}continue}
+        const me=run(c,r),sd=[-1,1].map(e=>{let b=null;for(let y=me[0]+.5;y<me[1];y++){const u=run(c+e,y);if(u&&(!b||Math.min(u[1],me[1])-Math.max(u[0],me[0])>Math.min(b[1],me[1])-Math.max(b[0],me[0])))b=u}return b}),n=Math.max(1,Math.ceil((me[1]-me[0])/4));
+        for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=j*G+i,x=(i+.5)/G-.5,y=(j+.5)/G-.5;let s=9;
+          for(let b=-3;b<=3;b++)for(let a2=-3;a2<=3;a2++){if(a2===0&&b===0||is9(c+a2,r+b))continue;s=Math.min(s,Math.max(Math.abs(x-a2)-.5,Math.abs(y-b)-.5,0))}
+          for(const [cx,cy,e,f] of cut){const u=(cx-c-x)*e,v=(cy-r-y)*f;if(u<.2&&v<.2&&u>-.2&&v>-.2)s=Math.min(s,.2-Math.hypot(.2-u,.2-v))}
+          q.S[z]=s;let e=9;for(const [sx,sy,wx,wy] of seams)e=Math.min(e,Math.max(Math.abs(c+x-sx)-wx,Math.abs(r+y-sy)-wy,0));q.E[z]=e;
+          if(!gold){ // the wave: a lens stands as tall as the form is at its place. Towards a step the heights flow over into those of the next column, so nothing breaks; very tall columns hold two or three, one above the other
+            const o=sd[x<0?0:1],k9=ease(Math.abs(x)-.08,.42),T=o?me[0]+(Math.max(me[0],o[0])-me[0])*k9:me[0],Bt=o?me[1]+(Math.min(me[1],o[1])-me[1])*k9:me[1],H=(Bt-T)/n,yy=r+y-T,p=Math.max(0,Math.min(n-1,Math.floor(yy/H)));q.U1[z]=Math.abs(yy-(p+.5)*H);q.V1[z]=H/2-.13}}}}
+    // on its way: the walls between the blocks open from the seam outwards; the lenses move apart and grow; small balls run together and become the large one
+    const q0=a.q,t=n0-q0.t,run=t<.7,s9=run?1-Math.exp(-9.5*t)*(Math.cos(8*t)+1.19*Math.sin(8*t)):1,sB=ease(t,.30),sW=ease(t,.36);let balls=null;
+    if(gold){for(const k of l){const q=id.get(k).q;if(!q.bt)continue;if(run)q.b=q.bf.map((v,i)=>v+(q.bt[i]-v)*s9);else q.b=q.bt.slice()}
+      if(run){const m=new Map();for(const k of l){const b=id.get(k).q.b,x=k%N+b[0],y=((k/N)|0)+b[1];m.set(x.toFixed(2)+y.toFixed(2),[x,y,b[2]])}balls=[...m.values()]}}
+    for(const k of l){const o=id.get(k),q=o.q,c=k%N,r=(k/N)|0,mv=gold&&q.bf&&q.bt?Math.min(1,Math.abs(q.bf[2]-q.bt[2])*4):0,g9=run?mv*Math.sin(Math.PI*Math.min(1,t/.42)):0,sm=.02+.20*g9;q.gx+=(q.xt-q.gx)*Math.min(1,dF*9);q.wd+=(q.wt-q.wd)*Math.min(1,dF*9);
+      if(run){for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=j*G+i,f4=t>=.27||!q.go?q.S[z]:Math.min(q.S[z],q.E[z]+2.2*Math.pow(t/.27,1.5));q.F[z]=q.F0[z]+(f4-q.F0[z])*Math.min(1,t/.06);if(!one)q.B[z]=Math.max(q.B0[z],sB);
+          if(gold){let v=-9;const x=c+(i+.5)/G-.5,y=r+(j+.5)/G-.5;for(const b of balls){const d=b[2]-Math.hypot(x-b[0],y-b[1]);if(d<v-sm||v<-8){v=Math.max(v,d);continue}if(d>v+sm){v=d;continue}const h=.5+.5*(d-v)/sm;v=v+(d-v)*h+sm*h*(1-h)*.5}q.U[z]=v;q.V[z]=g9}
+          else{q.U[z]=q.U0[z]+(q.U1[z]-q.U0[z])*sW;q.V[z]=q.V0[z]+(q.V1[z]-q.V0[z])*sW}}q.st=0}
+      else if(!q.st){q.st=1;q.F.set(q.S);q.U.set(q.U1);q.V.set(gold?f64():q.V1);if(!one)q.B.fill(1);if(gold&&q.b)for(let j=0;j<G;j++)for(let i=0;i<G;i++)q.U[j*G+i]=q.b[2]-Math.hypot((i+.5)/G-.5-q.b[0],(j+.5)/G-.5-q.b[1])}
+      q.lv+=((o.lit?1:0)-q.lv)*Math.min(1,dF*9);if(q.lv<.002)q.lv=0;pO[k]=cn}
     cn++}
-  // the waves: a sheet of water 8 points to the block, closed at the edge of the shape. On every kick it is pushed once, gently, in the depth of the shape
-  const bt9=Math.floor(BTN),kick=bt9!==PO.bt;PO.bt=bt9;PO.ac=Math.min(.05,PO.ac+dF);const kk9=kick?(CALM?.35:1)*3.2:0;
-  if(S4)PO.ac=0;let first=true;while(PO.ac>=1/60){PO.ac-=1/60;const dt=1/60;for(const k of cells){const c=(k%N)*G,r=((k/N)|0)*G;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const w=(r+j)*W+c+i,me=pO[w],h=pH[w];if(me<0)continue;const x=c+i,y=r+j,l=x>0&&pO[w-1]===me?pH[w-1]:h,R=x<W-1&&pO[w+1]===me?pH[w+1]:h,u=y>0&&pO[w-W]===me?pH[w-W]:h,d=y<M*G-1&&pO[w+W]===me?pH[w+W]:h;
-      pV[w]+=((l+R+u+d-4*h)*620-h*14-pV[w]*2.6)*dt+(first&&kk9?kk9*Math.max(0,pF[w]/pD[w]-.45):0)}}first=false;for(const k of cells){const c=(k%N)*G,r=((k/N)|0)*G;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const w=(r+j)*W+c+i;pH[w]=Math.max(-1.2,Math.min(1.6,pH[w]+pV[w]*dt))}}}
-  for(const k of cells){const q=id.get(k).q,c=(k%N)*G,r=((k/N)|0)*G;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const w=(r+j)*W+c+i;q.H[j*G+i]=pH[w];q.V[j*G+i]=pV[w]}}
   // into the picture: 10 by 10 points for each block, with a border from its neighbours, so nothing shows where two meet
-  const put9=(q,f)=>{const s=PO.used++;if(s>255)return;const X=(s%16)*10,Y=((s/16)|0)*10;for(let j=-1;j<=G;j++)for(let i=-1;i<=G;i++)f(i,j,((Y+j+1)*160+X+i+1)*4);q.h[2]=s+1+256*Math.round((q.ox+2)*16)+16384*Math.round((q.oy+2)*16)},cl=v=>v<0?0:v>G-1?G-1:v,E=PO.buf;
-  for(const k of cells){const o=id.get(k),q=o.q,c=(k%N)*G,r=((k/N)|0)*G,me=pO[r*W+c];put9(q,(i,j,e)=>{const x=c+i,y=r+j;let w=y*W+x;if(x<0||x>=W||y<0||y>=M*G||pO[w]!==me)w=(r+cl(j))*W+c+cl(i);E[e]=pF[w];if(S4){const z9=(w%W%G)+(((w/W)|0)%G)*G,q9=grid[((w/W/G)|0)*N+((w%W/G)|0)].q;E[e+1]=q9.NX[z9];E[e+2]=q9.NY[z9];const o9=q9.B0&&q.B0&&(q9.B0[0]<.5)!==(q.B0[0]<.5)&&n0-q.t<.7;E[e+3]=o9?pB[(r+cl(j))*W+c+cl(i)]:pB[w]}else{E[e+1]=pH[w];E[e+2]=pB[w];E[e+3]=pA[w]}});
-    const s=D4.map(([a,b])=>{const p=nb(k,a,b),t=p&&q.L[p.id];if(t===undefined||t===null||!lk(o,p))return 0;const u=Math.min(1,(n0-t)/(S4?.12:.24));return Math.round(255*u*u*(3-2*u))});if(S4){q.h[0]=o.h?o.h[0]:0;q.h[1]=o.h?o.h[1]:0}else{q.h[0]=q.tx;q.h[1]=q.ty}q.h[3]=1+q.sp;q.h[4]=s[0]+256*s[1];q.h[5]=s[2]+256*s[3]}
-  for(const d of dying)if(d.q&&d.q.S){const q=d.q;q.h[4]=q.h[5]=0;put9(q,(i,j,e)=>{const z=cl(j)*G+cl(i);E[e]=q.F[z];if(S4){E[e+1]=q.NX[z];E[e+2]=q.NY[z];E[e+3]=q.B[z]+(q.B[z]>.999?q.lv||0:0)}else{E[e+1]=q.H[z];E[e+2]=q.B[z];E[e+3]=q.A[z]}})}
+  const E=PO.buf,cl=v=>v<0?0:v>G-1?G-1:v,put9=(q,f)=>{const s=PO.used++;if(s>255)return;const X=(s%16)*10,Y=((s/16)|0)*10;for(let j=-1;j<=G;j++)for(let i=-1;i<=G;i++)f(i,j,((Y+j+1)*160+X+i+1)*4);q.h[2]=s+1;q.h[4]=q.h[5]=0};
+  for(const k of cells){const o=id.get(k),q=o.q,c=k%N,r=(k/N)|0,me=pO[k],at=(a,b)=>{const x=c+a,y=r+b;return x>=0&&x<N&&y>=0&&y<M&&pO[y*N+x]===me?grid[y*N+x].q:null},R=[-1,0,1].map(b=>[-1,0,1].map(a=>at(a,b))),lv=(a,b,z)=>R[b+1][a+1]?R[b+1][a+1].lv:z,lit=R.some(w=>w.some(p=>p&&p.lv>0));
+    put9(q,(i,j,e)=>{const a=i<0?-1:i>=G?1:0,b=j<0?-1:j>=G?1:0,p=R[b+1][a+1],s=p||q,z=(p?(j+G)%G:cl(j))*G+(p?(i+G)%G:cl(i));E[e]=s.F[z];E[e+1]=s.U[z];E[e+2]=s.V[z];
+      if(!p){E[e]-=.125;/* it goes on falling beyond the outline */const x=(i+.5)/G-.5,y=(j+.5)/G-.5;if(q.S&&o.c===0)E[e+1]=q.b[2]-Math.hypot(x-q.b[0],y-q.b[1])}
+      let v=q.B[cl(j)*G+cl(i)];if(lit&&v>.999){const x=(i+.5)/G-.5,y=(j+.5)/G-.5,a2=x<0?-1:1,b2=y<0?-1:1,u=Math.abs(x),w=Math.abs(y),h1=lv(a2,0,q.lv),h2=lv(0,b2,q.lv),h3=lv(a2,b2,(h1+h2)/2);v=1+(q.lv*(1-u)+h1*u)*(1-w)+(h2*(1-u)+h3*u)*w}E[e+3]=v});
+    const s=D4.map(([a,b])=>{const p=nb(k,a,b),t=p&&q.L[p.id];return t===undefined||t===null||!lk(o,p)?0:Math.round(255*ease(n0-t,.12))});
+    if(o.c===0){q.h[0]=-q.b[0];q.h[1]=-q.b[1];q.h[3]=1+q.b[2]}else{q.h[0]=q.gx;q.h[1]=0;q.h[3]=1+q.wd}q.h[4]=s[0]+256*s[1];q.h[5]=s[2]+256*s[3]}
+  for(const d of dying)if(d.q&&d.q.S){const q=d.q;put9(q,(i,j,e)=>{const z=cl(j)*G+cl(i);E[e]=q.F[z]-(i<0||j<0||i>=G||j>=G?(q.F[z]<.2?.125:0):0);E[e+1]=q.U[z];E[e+2]=q.V[z];E[e+3]=q.B[z]+(q.B[z]>.999?q.lv:0)})}
   if(PO.used){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PR.fi);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,160,Math.min(160,Math.ceil(PO.used/16)*10),gl.RGBA,gl.FLOAT,E);gl.activeTexture(gl.TEXTURE0)}}
 return pool};
 // pool_hall.js
@@ -2924,7 +2925,7 @@ function drawCard(cx,dF,cols){const c=card,x=c.x;c.age+=dF;if(c.age>CARD||!playi
   cx.fillStyle='#fff';cx.font=`900 ${S*.8}px system-ui`;cx.fillText(plain(x.score*(1-Math.pow(1-Math.min(1,c.age/1.2),3))),mx,y+S*2.75);
   const best=ride?(x.score>RIVAL.n?'YOU BEAT YOUR FRIEND’S ':'YOUR FRIEND IS AHEAD WITH ')+plain(RIVAL.n):x.isBest?'NEW BEST':bestOf(x.s,x.lv)?'YOUR BEST '+plain(bestOf(x.s,x.lv)):' ';cx.fillStyle=ride||x.isBest?'#ffe08a':'#d8c4aa';fit(best,S*.36,800);cx.fillText(best,mx,y+S*3.45);
   cx.fillStyle='#d8c4aa';const now2='NOW'+(nu>0?' ON '+LVN[lvl].toUpperCase():'')+' · '+SONG.title;fit(now2,S*.34,700);cx.fillText(now2,mx,y+S*4.4);cx.restore()}
-let dying=[],bigMsg=null,bigN={v:'',age:9},card=null,darkA=0,lastMove=0;
+const SILV=new THREE.Color(.72,.77,.84);let dying=[],bigMsg=null,bigN={v:'',age:9},card=null,darkA=0,lastMove=0;
 show=(text,color,ms=700)=>{if(text)msgN++;bigMsg=text?{text,color,len:Math.max(.9,ms/1000+.15),age:0}:null}; // drawn on the board, behind the blocks, so it never hides anything
 // where the light is, in columns. In double time it starts from the column it was at, and ends where normal time picks it up
 let laserY=null; // how high the laser hits, smoothed
@@ -3006,7 +3007,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();
     // the last four beats are counted on the block itself, whether it has been swiped or not
     {const bl4=left2/SPB;if(bl4>.02&&bl4<=4){const f4=1-(bl4%1||1),z4=S*(1.9+.7*Math.exp(-f4*6)),n4=Math.ceil(bl4);tx.font=`900 ${z4}px system-ui`;tx.textAlign='center';tx.textBaseline='middle';tx.lineJoin='round';tx.lineWidth=z4*.16;tx.strokeStyle='rgba(4,3,7,.9)';tx.fillStyle='#ffe9a8';tx.strokeText(n4,mx,my+z4*.05);tx.fillText(n4,mx,my+z4*.05)}}
   }else if(!over){if(coach&&coach.i===3||ringL&&ringL.on){const [x]=cellXY(coach?coach.c:ringL.x,0),p=.5+.5*Math.sin(t*7);cx.fillStyle=`rgba(255,240,200,${.1+.12*p})`;cx.fillRect(x-S*.5,BY,S*2,S*M);cx.strokeStyle=`rgba(255,240,200,${.5+.4*p})`;cx.lineWidth=2;cx.strokeRect(x-S*.5,BY,S*2,S*M);if(!coach){const [a,y]=cellXY(Math.min(...ringL.in.map(k=>k%N)),M-1);if(!ringB){tx.save();tx.strokeStyle=`rgba(255,240,200,${.6+.4*p})`;tx.lineWidth=3;tx.setLineDash([7,5]);tx.strokeRect(a-S*.5+1.5,y-S*.5+1.5,S*3-3,S-3);tx.restore()}}}
-    for(const side of[0,1]){const lo=b.k[2+side]?1:0;if(!b.k[lo*2+side])continue;let r=b.r+lo;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side];if(!o)continue;const w=r-(lo-up),[x,y]=cellXY(b.c+side,w);if(w>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
+    for(const side of[0,1]){const lo=b.k[2+side]?1:0;if(!b.k[lo*2+side])continue;let r=b.r+lo;while(r+1<M&&!at(b.c+side,r+1))r++;for(const up of[1,0]){const o=b.k[up*2+side];if(!o)continue;const w=r-(lo-up),[x,y]=cellXY(b.c+side,w);if(w>b.r+up){cx.globalAlpha=.55;cx.strokeStyle=css(FACE.f===4&&o.c===0?SILV:cols[o.c]);cx.lineWidth=2;pill(x-S*.38,y-S*.38,S*.76,S*.76,S*.14);cx.stroke();cx.globalAlpha=1}}}
     b.x+=(b.c-b.x)*Math.min(1,dF*45);b.y+=(b.r-b.y)*Math.min(1,dF*26);b.spin=(b.spin||0)*Math.pow(1e-8,dF);b.lean=(b.lean||0)*Math.exp(-dF*14);const [mx,my]=cellXY(b.x+b.lean+.5,b.y+.5),zs=cellsOf(b).length;cx.save();cx.translate(mx-(b.k[1]||b.k[3]?0:S*.5),my+(b.k[0]||b.k[1]?0:S*.5));if(zs<4)cx.scale(.6+.1*zs,.6+.1*zs);cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.drawImage(glowOf('rgba(255,255,255,1)'),-S*2,-S*2,S*4,S*4);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.restore();if(!hush){const an=-b.spin*Math.PI/2,ca=Math.cos(an),sa=Math.sin(an);b.k.forEach((o,i)=>{if(!o)return;const u=((i&1)-.5)*S,v=((i>>1)-.5)*S;const g=1+swell(hbP)*.8;tile(mx+(u*ca-v*sa)*g,my+(u*sa+v*ca)*g,S*g,o,cols,.45+.7*(q?hb:o.c?Math.max(hat,kk*.4):kk),1,o.c?hat:kk,0,0,an)})}}
   cx.restore();
   // the sweep: a club laser. Its lamp is set into the frame, the beam swings across in time and burns where it meets the stack; from there it cuts straight down through the column it is on. Never straight down from the top: that is another game's line
@@ -3028,7 +3029,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();
   // the stack is nearly too high: the top of the board warms up red, from nine rows on
   {const w=playing&&!q&&!over&&!fuse&&!coach&&!card&&M-top()>=9;warnK+=((w?1:0)-warnK)*Math.min(1,dF*(w?8:4));if(warnK>.02){const a=warnK*(CALM?.4:.28+.3*(1-ph)),hu=levelNow()===3?.7:3,/* at Hands Up only a thin edge: the best moment must not look like an alarm */g=tx.createLinearGradient(0,BY,0,BY+S*hu);g.addColorStop(0,`rgba(255,60,30,${a})`);g.addColorStop(1,'rgba(255,60,30,0)');tx.fillStyle=g;tx.fillRect(BX,BY,S*N,S*hu);tx.fillStyle=`rgba(255,96,64,${Math.min(1,a*2)})`;tx.fillRect(BX,BY-2,S*N,4)}}
   // ---- bits, rings, numbers
-  tx.globalCompositeOperation='lighter';for(const p of bits){p.life-=dF*1.5;p.x+=p.vx*dF;p.y+=p.vy*dF;if(!p.trail)p.vy+=520*dF;const k=Math.max(0,p.life),z=p.trail?S*2.6:S*.75*Math.min(1,k);if(p.conf){const u=p.life*p.w+p.conf,fl=Math.cos(u),g=Math.max(0,Math.cos(u*2+.6))**10;p.vy-=520*dF;p.x+=Math.sin(p.life*2.1+p.conf*3)*26*p.z*dF;tx.globalCompositeOperation='source-over';tx.globalAlpha=Math.min(1,k*1.5)*(.55+.45*Math.abs(fl));tx.fillStyle=g>.45?'#fff':css(cols[p.c]);tx.save();tx.translate(p.x,p.y);tx.rotate(p.conf+Math.sin(u*.31)*1.3);tx.fillRect(-3.4*p.z,-2.2*p.z*Math.abs(fl)-.4,6.8*p.z,4.4*p.z*Math.abs(fl)+.8);if(g>.45){tx.globalCompositeOperation='lighter';tx.globalAlpha=(g-.45)*k;const q=15*p.z;tx.drawImage(glowOf('rgba(255,255,255,1)'),-q,-q,q*2,q*2)}tx.restore();tx.globalCompositeOperation='lighter';continue}if(!p.trail){if(p.a===undefined){p.a=Math.random()*6.28;p.w=(Math.random()-.5)*16;p.z=.12+Math.random()*.2}p.a+=p.w*dF;const z2=S*p.z*(.5+.5*Math.min(1,k*1.5)),f=Math.cos(p.a*1.7);tx.save();tx.translate(p.x,p.y);tx.rotate(p.a);tx.scale(1,.25+.75*Math.abs(f));tx.globalAlpha=Math.min(1,k*1.6);tx.fillStyle=css(f>.75?C.copy(cols[p.c]).lerp(WHITE,.8):cols[p.c]);tx.beginPath();tx.moveTo(z2,0);tx.lineTo(-z2*.6,z2*.75);tx.lineTo(-z2*.4,-z2*.8);tx.fill();tx.restore();if(p.z<.2)continue}tx.globalAlpha=Math.min(1,p.trail?k*.7:k*.35);tx.drawImage(glowOf(css(cols[p.c])),p.x-z/2,p.y-z/2,z,z)}bits=bits.filter(p=>p.life>0);
+  tx.globalCompositeOperation='lighter';for(const p of bits){p.life-=dF*1.5;p.x+=p.vx*dF;p.y+=p.vy*dF;if(!p.trail)p.vy+=520*dF;const k=Math.max(0,p.life),z=p.trail?S*2.6:S*.75*Math.min(1,k);if(p.conf){const u=p.life*p.w+p.conf,fl=Math.cos(u),g=Math.max(0,Math.cos(u*2+.6))**10;p.vy-=520*dF;p.x+=Math.sin(p.life*2.1+p.conf*3)*26*p.z*dF;tx.globalCompositeOperation='source-over';tx.globalAlpha=Math.min(1,k*1.5)*(.55+.45*Math.abs(fl));tx.fillStyle=g>.45?'#fff':css(cols[p.c]);tx.save();tx.translate(p.x,p.y);tx.rotate(p.conf+Math.sin(u*.31)*1.3);tx.fillRect(-3.4*p.z,-2.2*p.z*Math.abs(fl)-.4,6.8*p.z,4.4*p.z*Math.abs(fl)+.8);if(g>.45){tx.globalCompositeOperation='lighter';tx.globalAlpha=(g-.45)*k;const q=15*p.z;tx.drawImage(glowOf('rgba(255,255,255,1)'),-q,-q,q*2,q*2)}tx.restore();tx.globalCompositeOperation='lighter';continue}if(!p.trail){if(p.a===undefined){p.a=Math.random()*6.28;p.w=(Math.random()-.5)*16;p.z=.12+Math.random()*.2}p.a+=p.w*dF;const z2=S*p.z*(.5+.5*Math.min(1,k*1.5)),f=Math.cos(p.a*1.7);tx.save();tx.translate(p.x,p.y);tx.rotate(p.a);tx.scale(1,.25+.75*Math.abs(f));tx.globalAlpha=Math.min(1,k*1.6);const c9=FACE.f===4&&p.c===0&&p.a%1>.2?SILV:cols[p.c];tx.fillStyle=css(f>.75?C.copy(c9).lerp(WHITE,.8):c9);tx.beginPath();tx.moveTo(z2,0);tx.lineTo(-z2*.6,z2*.75);tx.lineTo(-z2*.4,-z2*.8);tx.fill();tx.restore();if(p.z<.2)continue}tx.globalAlpha=Math.min(1,p.trail?k*.7:k*.35);tx.drawImage(glowOf(css(FACE.f===4&&p.c===0?SILV:cols[p.c])),p.x-z/2,p.y-z/2,z,z)}bits=bits.filter(p=>p.life>0);
   for(const r of rings2){r.life-=dF*2.4;const k=Math.max(0,r.life);tx.globalAlpha=k*.6;tx.strokeStyle='#fff';tx.lineWidth=2;tx.beginPath();tx.ellipse(r.x,r.y,S*(1+1.6*(1-k)),S*.3*(1+(1-k)),0,0,7);tx.stroke()}rings2=rings2.filter(r=>r.life>0);tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
   // a bomb that went off: the three by three around it goes dark for half a second while a red ring runs out (v48)
   if(boomAt){const u=(t-boomAt.t)/.6;if(u<0||u>1)boomAt=null;else{const z=S*3*(.7+.3*Math.min(1,u*5));tx.fillStyle=`rgba(8,2,2,${.72*(1-u)})`;tx.fillRect(boomAt.x-z/2,boomAt.y-z/2,z,z);tx.strokeStyle=`rgba(255,112,74,${1-u})`;tx.lineWidth=S*.28*(1-u)+1;tx.beginPath();tx.arc(boomAt.x,boomAt.y,S*(.5+2.6*Math.sqrt(u)),0,7);tx.stroke()}}
