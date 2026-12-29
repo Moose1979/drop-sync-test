@@ -60,6 +60,12 @@ The user on the live game: the Hall's blocks are distracting, and "we need one t
 
 The user's answers, built in v51: a TOO HIGH without a star to lose sets the multiplier to ×1 for 8 bars; the first quiet parts are explained in plain words; new things are spread over the first six songs; long quiet parts shortened for the game only, never the music ("last 16 bars or thereabouts, if something is close-ish"). The smaller points (brown glass, the room's pattern in what flies off, big words over a high stack, Hi's preview) were done as well. Not done: cell borders in Pacha's joined shapes; more changes of room after the last drop.
 
+## v51, played by eight judges, two per role
+
+New player 7 and 7.5, visuals 7.5 and 7.5, music 7 and 7.5, puzzle 7.5 and 7: average 7.3 (v50: 7.4 by four). They played the page before the fixes. Built from their lists (see "What v51 changed" in CLAUDE.md): the encircling lesson that could fail, one new thing a song, the veil over the board after a drop and while holding, DC10's own bombs right after a drop, smoke and Hands Up over resting music, ×1 shown with its bars, HOLD emptied by it, the third colour announcing its end, Pacha's ceiling darker behind the board, the box round a bomb, the laser show after TOO HIGH, the kick's light on the floor halved, the Hall's disc slower, Noend and Nguewe marked anew.
+
+Waiting for the user's word: DC10 (neons too dim, small spirals in the corners of joined blue shapes); two stars nearly free on Normal; flying cubes that look like blocks to play; HOLD as a choice instead of always right. Not asked for again: blocks that fall faster in quiet parts, a unit of twists in the long quiet stretch.
+
 ## v51, turned down or settled
 
 - Hall: rings drawn as bright arcs on dark ("distracting"; "both dark with color touches makes them too similar"), the same with a cream or copper body ("issue is that both have gradients"). Kept: both flat, a full copper sunrise against a thin ring of light. Rule: the warm block must be lit over a clearly larger part than the cool one; measure it.
