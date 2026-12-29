@@ -2056,7 +2056,7 @@ LAB.end=()=>{commit();if(coach)coachEl.style.display='none';endShare.style.displ
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&curSong&&!over){saveLine();saveStars();grow(120)}});
 const lvlBtn=document.createElement('button');lvlBtn.sync=()=>{const l=store2.get('htb-level',0)?1:0;lvlBtn.innerHTML=`Level: ${l!==lvl?'<span style="color:#b9a994">from the next song</span>':''}<b>${LVN[l].toLowerCase()}</b>`};lvlBtn.onclick=()=>{store2.set('htb-level',store2.get('htb-level',0)?0:1);lvlBtn.sync()};
 const wildBtn=document.createElement('button');wildBtn.sync=()=>{wildBtn.innerHTML=`Look: <b>${WILD?'psychedelic':'clean'}</b>`};wildBtn.sync();wildBtn.onclick=()=>{WILD=!WILD;store2.set('htb-wild',WILD);wildBtn.sync()};
-const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Calm lights: <b>${CALM?'on':'off'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
+const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Flashing lights: <b>${CALM?'off':'on'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
 // the rooms a song goes through, in order: a wider picture means you stay longer (v48, the user's choice out of three). Same rule as roomTurns()
 const PIC='../rooms/',visits=s=>{const B=240/s.bpm,sc=s.secs,T=[0,...sc.map(x=>x.drop)];for(const st of[s.T0,...sc.map(x=>x.drop)]){const nx=sc.find(x=>x.a>st+.5),end=Math.min(nx?nx.a:1e9,s.dur)-16*B;if(sc.some(x=>st>=x.a&&st<x.drop))continue;for(let t=st+64*B;t<=end;t+=64*B)T.push(t)}T.sort((a,b)=>a-b);return T.map((t,i)=>[((s.world||0)+i)%NWORLD,(T[i+1]||s.dur)-t])},
  strip=s=>`<span style="display:flex;gap:2px">${visits(s).map(([w,d])=>`<span style="flex:${Math.max(.12,d/s.dur).toFixed(3)} 1 0;height:30px;background:url(${PIC}r${w}.jpg) 50% 54%/cover"></span>`).join('')}</span>`;
@@ -2266,12 +2266,12 @@ const int F=RM;
 #endif
    if(sl)sp=0.;else X.x=.385-max(abs(p.x),abs(p.y))*.5;
    float w=X.z,et=X.y,bo=lf<.9?1.38:1.,w1=px*.5,e=X.x-.02+.006*et*w,in2=sr(e,-w1,.5/w1);
-   vec2 q=p*.5,ce=clamp(floor(q*8.),-4.,3.)*.125+.0625,bq=abs(q-ce);float dp=.385-max(abs(ce.x),abs(ce.y)); // a wall of small lamps, eight to a block. dp = how deep inside the form this lamp sits: the rings follow its outline
+   vec2 q=p*.5,ce=vec2(0.),bq;float L8=!sl&&px>.07?6.:8.;ce=(clamp(floor(q*L8),-L8*.5,L8*.5-1.)+.5)/L8;bq=abs(q-ce)*L8*.125;/* four to a block in the small preview, where eight run into one another */float dp=.385-max(abs(ce.x),abs(ce.y)); // a wall of small lamps, eight to a block. dp = how deep inside the form this lamp sits: the rings follow its outline
 #if RM==2
    if(sl)dp=texture(uFi,vQ[0].xy+ce*.05).x;
 #endif
    float D9=max(sl?vB.w-1.:.385,.2),z9=uShow,k9=min(uLive*2.5,1.),f=fract(-dp*mix(mix(2.2,2.8,z9),mix(1.05,1.75,z9),w)-uFlow*.8-.07*z9*sin(bI*6.2832)-(sl?vB.x*max(1.-w*2.6,0.):vQ[0].z)*.7),lum=f*f*f*sr(-f,-1.,10.),u9=clamp(1.-dp/D9,0.,1.); // rings of light are born in the middle and spread to the rim, one after another, a little faster on every beat. z9 = 0: how it is in play, 1: the show of psychedelic; k9 = 0 only with Calm lights
-   float v=lum*(1.25+.25*w)*(1.+.10*hk)+.35*max(et,0.),so=.5+.5*cos(f*6.2832),v2=(.27+(.27+.06*w)*so*so*mix(.55,1.,k9))*(1.+.05*hk)+.35*max(et,0.),sz=mix(.0425+.0050*so,mix(.017,.049,clamp(v*1.5,0.,1.)),z9),dq=length(max(bq-sz+.012,0.))-.012,on=sr(dp,.035,40.);
+   float v=lum*(1.25+.25*w)*(1.+.10*hk)+.35*max(et,0.),so=.5+.5*cos(f*6.2832),v2=(.27+(.27+.06*w)*so*so*mix(.55,1.,k9))*(1.+.05*hk)+.35*max(et,0.),sz=mix(.0425+.0050*so,mix(.017,.049,clamp(v*1.5,0.,1.)),z9),dq=(length(max(bq-sz+.012,0.))-.012)*8./L8,on=sr(dp,.035,40.);
    vec3 wa=vQ[3].rgb,k=mix(mix(vQ[2].rgb,c*1.05,smoothstep(0.,.52,u9)),wa,smoothstep(.45,.90,u9));k=mix(mix(mix(c,vQ[2].rgb,.02+.13*so*so),wa,.06+.34*smoothstep(.35,1.,u9)),k,z9); // in play: every lamp glows, and one soft ring of a little more light runs out over them in two beats
    vec3 sc=c*mix(.045,.014,z9)+k*on*(clamp(-dq/w1+.5,0.,1.)*mix(v2,.11+1.35*v,z9)+fo(-min(max(dq,0.)*34.,12.))*mix(v2*.22,v*.38,z9));
    col=c*(.030+.05*dif)+c*clamp(1.+e*8.,0.,1.)*(.07+.12*he)*bo;
