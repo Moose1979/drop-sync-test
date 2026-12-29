@@ -595,15 +595,40 @@ const COL=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=(w===2?ICE:ACCENT[w]).cl
 const layer=()=>{const c=document.createElement('canvas');c.className='layer';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none';cv.parentNode.insertBefore(c,$('msg'));return c};
 const gcv=layer(),tcv=layer(),tx=tcv.getContext('2d'),gl=gcv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});
 const FL=22,MAXT=260,tb=new Float32Array(MAXT*FL);let tn=0,glr=1;
-const prog=(()=>{const sh=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error('error',gl.getShaderInfoLog(o));return o},p=gl.createProgram();
-gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+const PR=(()=>{const mk=(a,b)=>{const p=gl.createProgram(),s=[a,b].map((x,i)=>{const o=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(o,x);gl.compileShader(o);gl.attachShader(p,o);return o});gl.linkProgram(p);return{p,s}},VS=`#version 300 es
+#ifndef RM
+#define RM -1
+#endif
 layout(location=0) in vec2 q;layout(location=1) in vec4 aP;layout(location=2) in vec4 aC;layout(location=3) in vec4 aS;layout(location=4) in vec4 aM;layout(location=5) in vec4 aB;layout(location=6) in vec2 aE;
-uniform vec2 uR;uniform float uPass;out vec2 p,w;flat out vec4 vC,vS,vM,vB;flat out vec2 vE;
-void main(){p=q*(uPass>.5?1.12:1.75);float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y,1.-.03*aS.y)*aP.z*.5;o.x*=aM.w;w=aP.xy+vec2(o.x*c-o.y*s,o.x*s+o.y*c);vC=aC;vS=aS;vM=aM;vB=aB;vE=aE;gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`));
-gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
-precision highp float;in vec2 p,w;flat in vec4 vC,vS,vM;out vec4 o;uniform float uT,uK,uS,uSw,uTen,uPass,uPh,uAmp,uLook;uniform vec3 uRoom;
+uniform vec2 uR;uniform float uPass;out vec2 p,w;flat out vec4 vC,vS,vM,vB,vG,vX,vY,vQ[4];flat out vec2 vE;flat out vec3 vH;uniform float uK,uAmp,uT2,uCa,uBt;float hit(float x,float d){return smoothstep(0.,.10,x)*exp(-max(x-.1,0.)*d)*smoothstep(1.,.86,x);}vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));}
+void main(){
+#if RM>=0
+if(max(int(aM.z+.5),0)!=RM){gl_Position=vec4(2.,2.,2.,1.);return;} // a block of another room
+#endif
+p=q*(uPass>.5?1.12:1.75);float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y,1.-.03*aS.y)*aP.z*.5;o.x*=aM.w;w=aP.xy+vec2(o.x*c-o.y*s,o.x*s+o.y*c);vC=aC;vS=aS;vM=aM;vB=aB;vE=aE;int m=int(aM.x+.5);vec4 J=vec4(m&1,(m>>1)&1,(m>>2)&1,(m>>3)&1);vec2 lo=-.9-.7*J.xz,hi=.9+.7*J.yw;vG=vec4((lo+hi)*.5,(hi-lo)*.5);
+ vec3 c_=aC.rgb;c_=max(vec3(0),mix(vec3(dot(c_,vec3(.3,.55,.15))),c_,1.45));vC.rgb=c_;vH=sqrt(c_+.02);
+ bool sl=aS.w>.5;float g_=sl?smoothstep(0.,.5,aB.w):0.,he=sl?.42+.45*uK:aS.x,lf=aS.z>.985&&aS.z<.995?.55:1.,am=min(1.,uAmp*2.)*(1.-.6*uCa)*lf,KP=fract(uBt),bI=uBt*(1.-.5*uCa),Z=mix(.5,aB.z,g_),T=uT2,ag=aB.w;vX=vec4(g_,he,.6+.6*he,Z);vY=vec4(uK*(.3+he),am,hit(KP,3.4)*am,lf);
+ int Rm=int(aM.z+.5);bool lamp=aC.w>.5;vQ[0]=vQ[1]=vQ[2]=vQ[3]=vec4(0.);
+ if(Rm==1&&lamp){for(int i=0;i<2;i++){float f=float(i),on=i==0?1.:g_*(sl?smoothstep(.15,.65,ag):0.),tn=bI*.7854+f*2.4,an=.42*sin(tn),ir=1./(.76+.04*g_-.27*f);vQ[i]=vec4(cos(an)*ir,sin(an)*ir,.25+.03*sin(bI*.3927)-(i==0?.09*g_:.9-1.13*on),on);vQ[2+i]=vec4(1./(mix(.42,.36,g_)+.10*cos(tn)),ir,0.,0.);}} // the hall's rings: cos and sin over size, height, there or not; 1/slant, 1/size
+ if(Rm==2&&lamp){float n=4.+2.*g_,fo=fract(.5*(bI+.14*sin(6.2832*uBt)*(1.-uCa))),rd=fract(bI*.5)*7.5-.6;vQ[3].w=pow(.62,fo); // frames: how bright each of the seven is, and how much of the racing light it has (0-6, 7-13); the size of the first one that sinks
+  for(int i=0;i<7;i++){float dp=i==0?0.:float(i)-1.+fo,ra=(dp-rd)/.62;vQ[i/4][i%4]=exp(-dp*.5)*smoothstep(n-.02,n-1.1,dp);vQ[(i+7)/4][(i+7)%4]=exp(-ra*ra)*lf*smoothstep(n,n-1.,dp);}}
+ if(Rm==3&&!lamp){float an=-.13/(1.+max(aE.x,aE.y)*g_*2.);vQ[0]=vec4(cos(an),sin(an),0.,0.);} // snake: its slant
+ if(Rm==3&&lamp){float n=1.50+.16*sin(bI*.7854)*(1.-g_)+(sl?max(0.,ag-.2)*5.:0.),e1=(n-.62)*6.2832,k1=1./(1.+.06*vY.z);vQ[0]=vec4(cos(-bI*.7854)*k1,sin(-bI*.7854)*k1,n,0.);vQ[1]=vec4((mix(.37,.36*.75/Z,g_)+n*mix(.27,.47*.75/Z,g_))*vec2(cos(e1),sin(e1)),0.,0.);} // spiral: its turn, its length, where it ends
+ if(Rm==5&&!lamp){vec3 cor=hue(c_,-.27);cor=max(cor-.75*min(cor.r,min(cor.g,cor.b)),0.)+.03;vQ[0]=vec4(cor,0.);vQ[1]=vec4(max(hue(c_,.16),0.),am*exp(-KP*2.6)*sin(KP*9.4248));} // liquid: its two other colours, how it slops over
+gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`,FS=`#version 300 es
+#ifndef RM
+#define RM -1
+#endif
+precision highp float;
+#if RM==4
+uniform sampler2D uCube;
+#endif
+in vec2 p,w;flat in vec4 vC,vS,vM,vG,vX,vY,vQ[4];flat in vec3 vH;out vec4 o;uniform float uT,uK,uS,uSw,uTen,uPass,uPh,uAmp,uLook;uniform vec3 uRoom;
 uniform float uT2;flat in vec4 vB;flat in vec2 vE;
-float ln(float x,float w,float q){return smoothstep(w+q,w-q*.3,abs(x));}
+float ln(float x,float w,float q){float t=clamp((w+q-abs(x))*(1./(1.3*q)),0.,1.);return t*t*(3.-2.*t);}
+// smoothstep whose reach (1/(b-a)) is already known
+float sr(float x,float a,float r){float t=clamp((x-a)*r,0.,1.);return t*t*(3.-2.*t);}
+float tn(float y,float x){vec2 q=abs(vec2(x,y));float a=min(q.x,q.y)/max(max(q.x,q.y),1e-9),s=a*a,r=(((-.0464964749*s+.15931422)*s-.327622764)*s*a+a)*.1591549;r=q.y>q.x?.25-r:r;r=x<0.?.5-r:r;return y<0.?-r:r;}
 float hx(vec2 p){p=abs(p);return max(p.x*.866+p.y*.5,p.y);}
 vec4 comb(vec2 p){vec2 s=vec2(1.732,1.),a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5,g=dot(a,a)<dot(b,b)?a:b;return vec4(g,p-g);}
 float rnd(vec2 i){return fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);}
@@ -613,10 +638,15 @@ vec2 hoop(vec2 p,float R,float a,float k){p=turn(p,a);vec2 e=vec2(R,R*k);float m
 uniform float uCa,uBt;float gE;vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));} // the same colour, a little further round the circle
 float hit(float x,float d){return smoothstep(0.,.10,x)*exp(-max(x-.1,0.)*d)*smoothstep(1.,.86,x);} // up fast, down softly, and at rest when the next kick comes
 // distance to the block's edge; sides that touch the same patch run on without a gap or a round corner
-vec3 box(vec2 p){float m=vM.x;bool L=mod(m,2.)>=1.,R=mod(floor(m/2.),2.)>=1.,U=mod(floor(m/4.),2.)>=1.,D=mod(floor(m/8.),2.)>=1.;
- vec2 lo=vec2(L?-1.6:-.9,U?-1.6:-.9),hi=vec2(R?1.6:.9,D?1.6:.9),h=(hi-lo)*.5;p-=(lo+hi)*.5;float r=.27;vec2 k=abs(p)-h+r,o=max(k,0.),s=vec2(p.x<0.?-1.:1.,p.y<0.?-1.:1.);float l=length(o);
+vec3 box(vec2 p){p-=vG.xy;float r=.27;vec2 k=abs(p)-vG.zw+r,o=max(k,0.),s=vec2(p.x<0.?-1.:1.,p.y<0.?-1.:1.);float l=length(o);
  return vec3(l+min(max(k.x,k.y),0.)-r,l>0.?s*o/l:k.x>k.y?vec2(s.x,0.):vec2(0.,s.y));}
-void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995;vec3 c=vC.rgb;c=max(vec3(0),mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.45));vec3 bx=box(p);float d=bx.x,px=fwidth(p.x)*1.1;vec2 g=bx.yz;int F=int(vM.z+.5);
+void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995;vec3 c=vC.rgb;vec3 bx=box(p);float d=bx.x,px=fwidth(p.x)*1.1;vec2 g=bx.yz;
+#if RM<0
+int F=int(vM.z+.5);
+#else
+const int F=RM;
+#endif
+
  // where slabs join, the block stops exactly at its own cell
  float cell=(st>.5)?step(max(abs(p.x),abs(p.y)),1.03):1.,in_=smoothstep(px,-px,d)*cell;
  if(uPass<.5){float sq=max(abs(p.x),abs(p.y)),gk=st>1.5?.8:st>.5?.3+.5*uK:.05+.62*heat,glow=exp(-max(d,0.)*4.2)*gk*(rest?.45:1.)*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);o=vec4(pow(max(1.-exp(-c*glow*1.2),0.),vec3(1./1.6))*(1.-in_)*al,0.);return;} // the glow around it, drawn first: nothing else is worked out for it
@@ -627,68 +657,131 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995;v
  float up=max(dot(n,normalize(vec3(0,.9,.35))),0.)*(1.-h); // the floor lights the undersides on the kick
  vec3 col;float r=length(p),sq=max(abs(p.x),abs(p.y));
  if(F>0&&ty<1.5){
- bool sl=st>.5,tr=sl&&vB.w<.5;int Rm=F>9?F/10:F,O=F>9?F-Rm*10:1;float T=uT2,ag=vB.w,g_=sl?smoothstep(0.,.5,ag):0.,he=sl?.42+.45*uK:heat,K=uK*(.3+he),lit=.6+.6*he,Z=mix(.5,vB.z,g_),px1=px*.5/Z,lw=mix(1.,.62,g_);vec3 H=sqrt(c+.02),acc=vec3(0.); // lines (lw) grow less than the object does
- float lf=rest?.55:1.,am=min(1.,uAmp*2.)*(1.-.6*uCa)*lf,KP=fract(uBt),hk=hit(KP,3.4)*am,bI=uBt*(1.-.5*uCa); // blocks lying in the stack are calmer; hk = the kick, bI = beats for everything that goes on by itself (half as fast with Calm lights)
+ bool sl=st>.5,tr=sl&&vB.w<.5;int Rm=F;float T=uT2,ag=vB.w,g_=vX.x,he=vX.y,lit=vX.z,Z=vX.w,K=vY.x,px1=px*.5/Z,lw=mix(1.,.62,g_);vec3 H=vH,acc=vec3(0.); // lines (lw) grow less than the object does
+ float lf=vY.w,am=vY.y,KP=fract(uBt),hk=vY.z,bI=uBt*(1.-.5*uCa); // blocks lying in the stack are calmer; hk = the kick, bI = beats for everything that goes on by itself (half as fast with Calm lights)
  float bE=-99.;for(int cp=0;cp<4;cp++){gE=-99.; // for the half second in which four become one, all four are drawn whole, so no cut shows where they meet
  vec2 s0=tr?abs(vB.xy)*vec2((cp&1)>0?1.:-1.,cp>1?1.:-1.):vB.xy;vec2 q=p*.5+(sl?vB.xy-s0*(1.-g_):vec2(0.)),v=q/Z;if(ty<.5)v/=1.+(sl?.045:.09)*K;
- vec2 vr=v;if(sl){vec2 L=1.+vE*g_/Z,m=floor(L+.02),W=2.*L/m,u=mod(v+L,W)-W*.5;vr=vec2(m.x>1.5?u.x:v.x,m.y>1.5?u.y:v.y);} // a long patch holds several side by side
- for(int o_=(Rm==1&&ty<.5)?0:1;o_<1;o_++){vec4 J=vec4(0.,0.,mod(floor(vM.x/4.),2.),mod(floor(vM.x/8.),2.))*(sl?g_:0.);vec2 u=sl?p:p/(1.+.07*K); // a window, and behind it a light that goes past, from pane to pane
-   float hw=mix(.56,.68,g_),d0=max(abs(u.x)-hw,max(-u.y-mix(.77,1.2,J.z),u.y-mix(.77,1.2,J.w))),pe=mix(.513,.667,g_),bar=min(abs(u.x),(.5-abs(fract(u.y/pe+.5)-.5))*pe),wd=sl?vB.z+vE.x:.5,lo=(sl?q.y/(vB.z+vE.y):q.y*2.);
-   vec2 qc=q+(vec2(u.x<0.?-hw*.5:hw*.5,(floor(u.y/pe)+.5)*pe)-u)*.5;float go=mix(-1.6,1.6,fract(bI*.25)),s1=(qc.x+qc.y*.45)/wd-go,s2=(q.x+q.y*.45)/wd-go,w1=mix(.50,.42,g_),L=.62*exp(-s1*s1/(w1*w1))+.55*exp(-s2*s2/(w1*w1));
-   if(sl){float s3=(qc.x-qc.y*.3)/wd-mix(1.9,-1.9,min(ag/.9,1.));L+=.9*exp(-s3*s3*9.);} // four become one: a light runs back along the whole wall
-   float up=hk*smoothstep(-.5,1.,lo);col=c*(.15+.06*dif)+c*exp(-max(d0,0.)*5.)*(.35+.35*L+.25*hk)*lit;
-   vec3 pa=mix(c*(.60+.30*he),c*1.05+H*.95,smoothstep(1.,-1.,lo)*.85);pa=mix(pa,H*2.3+vec3(.75,.62,.45),clamp(L,0.,1.));pa+=(H*.9+.10)*up*.95;
-   col=mix(col,pa,smoothstep(.02,-.03,d0));col*=1.-.82*ln(bar,.032,.04)*step(d0,0.);col+=H*ln(d0,.03,.03)*(.35+.5*L);}
- for(int o_=(Rm==1&&ty>.5)?0:1;o_<1;o_++){v=vr; // the round disc and the ring that hangs clear above it. A light runs round the ring; on the kick light falls from it and the disc lights up
-   float sc=mix(1.,.80,g_),yd=.52*sc+.22*g_,yr=(-.36+.035*sin(bI*.7854))*sc+.24*g_;vec2 b=v-vec2(0.,yd),dr=vec2(.60,.15)*sc;float D2=length(b/dr),fall=smoothstep(.10,.30,KP)*exp(-max(KP-.3,0.)*3.4)*smoothstep(1.,.86,KP)*am;
-   col=c*(.03+.05*dif)+c*exp(-max(D2-1.,0.)*2.4)*(.18+.50*fall)*lit;
-   {float t=(v.y-yr)/(yd-yr),f=(t-KP*3.6)/.34;col+=c*exp(-f*f)*smoothstep(.0,.15,t)*smoothstep(1.05,.9,t)*smoothstep(.62*sc,.40*sc,abs(v.x))*am*.85;}
-   float D3=length((b-vec2(0.,.05*sc))/dr);col=mix(col,c*.30,smoothstep(1.+px1*3.,1.-px1*3.,D3));col=mix(col,mix(c*.50,c*1.0+.55,clamp(.20+.18*b.x/dr.x*sin(bI*.7854)+.95*fall,0.,1.))*lit,smoothstep(1.+px1*3.,1.-px1*3.,D2));
-   for(int i=0;i<3;i++){float f=float(i),on=i==0?1.:g_*(sl?smoothstep(.05+.22*f,.45+.22*f,ag):0.);if(on<=0.)break;float an=.13*sin(bI*.7854+f*1.1),k_=mix(.36,.31,g_),R2=(.72+.17*f)*sc;vec2 u=v-vec2(0.,mix(yd,yr-.35*f*sc,on));
-    vec2 o=hoop(u,R2,an,k_),t2=turn(u,an);float fr=smoothstep(-.1,.1,t2.y),ph=fract(atan(t2.y/k_,t2.x)*.15915-bI*.5-f*.33),ru=exp(-(1.-ph)*3.6)*smoothstep(.0,.05,1.-ph)+smoothstep(.06,.0,ph)*.0;
-    float wd=(.058+.045*fr)*mix(1.,.72,g_)*(1.+.35*ru);col+=((c*1.0+.17)*ln(o.x,wd*1.1,.03)*(.66+.34*fr)+vec3(1.6)*ru*ln(o.x,wd*.9,.04)*lf+c*exp(-abs(o.x)*(12.-4.*ru))*(.40+.7*ru*lf))*lit*on;}}
- for(int o_=(Rm==2&&ty<.5)?0:1;o_<1;o_++){vec2 w=v.yx;float s=mix(.335,.335*.5/Z*1.35,g_),n=w.x/s,i0=floor(n+.5),far=.80+vE.y*g_/Z,mx=1.+vE.x*g_/Z*.95;col=c*(.085+.05*dif)+c*(.20+.14*hk)*exp(-dot(v,v)*2.2)*lit; // bars that jump like an equaliser, each with a mark that stays up and sinks slowly
-   for(int k=0;k<2;k++){float i=k==0?i0:i0+(n>i0?1.:-1.),x=w.x-i*s;if(abs(i*s)>far)continue;float bb=uBt-abs(i)*.13*g_-(mod(abs(i),2.)>.5?.5*(1.-g_):0.),ph=fract(bb),a2=.72+.28*sin(i*2.4+floor(bb)*2.1),en=1./(1.+i*i*s*s*2.2),am2=am*(mod(abs(i),2.)>.5?mix(.75,1.,g_):1.)*a2,
-     h2=(mix(.28,.40,g_)+.14*en+.03*sin(bI*1.5708+i)+mix(.32,.26,g_)*am2*hit(ph,3.0))*mx,y=abs(w.y),d0=length(vec2(x,max(y-h2+.34*s,0.)))-.34*s,al2=y/h2,co=clamp(-d0/(.34*s),0.,1.);
-    if(sl&&ag<1.2){float r2=(y/mx-ag*1.3)*4.;h2*=1.;co*=1.;col+=c*exp(-r2*r2)*.5*exp(-max(d0,0.)/s*4.);}
-    col+=c*exp(-max(d0,0.)/s*3.6)*(.32+.22*(1.-al2))*lit;
-    if(k==0){col=mix(col,mix(c*(.62+.35*he),H*(1.65+1.0*he)+.34,co*(1.6-.6*co)*mix(1.,.35,smoothstep(.15,1.05,al2))),smoothstep(px1,-px1*2.,d0));
-     float pk=h2+.075+mix(.32,.26,g_)*am2*.55*(1.-smoothstep(.45,1.,ph))*(1.-hit(ph,3.0)),m2=max(abs(y-pk)-.030,abs(x)-.25*s);col+=(c*.8+H*.5)*smoothstep(.03,-.01,m2)*lit*(.6+.6*hk);}}}
- for(int o_=(Rm==2&&ty>.5)?0:1;o_<1;o_++){vec2 e=vE*g_/Z;float n=4.+2.*g_;col=c*(.025+.04*dif);float fo=fract(.5*(bI+.14*sin(6.2832*uBt)*(1.-uCa))),dO=0.,rd=fract(bI*.5)*7.5-.6;vec2 van=vec2(0.,.06); // frames born at the rim that sink into the dark, pushed on by every kick; every other beat a light races in through them
-   for(int i=0;i<7;i++){float f=float(i);if(f>n+.01)break;float dp=i==0?0.:f-1.+fo,z=pow(.62,dp),s=.77*z;vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-s+.16*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float ra=(dp-rd)/.62,rc=exp(-ra*ra)*lf,b=exp(-dp*.50)*smoothstep(n-.02,n-1.1,dp),up=clamp(v.y/s*.5+.5,0.,1.);
-    col=mix(col,c*(.012+.12*up*up)*b,smoothstep(px1,-px1*2.,d0));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*ln(d0+.02,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45+vec3(.9)*rc*ln(d0+.02,.030*z+.006,.03)*smoothstep(n,n-1.,dp)+c*exp(-abs(d0+.02)*(9.+14.*(1.-z)))*(b*.40+.55*rc*b))*lit;}
+
+
+#if RM<0||RM==1
+ for(int o_=(Rm==1&&ty<.5)?0:1;o_<1;o_++){vec4 J=vec4(0.,0.,mod(floor(vM.x/4.),2.),mod(floor(vM.x/8.),2.))*(sl?g_:0.);vec2 u=sl?p:p/(1.+.07*K); // the tall windows at the end of the hall: pale daylight in a fine grid, glowing out over the orange wall; a light goes past behind the glass
+   float hw=mix(.43,.62,g_),wd=sl?vB.z+vE.x:.5,lo=sl?q.y/(vB.z+vE.y):q.y*2.,d0=max(abs(u.x)-hw,max(-u.y-mix(.81,1.2,J.z),u.y-mix(.81,1.2,J.w)));
+   vec2 pe=vec2(hw*.6667,mix(.324,.4,g_)),b2=abs(fract(u/pe)-.5)*pe;float bar=min(b2.x,b2.y),s=(q.x+q.y*.4)/wd-mix(-1.6,1.6,fract(bI*.25)),L=exp(-s*s*5.);
+   if(sl){float s3=(q.x-q.y*.3)/wd-mix(1.9,-1.9,min(ag/.9,1.));L+=.8*exp(-s3*s3*9.);} // four become one: a light runs back along the whole wall
+   col=mix(c*c,c,.45)*(.17+.10*dif+.10*hk)+(c*.95+H*.22)*exp(-max(d0,0.)*6.5)*(.80+.35*L+.25*hk)*lit; // the wall, and the daylight that spills onto it
+   vec3 pa=(mix(H*.36+.46,H*.80+.16,smoothstep(-.3,1.1,lo))+c*.06)*(.86+.30*he+.35*hk)+vec3(1.25,1.2,1.1)*L;
+   pa*=1.-(.62-.30*min(L,1.))*smoothstep(.036,.008,bar);
+   col=mix(col,pa,smoothstep(.045,-.035,d0));}
+#endif
+
+#if RM<0||RM==1
+ for(int o_=(Rm==1&&ty>.5)?0:1;o_<1;o_++){if(sl){vec2 L=1.+vE*g_/Z,m=floor(L+.02),W=2.*L/m,u=mod(v+L,W)-W*.5;v=vec2(m.x>1.5?u.x:v.x,m.y>1.5?u.y:v.y);} // a long patch holds several side by side
+   // as in the hall: the pale round disc up at the ceiling, and below it a thin ring that hangs at a slant and slowly turns. A light runs round it; on the kick the disc lights up and its light falls through the ring
+   vec2 b=(v-vec2(0.,-.80))/vec2(.90,.27);float D2=length(b),t=(v.y+.55)/1.35,f=(t-KP*2.6)/.24;
+   col=c*(.025+.045*dif)+c*exp(-max(D2-1.,0.)*2.2)*(.20+.45*hk)*lit+c*exp(-f*f)*sr(t,0.,8.33)*sr(-abs(v.x),-.62,2.7)*am*.42;
+   col=mix(col,(c*.60+.38+.14*b.y)*(.80+1.1*hk)*lit,sr(-D2,-1.-px1*2.5,1./(px1*5.)));
+   {const int i=0;vec4 Q4=vQ[i],Q5=vQ[2+i];float on=Q4.w;float uy=v.y-Q4.z;vec2 s=vec2(Q4.x*v.x+Q4.y*uy,Q4.x*uy-Q4.y*v.x);float ty2=s.y;s.y*=Q5.x;float m1=length(s),ox=abs(m1*(m1-1.)/(Q5.y*length(vec2(s.x,s.y*Q5.x))+.001)),fr=sr(ty2,-.1*Q5.y,5./Q5.y),ph=fract(tn(s.y,s.x)-bI*.5-float(i)*.33),ru=exp(-(1.-ph)*3.6)*sr(1.-ph,0.,10.);
+    float wd=(.055+.030*fr)*mix(1.,.58,g_)*(1.+.35*ru);col+=((c+.20)*ln(ox,wd,.03)*(.74+.26*fr)+1.6*ru*ln(ox,wd*.9,.04)*lf+c*exp(-ox*(12.-4.*ru))*(.38+.7*ru*lf))*lit*on;}
+   for(int o2=sl?0:1;o2<1;o2++){{const int i=1;vec4 Q4=vQ[i],Q5=vQ[2+i];float on=Q4.w;float uy=v.y-Q4.z;vec2 s=vec2(Q4.x*v.x+Q4.y*uy,Q4.x*uy-Q4.y*v.x);float ty2=s.y;s.y*=Q5.x;float m1=length(s),ox=abs(m1*(m1-1.)/(Q5.y*length(vec2(s.x,s.y*Q5.x))+.001)),fr=sr(ty2,-.1*Q5.y,5./Q5.y),ph=fract(tn(s.y,s.x)-bI*.5-float(i)*.33),ru=exp(-(1.-ph)*3.6)*sr(1.-ph,0.,10.);
+    float wd=(.055+.030*fr)*mix(1.,.58,g_)*(1.+.35*ru);col+=((c+.20)*ln(ox,wd,.03)*(.74+.26*fr)+1.6*ru*ln(ox,wd*.9,.04)*lf+c*exp(-ox*(12.-4.*ru))*(.38+.7*ru*lf))*lit*on;}
+   }}
+#endif
+
+#if RM<0||RM==2
+ for(int o_=(Rm==2&&ty<.5)?0:1;o_<1;o_++){vec2 w=v.yx;float s=mix(.335,.335*.5/Z*1.35,g_),n=w.x/s,i0=floor(n+.5),jm=mix(.32,.26,g_),far=.80+vE.y*g_/Z,is=1./s,mx=1.+vE.x*g_/Z*.95;col=c*(.085+.05*dif)+c*(.20+.14*hk)*exp(-dot(v,v)*2.2)*lit; // bars that jump like an equaliser, each with a mark that stays up and sinks slowly
+   {const int i=0;float j=i==0?i0:i0+(n>i0?1.:-1.),x=w.x-j*s,od=mod(abs(j),2.),bb=uBt-abs(j)*.13*g_-od*.5*(1.-g_),fb=floor(bb),ph=bb-fb,am2=am*(1.-od*.25*(1.-g_))*(.72+.28*sin(j*2.4+fb*2.1))*jm,ht=hit(ph,3.0),
+     on=abs(j*s)<=far?1.:0.,h2=(mix(.28,.40,g_)+.14/(1.+j*j*s*s*2.2)+.03*sin(bI*1.5708+j)+am2*ht)*mx,y=abs(w.y),d0=length(vec2(x,max(y-h2+.34*s,0.)))-.34*s,al2=y/h2,co=clamp(-d0*is*2.94118,0.,1.);
+    if(sl&&ag<1.2){float r2=(y/mx-ag*1.3)*4.;col+=c*exp(-r2*r2-max(d0,0.)*is*4.)*.5*on;}
+    col+=c*exp(-max(d0,0.)*is*3.6)*(.32+.22*(1.-al2))*lit*on;
+    if(i==0){col=mix(col,mix(c*(.62+.35*he),H*(1.65+1.0*he)+.34,co*(1.6-.6*co)*mix(1.,.35,sr(al2,.15,1./.9))),smoothstep(px1,-px1*2.,d0)*on);
+     float pk=h2+.075+am2*.55*(1.-sr(ph,.45,1./.55))*(1.-ht),m2=max(abs(y-pk)-.030,abs(x)-.25*s);col+=(c*.8+H*.5)*sr(.03-m2,0.,25.)*on*lit*(.6+.6*hk);}}
+   {const int i=1;float j=i==0?i0:i0+(n>i0?1.:-1.),x=w.x-j*s,od=mod(abs(j),2.),bb=uBt-abs(j)*.13*g_-od*.5*(1.-g_),fb=floor(bb),ph=bb-fb,am2=am*(1.-od*.25*(1.-g_))*(.72+.28*sin(j*2.4+fb*2.1))*jm,ht=hit(ph,3.0),
+     on=abs(j*s)<=far?1.:0.,h2=(mix(.28,.40,g_)+.14/(1.+j*j*s*s*2.2)+.03*sin(bI*1.5708+j)+am2*ht)*mx,y=abs(w.y),d0=length(vec2(x,max(y-h2+.34*s,0.)))-.34*s,al2=y/h2,co=clamp(-d0*is*2.94118,0.,1.);
+    if(sl&&ag<1.2){float r2=(y/mx-ag*1.3)*4.;col+=c*exp(-r2*r2-max(d0,0.)*is*4.)*.5*on;}
+    col+=c*exp(-max(d0,0.)*is*3.6)*(.32+.22*(1.-al2))*lit*on;
+    if(i==0){col=mix(col,mix(c*(.62+.35*he),H*(1.65+1.0*he)+.34,co*(1.6-.6*co)*mix(1.,.35,sr(al2,.15,1./.9))),smoothstep(px1,-px1*2.,d0)*on);
+     float pk=h2+.075+am2*.55*(1.-sr(ph,.45,1./.55))*(1.-ht),m2=max(abs(y-pk)-.030,abs(x)-.25*s);col+=(c*.8+H*.5)*sr(.03-m2,0.,25.)*on*lit*(.6+.6*hk);}}
+   }
+#endif
+
+#if RM<0||RM==2
+ for(int o_=(Rm==2&&ty>.5)?0:1;o_<1;o_++){vec2 e=vE*g_/Z;col=c*(.025+.04*dif);float dO=0.,z1=vQ[3].w,iz=1./z1,ip=1./(3.*px1);vec2 van=vec2(0.,.06); // frames born at the rim that sink into the dark, pushed on by every kick; every other beat a light races in through them
+   {const int i=0;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   {const int i=1;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   {const int i=2;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   {const int i=3;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   {const int i=4;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   for(int o2=sl?0:1;o2<1;o2++){{const int i=5;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   {const int i=6;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
+    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
+    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
+   }
    if(dO>.22)col+=(c*.8+.25)*ln(abs(fract(dO/.34)-.5)*.34,.022,.03)*exp(-dO*.35)*.75*lit*g_;}
- for(int o_=(Rm==3&&ty<.5)?0:1;o_<1;o_++){vec2 w=v+.02*vec2(sin(v.y*5.+1.),sin(v.x*5.+2.));if(vE.y>vE.x)w=w.yx;w=turn(w,-.13/(1.+max(vE.x,vE.y)*g_*2.));w.x+=mix(.075,.05,g_)*sin(w.y*mix(2.8,4.,g_)-bI*1.5708); // a neon that winds along, a light running through its tube
+#endif
+
+#if RM<0||RM==3
+ for(int o_=(Rm==3&&ty<.5)?0:1;o_<1;o_++){vec2 w=v+.02*vec2(sin(v.y*5.+1.),sin(v.x*5.+2.));if(vE.y>vE.x)w=w.yx;w=vec2(vQ[0].x*w.x+vQ[0].y*w.y,vQ[0].x*w.y-vQ[0].y*w.x);w.x+=mix(.075,.05,g_)*sin(w.y*mix(2.8,4.,g_)-bI*1.5708); // a neon that winds along, a light running through its tube
    float s2=mix(.52,.52*.5/Z*1.35,g_),A=mix(.80,.88,g_),le=1.02*s2+(sl?min(3.5,max(0.,ag-.2)*2.8):0.),d0=9.,m=floor(le/s2),h=A-s2*.80,k=clamp(floor(w.x/s2+.5),-m,m),y=abs(w.y)-h,o2=w.y>0.?-.5:.5;
-   if(y<0.)d0=abs(w.x-k*s2);else{float a0=floor((w.x/s2-o2)*.5+.5)*2.+o2;d0=abs(k)>=m?length(vec2(w.x-k*s2,y)):9.;for(int i=-1;i<2;i++){float ct=a0+float(i)*2.;if(abs(ct)<m)d0=min(d0,abs(length(vec2(w.x-ct*s2,y))-s2*.5));}}
-   float sg=mod(abs(k),2.)>.5?1.:-1.,al2=k+.5*sg*clamp(w.y/A,-1.,1.),P=mix(4.,6.,g_),ru=exp(-(1.-fract((al2+1.5)/P-bI*mix(.5,.5,g_)))*P*.95)*lf,wd=s2*.300*(1.+.16*hk),tb=clamp(d0/wd,0.,1.);
-   ru=max(ru,smoothstep(.06,.0,fract((al2+1.5)/P-bI*.5))*.6*lf);col=c*(.40+.12*dif+.10*hk)+c*exp(-max(d0-wd,0.)*9.)*(.45+.5*ru)*lit;
+   {float ct=clamp(floor((w.x/s2-o2)*.5+.5)*2.+o2,o2-2.*floor((m+o2)*.5),o2+2.*floor((m-o2)*.5)),x0=w.x-k*s2;d0=y<0.?abs(x0):min(abs(k)>=m?length(vec2(x0,y)):9.,abs(length(vec2(w.x-ct*s2,y))-s2*.5));} // only the nearest bend counts
+   float sg=mod(abs(k),2.)>.5?1.:-1.,al2=k+.5*sg*clamp(w.y/A,-1.,1.),P=mix(4.,6.,g_),pf=fract((al2+1.5)/P-bI*.5),ru=exp(-(1.-pf)*P*.95)*lf,wd=s2*.300*(1.+.16*hk),tb=clamp(d0/wd,0.,1.);
+   ru=max(ru,smoothstep(.06,.0,pf)*.6*lf);col=c*(.40+.12*dif+.10*hk)+c*exp(-max(d0-wd,0.)*9.)*(.45+.5*ru)*lit;
    col=mix(col,mix(H*(1.15+1.0*he)+.10+.5*hk+vec3(2.)*ru,mix(c,H,.45)*(1.0+.7*he+.7*ru),smoothstep(.10,1.,tb)),smoothstep(wd+px1,wd-px1*1.5,d0));}
- for(int o_=(Rm==3&&ty>.5)?0:1;o_<1;o_++){vec2 w=v+.03*vec2(sin(v.y*5.+1.),sin(v.x*5.+2.));w=turn(w,-bI*.7854)/(1.+.06*hk);float a0=atan(w.y,w.x);w*=1.+.035*sin(a0*3.+.6);float a=fract(a0/6.2832+.62),pi_=mix(.27,.47*.75/Z,g_),r0=mix(.37,.36*.75/Z,g_),R=length(w),n=1.50+.16*sin(bI*.7854)*(1.-g_)+(sl?max(0.,ag-.2)*5.:0.),k=floor((R-r0)/pi_-a+.5),tu; // a line that winds itself up, again and again
-   k=clamp(k,a>n?-9.:0.,floor(n-a));tu=k+a;float l=k<0.?9.:abs(R-r0-tu*pi_),e1=(n-.62)*6.2832;l=min(l,min(length(w-r0*vec2(cos(-3.8956),sin(-3.8956))),length(w-(r0+n*pi_)*vec2(cos(e1),sin(e1)))));if(k<0.)tu=0.;
+#endif
+
+#if RM<0||RM==3
+ for(int o_=(Rm==3&&ty>.5)?0:1;o_<1;o_++){vec2 w=v+.03*vec2(sin(v.y*5.+1.),sin(v.x*5.+2.));w=vec2(vQ[0].x*w.x+vQ[0].y*w.y,vQ[0].x*w.y-vQ[0].y*w.x);float a0=atan(w.y,w.x);w*=1.+.035*sin(a0*3.+.6);float a=fract(a0/6.2832+.62),pi_=mix(.27,.47*.75/Z,g_),r0=mix(.37,.36*.75/Z,g_),R=length(w),n=vQ[0].z,k=floor((R-r0)/pi_-a+.5),tu; // a line that winds itself up, again and again
+   k=clamp(k,a>n?-9.:0.,floor(n-a));tu=k+a;float l=k<0.?9.:abs(R-r0-tu*pi_);l=min(l,min(length(w-r0*vec2(cos(-3.8956),sin(-3.8956))),length(w-vQ[1].xy)));if(k<0.)tu=0.;
    float P=mix(2.6,4.5,g_),fr=fract(tu/P+bI*.5),ru=(exp(-fr*P*1.5)*smoothstep(0.,.03,fr)+smoothstep(.97,1.,fr))*lf;col=c*(.014+.035*dif)+((c*1.0+.16)*ln(l,.052*mix(1.,.85*.75/Z,g_)*(1.+.3*ru),.035)*(.90+.3*hk)+vec3(1.5)*ru*ln(l,.045*mix(1.,.85*.75/Z,g_),.04)+c*exp(-l*mix(11.,13.*Z,g_))*(.45+.7*ru))*lit;}
+#endif
+
+#if RM<0||RM==4
  for(int o_=(Rm==4&&ty<.5)?0:1;o_<1;o_++){float rb=mix(.77,.84,g_);vec2 z2=v/rb;float d2=dot(z2,z2),sz=mix(.46,vB.z<1.2?.36:.27,g_),Q=length(q);col=c*(.10+.05*dif); // the mirror ball turns, and its spots of light go round it
-   {float a=atan(q.y,q.x),rw=mix(.21,.40,g_),w=(Q-rb*Z)/rw,i=floor(w),n=9.+i*5.,f1=a/6.283*n+T*mix(1.1,.8,g_),j=mod(floor(f1),n),f2=(fract(f1)-.5)*6.283/n*Q;col+=c*.07*g_+(c*.8+H*.9)*smoothstep(mix(.085,.15,g_),mix(.03,.08,g_),length(vec2(f2*.75,(fract(w)-.5)*rw)))*(.35+.9*rnd(vec2(j,i))+.7*hk)*step(0.,w)*lf*(sl?g_*g_:step(w,1.));}
+   float rw=mix(.21,.40,g_),w=(Q-rb*Z)/rw;for(int o2=w>=0.&&w<(sl?99.:1.001)?0:1;o2<1;o2++){float a=atan(q.y,q.x),i=floor(w),n=9.+i*5.,f1=a/6.283*n+T*mix(1.1,.8,g_),j=mod(floor(f1),n),f2=(fract(f1)-.5)*6.283/n*Q;col+=c*.07*g_+(c*.8+H*.9)*smoothstep(mix(.085,.15,g_),mix(.03,.08,g_),length(vec2(f2*.75,(fract(w)-.5)*rw)))*(.35+.9*rnd(vec2(j,i))+.7*hk)*lf*(sl?g_*g_:step(w,1.));}
    if(d2<1.){float z=sqrt(1.-d2);vec3 N=vec3(z2,z);vec2 m=vec2(atan(z2.x,z)-T*.60,asin(z2.y))/sz+vec2(0.,.5*(1.-g_)),i=floor(m),f=abs(fract(m)-.5);float n=rnd(i),gr=1.-.7*smoothstep(.39,.47,max(f.x,f.y));
      float s=max(dot(N,vec3(-.45,-.55,.70)),0.);s=s*s*1.1+.06;col=mix(col,(mix(c,H,.12+.55*s)*(.27+2.1*s*(.50+.8*n))*(.95+.5*he)+(H*.5+.95)*smoothstep(.62,.90,n)*(s+.10)*(.9+.5*he+.9*hk))*gr,smoothstep(1.,.95,d2));}}
- for(int o_=(Rm==4&&ty>.5)?0:1;o_<1;o_++){vec2 e=vE*g_/Z;float sw=sin(bI*.7854),s0_=sw*mix(1.,.45,g_); // one mirror on a wire. It swings, so its far side gets smaller, and what it shows goes past: the ball, and the light of the lamps
-   vec2 u=v;u.x/=1.-.14*s0_*s0_;u.y*=1.+.20*s0_*u.x/(1.+e.x);vec2 a=abs(u)-e;float ouT=max(max(a.x,a.y)-.80,(a.x+a.y-1.32)*.7071),wd=mix(.13,.10,g_),inn=ouT+wd;
-   vec2 nn=a.x+a.y>1.32&&min(a.x,a.y)>.45?normalize(sign(u)):a.x>a.y?vec2(sign(u.x),0.):vec2(0.,sign(u.y));float lt=clamp(.42+.62*dot(nn,normalize(vec2(-.5-.9*s0_,-.8))),0.,1.);
-   col=c*(.03+.05*dif)+c*exp(-max(ouT,0.)*8.)*(.28+.2*hk)*lit;col=mix(col,(mix(c*.22,c*1.0+.75,lt*lt)*(1.+.5*hk))*lit,smoothstep(px1,-px1,ouT));
-   vec3 gx=c*(.02+.16*smoothstep(-.1,1.1,u.y/(1.+e.y)));float br=mix(.40,.50,g_);vec2 b=u-vec2(-1.35*s0_*(1.+e.x*.6),-.16);float D2=length(b)/br;if(D2<1.25){vec3 wa=max(hue(c,2.02),0.)+.06;vec2 f=abs(fract(b/br*2.2+vec2(T*.5,0.))-.5);gx=mix(gx,(wa*(.30+1.2*smoothstep(1.1,.0,length(b/br+vec2(.30,.35))))+vec3(1.1)*smoothstep(.42,.12,length(b/br+vec2(.34,.40))))*(1.-.55*smoothstep(.30,.5,max(f.x,f.y))),smoothstep(1.12,.88,D2)*.85);}
-   float d3=(u.x*.80+u.y*.55)/(1.+max(e.x,e.y)*.8)-2.1*sin(bI*.7854-1.1),s1=smoothstep(.17,.12,abs(d3)),s2=smoothstep(.065,.03,abs(d3-.31));gx+=(c*.75+.42)*(s1*.85+s2*.7)*lf;
-   if(g_>0.){vec2 g=vec2(u.x+T*.35,u.y+.25*T)/.62,j=fract(g)-.5;gx+=(c*.6+.4)*smoothstep(.20,.10,length(j))*step(.55,rnd(floor(g)))*(.35+.5*hk)*g_;}
-   col=mix(col,gx*lit,smoothstep(px1,-px1,inn));col+=(c*.7+.6)*ln(ouT+.012,.014,.02)*(.35+.9*lt)*lit;}
+#endif
+
+#if RM<0
+ for(int o_=(Rm==4&&ty>.5)?0:1;o_<1;o_++){if(sl){vec2 L=1.+vE*g_/Z,m=floor(L+.02),W=2.*L/m,u=mod(v+L,W)-W*.5;v=vec2(m.x>1.5?u.x:v.x,m.y>1.5?u.y:v.y);} // a long patch holds several side by side
+   v/=1.+.05*hk; // the open cube that hangs beside the ball: it turns, and a light walks along its edges
+   float ya=T*.70,cy=cos(ya),sy=sin(ya),cx=.9287,sx=.3709,wk=mix(-2.6,2.6,fract(bI*.5));col=c*(.03+.05*dif)+c*exp(-dot(v,v)*3.)*.10;
+   for(int m=0;m<2;m++){float sz=m==0?.50:.26*smoothstep(.3,.8,g_);if(sz<.02)break;if(m==1){cy=cos(-ya*1.5);sy=sin(-ya*1.5);}for(int i=0;i<12;i++){float a=float(i&1)*2.-1.,b=float((i>>1)&1)*2.-1.;int ax=i/4;vec3 A=ax==0?vec3(-1.,a,b):ax==1?vec3(a,-1.,b):vec3(a,b,-1.),B=ax==0?vec3(1.,a,b):ax==1?vec3(a,1.,b):vec3(a,b,1.);
+     A=vec3(cy*A.x+sy*A.z,A.y,cy*A.z-sy*A.x);A=vec3(A.x,cx*A.y-sx*A.z,sx*A.y+cx*A.z);B=vec3(cy*B.x+sy*B.z,B.y,cy*B.z-sy*B.x);B=vec3(B.x,cx*B.y-sx*B.z,sx*B.y+cx*B.z);vec2 P=A.xy*sz/(1.-.14*A.z),Q=B.xy*sz/(1.-.14*B.z)-P,w=v-P;float t=clamp(dot(w,Q)/dot(Q,Q),0.,1.),l=length(w-Q*t),z=clamp(mix(A.z,B.z,t)*.5+.5,0.,1.),wd=mix(.030,.062,z)*mix(1.,.72,g_);vec3 M=mix(A,B,t);float r3=(M.x+M.y*.8-wk)/.55,ru=exp(-r3*r3)*lf;
+     col=max(col,((c*.85+.45+vec3(.9)*ru)*smoothstep(wd+.03,wd-.01,l)*1.35+c*exp(-l*13.)*(.40+.8*ru))*mix(.40,1.1,z)*lit);}}}
+#elif RM==4
+ for(int o_=(Rm==4&&ty>.5)?0:1;o_<1;o_++){if(sl){vec2 L=1.+vE*g_/Z,m=floor(L+.02),W=2.*L/m,u=mod(v+L,W)-W*.5;v=vec2(m.x>1.5?u.x:v.x,m.y>1.5?u.y:v.y);} // a long patch holds several side by side
+   v/=1.+.05*hk; // the open cube that hangs beside the ball: it turns, and a light walks along its edges
+   vec2 t0=(v*(.5/1.1)+.5)*vec2(144./400.,144./256.),t1=(clamp(v,-1.44,1.44)*(.5/1.45)+.5)*vec2(256./400.,1.)+vec2(144./400.,0.);
+   vec4 X=textureLod(uCube,g_>.999?t1:t0,0.);if(g_>0.&&g_<=.999)X=mix(X,textureLod(uCube,t1,0.),g_);X.zw*=X.zw;X*=1.1*lit;
+   col=max(c*(.03+.05*dif)+c*exp(-dot(v,v)*3.)*.10,((c*.85+.45)*X.x+.9*lf*X.y)*1.35+c*(.40*X.z+.80*lf*X.w));}
+#endif
+
+#if RM<0||RM==5
  for(int o_=(Rm==5&&ty<.5)?0:1;o_<1;o_++){float sz=mix(.80,.62,g_);vec2 w0=(sl?q:q/(1.+.09*K))/sz;vec4 h4=comb(w0+vec2(.866,.5));float D=length(h4.zw-vec2(.866,.5)),e=.5-hx(h4.xy),on=D<.1?1.:g_*(sl?smoothstep(D*.16+.05,D*.16+.35,ag):0.),pw=px*.5/sz; // thick liquid light that rises, joins and parts, and slops over on the kick
-   float so=am*exp(-KP*2.6)*sin(KP*9.4248);vec2 u=w0*mix(3.7,2.5,g_)+vec2(.6,.9);float t=T*1.5;u+=vec2(.55,.0)*so+vec2(0.,.85)*so*sin(w0.x*2.6);u.y+=t*.30;u+=.45*vec2(sin(u.y*.9+t*.5),sin(u.x*.8-t*.6));float a1=sin(u.x+t*.45),b1=sin(u.y*1.05+.7*sin(u.x*.6+t*.3)),c1=sin(u.x*.75+u.y*.7+t*.4+2.),f1=.5+.30*(a1+b1),f2=.5+.32*(c1-a1*.7);
-   vec3 cor=hue(c,-.27);cor=max(cor-.75*min(cor.r,min(cor.g,cor.b)),0.)+.03;vec3 gol=max(hue(c,.16),0.);float bl=smoothstep(.54,.64,f1);vec3 li=mix(c*.62,cor*1.05,smoothstep(.32,.62,f2));li=mix(li,mix(gol*1.15,gol*1.85+.42,smoothstep(.60,1.0,f1)),bl);li+=gol*.45*smoothstep(.08,.0,abs(f1-.56));
+   float so=vQ[1].w;vec2 u=w0*mix(3.7,2.5,g_)+vec2(.6,.9);float t=T*1.5;u+=vec2(.55,.0)*so+vec2(0.,.85)*so*sin(w0.x*2.6);u.y+=t*.30;u+=.45*vec2(sin(u.y*.9+t*.5),sin(u.x*.8-t*.6));float a1=sin(u.x+t*.45),b1=sin(u.y*1.05+.7*sin(u.x*.6+t*.3)),c1=sin(u.x*.75+u.y*.7+t*.4+2.),f1=.5+.30*(a1+b1),f2=.5+.32*(c1-a1*.7);
+   vec3 cor=vQ[0].rgb,gol=vQ[1].rgb;float bl=smoothstep(.54,.64,f1);vec3 li=mix(c*.62,cor*1.05,smoothstep(.32,.62,f2));li=mix(li,mix(gol*1.15,gol*1.85+.42,smoothstep(.60,1.0,f1)),bl);li+=gol*.45*smoothstep(.08,.0,abs(f1-.56));
    li*=(.84+.45*he+.35*hk)*mix(1.,.80+.35*smoothstep(.4,-.4,h4.y),.7);li+=vec3(.55)*smoothstep(.10,.0,length((h4.xy+vec2(.10,.27))*vec2(.55,1.6))-.03)*.40;
    col=c*(.12+.05*dif)+c*exp(-max(.02-e,0.)*12.)*.40*lit;col=mix(col,mix(li,mix(c*.30,li,.30),g_*smoothstep(.055,.02,e)),(sl?mix(smoothstep(.0,pw*3.,e),1.,g_):smoothstep(.0,pw*3.,e))*mix(on,1.,g_));gE=e-(D<.1?0.:(1.-on)*1.5)-(cp>0&&D>.1?5.:0.);}
+#endif
+
+#if RM<0||RM==5
  for(int o_=(Rm==5&&ty>.5)?0:1;o_<1;o_++){float sz=mix(.80,.62,g_);vec4 h4=comb((sl?q:q)/sz+vec2(.866,.5));float D=length(h4.zw-vec2(.866,.5)),e=.5-hx(h4.xy),on=D<.1?1.:g_*(sl?smoothstep(D*.16+.05,D*.16+.35,ag):0.),pw=px*.5/sz; // an empty cell; once a beat a ring of light runs outwards and lights its frame
    float ph=fract(KP-D*.24),x=min(ph/.46,1.),po=.47*(1.-(1.-x)*(1.-x)),x2=(.5-e-po)/(.035+.03*x),ri=exp(-x2*x2)*smoothstep(.0,.25,x)*smoothstep(1.,.80,x),fr=ph>.30?exp(-(ph-.30)*4.2)*smoothstep(.30,.42,ph):0.,am_=max(am,.25);
    col=c*(.03+.05*dif);float de=mix(.095,.080,g_)*(1.+.25*fr*am_);vec3 b=c*(.012+.05*smoothstep(-.2,.5,h4.y));b+=c*exp(-max(e-de,0.)*16.)*(.22+.45*fr*am_)*lit;b+=(c*.95+.40)*ri*am_*1.15;
    b=mix(b,mix(c*.75+.12,c*1.05+.70,.30+.85*fr*am_)*lit*(h4.y<0.?.85:1.10),smoothstep(de+pw*2.,de-pw,e)*smoothstep(.0,pw*3.,e-.012));col=mix(col,b,D<.1?1.:on*smoothstep(.55,.95,g_));}
+#endif
  if(gE>-90.){float sE=gE-(cp>0?smoothstep(.25,.75,g_)*.9:0.);acc=cp==0?col:mix(acc,col,smoothstep(-.10,.10,sE-bE)*smoothstep(.80,.45,g_));bE=max(bE,sE);}else acc=max(acc,cp>0?col*smoothstep(.85,.40,g_):col);if(!tr)break;}
  col=acc;
  if(sl){float rim=exp(-abs(d+.05)*(15.-7.*uK));col+=(c*.3+.8)*rim*(.45+.6*uK)*(.4+.6*g_);if(st>1.5)col=col*.55+c*.85+.08+vec3(.6)*rim;}
@@ -703,7 +796,9 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995;v
   float l=abs(r-.56-.03*uK*heat);col=c*(.05+.08*dif)+uRoom*.03*(1.-h);col+=c*exp(-l*7.5)*(.5+1.1*heat)+(c*.9+.4)*smoothstep(.12,.03,l)*(.8+.9*heat);col+=c*exp(-r*r*40.)*(.25+.5*heat);
  }
  if(F==0||ty>1.5){float q=r-uPh*1.5;col+=(ty<.5?.35:1.)*(c*1.1+.25)*exp(-q*q*70.)*uAmp*(1.-uPh)*(1.-uPh)*1.5;} // each kick sends a ring of light out of the core
- if(st>.5&&F>0&&ty>1.5){float rim=exp(-abs(d+.05)*(15.-7.*uK));col+=(c*.3+.8)*rim*(.45+.6*uK);if(st>1.5)col=col*.55+c*.85+.08+vec3(.6)*rim;}else if(st>.5&&F==0){ // a finished patch melts into one glowing slab
+ if(st>.5&&F>0&&ty>1.5){float rim=exp(-abs(d+.05)*(15.-7.*uK));col+=(c*.3+.8)*rim*(.45+.6*uK);if(st>1.5)col=col*.55+c*.85+.08+vec3(.6)*rim;}
+#if RM<1
+ else if(st>.5&&F==0){ // a finished patch melts into one glowing slab
   vec2 q=w/uS;float f=sin(q.x*1.7+uT*2.1+sin(q.y*2.3-uT*1.3)*1.4)+sin(q.y*2.1-uT*1.7+sin(q.x*1.9+uT)*1.5);f=.5+.25*f;
   float vein=pow(1.-abs(f*2.-1.),5.);vec3 slab=c*(.24+.26*f+.34*uK+.3*uTen)+(c*.7+.3)*vein*(.2+.5*uK);
   float mark=ty>1.5&&F==0?smoothstep(.44,.38,(abs(p.x)+abs(p.y))*.72)*.4:ty<.5||F>0?(smoothstep(.27,.23,r)*.6+smoothstep(.07,.0,abs(r-.62))*.35):smoothstep(.08,.0,abs(r-.56))*.5;slab+=(c*.5+.5)*mark*(.6+uK);
@@ -716,16 +811,32 @@ void main(){float ty=vC.w,heat=vS.x,al=vS.z,st=vS.w;bool rest=al>.985&&al<.995;v
  else if(uLook>1.5&&uLook<2.5){float a=atan(p.y,p.x);col*=.72+.4*sin(r*46.);col+=(c*.5+.4)*pow(abs(cos(a+uT*.9)),14.)*.4*smoothstep(1.,.2,r);}
  else if(uLook>2.5&&uLook<3.5){vec2 q=(st>.5?w/uS*2.:p)*2.5,i=floor(q),f=abs(fract(q)-.5);float k=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);col=col*(.6+.9*pow(.5+.5*sin(uT*1.6+k*6.28),3.))+(c*.5+.5)*pow(.5+.5*sin(uT*1.1+k*40.),18.)*(.5+.6*uK);col*=1.-.55*smoothstep(.42,.5,max(f.x,f.y));}
  else if(uLook>3.5)col+=.2*(.5+.5*cos(6.28*(dot(p,vec2(.35,.25))+uT*.18+w.y/uS*.12+vec3(0.,.33,.67))))*(1.-.4*h)*(.8+.5*uK);
+#endif
  col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*.7+uRoom*up*(.2+.8*uK);
  if(vM.y>1.5){float b=.5+.5*uK,br=length(p-vec2(.52,-.52)),bm=max(abs(p.x),abs(p.y));col+=vec3(1.,.96,.88)*smoothstep(.1,.03,abs(bm-.88))*(.35+.5*b);col=mix(col,vec3(.015),smoothstep(.5,.44,br))+vec3(1.,.96,.88)*(smoothstep(.09,.03,abs(br-.45))*(.5+b)+exp(-br*br*70.)*(.8+2.2*b));} // bomb: a small dark ball with a burning fuse in the corner. The middle stays free, because you must see whether it is a speaker or a lamp (v49, a judge)
  else if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
  if(rest)col*=.36; // blocks that only lie in the stack step back, so the falling one, finished squares and the light stand out (v47)
  col=1.-exp(-col*1.7);
  vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_;float shade=F>0&&st>.5?1.:(ty<.5||st>.5||F>0)?.97:.8;
- o=vec4(rgb*al,in_*shade*al);}`));
-gl.linkProgram(p);gl.useProgram(p);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ o=vec4(rgb*al,in_*shade*al);}`;
+// program 0 = the blocks of before (picked looks), 1 to 5 = the rooms, 6 = the open cube, drawn once per frame. All are started first and asked for the result only then, so a phone can prepare them side by side
+const L=[0,1,2,3,4,5].map(n=>mk(...[VS,FS].map(x=>x.replace('300 es','300 es\n#define RM '+n))));L.push(mk(`#version 300 es
+layout(location=0) in vec2 q;uniform float uT2,uBt,uCa;out vec2 v;flat out vec4 vA,vZ;flat out vec2 vL; // edge by edge: 0-11 the cube on a single block, 12-23 the one on a finished patch, 24-35 the small one inside that
+void main(){int n=gl_InstanceID,i=n%12;float ya=uT2*.70*(n>23?-1.5:1.),cy=cos(ya),sy=sin(ya),cx=.9287,sx=.3709,sz=n>23?.26:.50,a=float(i&1)*2.-1.,b=float((i>>1)&1)*2.-1.;int ax=i/4;
+ vec3 A=ax==0?vec3(-1.,a,b):ax==1?vec3(a,-1.,b):vec3(a,b,-1.),B=ax==0?vec3(1.,a,b):ax==1?vec3(a,1.,b):vec3(a,b,1.);
+ A=vec3(cy*A.x+sy*A.z,A.y,cy*A.z-sy*A.x);A=vec3(A.x,cx*A.y-sx*A.z,sx*A.y+cx*A.z);B=vec3(cy*B.x+sy*B.z,B.y,cy*B.z-sy*B.x);B=vec3(B.x,cx*B.y-sx*B.z,sx*B.y+cx*B.z);
+ vec2 P=A.xy*sz/(1.-.14*A.z),Q=B.xy*sz/(1.-.14*B.z)-P;float l=max(length(Q),1e-4);vec2 e=Q/l;float wk=mix(-2.6,2.6,fract(uBt*(1.-.5*uCa)*.5));
+ vA=vec4(P,Q);vZ=vec4(A.z,B.z,A.x+A.y*.8-wk,B.x+B.y*.8-wk);vL=n<12?vec2(1.,1.1):vec2(.72,1.45);
+ v=P+e*(q.x<0.?-.45:l+.45)+vec2(-e.y,e.x)*q.y*.45;vec2 s=v/vL.y*.5+.5;gl_Position=vec4((n<12?s*144.:vec2(144.,0.)+s*256.)/vec2(400.,256.)*2.-1.,0.,1.);}`,`#version 300 es
+precision highp float;in vec2 v;flat in vec4 vA,vZ;flat in vec2 vL;out vec4 o; // line, the light on it, glow, the light in that (glow kept as a root, or eight bits would show steps). Where edges cross, the brightest counts (blendEquation MAX)
+void main(){vec2 w=v-vA.xy,Q=vA.zw;float t=clamp(dot(w,Q)/max(dot(Q,Q),1e-8),0.,1.),l=length(w-Q*t),z=clamp(mix(vZ.x,vZ.y,t)*.5+.5,0.,1.),wd=mix(.030,.062,z)*vL.x,r=mix(vZ.z,vZ.w,t)/.55,ru=exp(-r*r),m=mix(.40,1.1,z)/1.1,k=smoothstep(wd+.03,wd-.01,l)*m,g=exp(-l*13.)*m;
+ o=max(abs(v.x),abs(v.y))>vL.y?vec4(0.):vec4(k,k*ru,sqrt(g),sqrt(g*ru));}`));
+return L.map(({p,s})=>{if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error('error',s.map(o=>gl.getShaderInfoLog(o)).join(' '),gl.getProgramInfoLog(p));const U={p};for(const k of['uR','uT','uK','uS','uSw','uTen','uPass','uPh','uAmp','uRoom','uLook','uT2','uCa','uBt','uCube'])U[k]=gl.getUniformLocation(p,k);return U})})();
+{gl.useProgram(PR[0].p);const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
 const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,tb.byteLength,gl.DYNAMIC_DRAW);[[1,4,0],[2,4,4],[3,4,8],[4,4,12],[5,4,16],[6,2,20]].forEach(([i,n,f])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,FL*4,f*4);gl.vertexAttribDivisor(i,1)});
-gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const U={};for(const k of['uR','uT','uK','uS','uSw','uTen','uPass','uPh','uAmp','uRoom','uLook','uT2','uCa','uBt'])U[k]=gl.getUniformLocation(p,k);return U})();
+gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ PR.tx=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,PR.tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,400,256,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const [k,v] of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);
+ PR.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,PR.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,PR.tx,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(PR[4].p);gl.uniform1i(PR[4].uCube,2);gl.useProgram(PR[0].p)}
 const fitTop=()=>{const d=Math.min(2,devicePixelRatio||1);glr=d;for(const c of[gcv,tcv]){c.width=VW*d;c.height=innerHeight*d}tx.setTransform(d,0,0,d,0,0)};fitTop();addEventListener('resize',fitTop);
 // the board's jump and shake, applied to the blocks as well as to the canvases
 const TR={on:false,ox:0,oy:0,mx:0,my:0,sx:1,sy:1};const useTR=c=>{c.translate(TR.ox,TR.oy);c.translate(TR.mx,TR.my);c.scale(TR.sx,TR.sy);c.translate(-TR.mx,-TR.my)};
@@ -802,7 +913,12 @@ void main(){vec2 s=w/uS;vec3 c=uC,hot=mix(c,vec3(1),.62),r=vec3(0);
 let LZ=[];const lz=(ty,x0,y0,x1,y1,w,a=1,e=0,cl=null)=>LZ.push([ty,x0,y0,x1,y1,w,a,e,cl]),TRx=x=>(x-TR.mx)*TR.sx+TR.mx+TR.ox,TRy=y=>(y-TR.my)*TR.sy+TR.my+TR.oy;
 function drawLaser(t,kk,cols,ph,front){const L=LZ.filter(z=>(z[0]===1&&z[5]>S||z[0]===2||z[0]===4||z[0]>5)===front);if(!L.length)return;const U=lzP;gl.useProgram(U.p);gl.uniform2f(U.uR,VW,gcv.height/glr);gl.uniform1f(U.uT,t%100);gl.uniform1f(U.uK,CALM?.25:Math.min(1,kk));gl.uniform1f(U.uPh,ph);gl.uniform1f(U.uS,S);const FG=front?L.filter(z=>z[0]>5):[];if(FG.length){gl.uniform2f(U.uZ,VW,gcv.height/glr);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,U.fb);gl.viewport(0,0,FOGW,FOGH);gl.clear(gl.COLOR_BUFFER_BIT)}
   for(const [ty,a,b,c,d,w,k,e,cl] of FG.length?[...FG,[8,VW/2,0,VW/2,gcv.height/glr,VW/2,1,0,null],...L.filter(z=>z[0]<=5)]:L){if(ty===8){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,U.fog);gl.activeTexture(gl.TEXTURE0);gl.viewport(0,0,gcv.width,gcv.height)}const cc=cl||cols[1];gl.uniform3f(U.uC,cc.r,cc.g,cc.b);gl.uniform1f(U.uTy,ty);if(ty>5&&ty<8&&cur2)gl.uniform2f(U.uO,TRx(BX+S*(cur2.c+1)),TRy(BY+S*(cur2.y+1)));else gl.uniform2f(U.uO,(a+c)/2,(b+d)/2);gl.uniform4f(U.uAB,a,b,c,d);gl.uniform1f(U.uW,w);gl.uniform1f(U.uA,k);gl.uniform1f(U.uE,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}if(front)LZ=[];gl.useProgram(blockP)}
-function drawTiles(t,kk,ten,sw,cols,bph,amp){gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn&&!LZ.length)return;drawLaser(t,kk,cols,bph,false);gl.uniform1f(prog.uLook,look);gl.uniform1f(prog.uT2,(CALM?t*.35:t)%1000);gl.uniform1f(prog.uCa,CALM?1:0);gl.uniform1f(prog.uBt,((BTN%64)+64)%64);gl.uniform2f(prog.uR,VW,gcv.height/glr);gl.uniform1f(prog.uT,t%1000);gl.uniform1f(prog.uK,kk);gl.uniform1f(prog.uTen,ten);gl.uniform1f(prog.uPh,bph);gl.uniform1f(prog.uAmp,amp);gl.uniform1f(prog.uS,S);gl.uniform1f(prog.uSw,sw);gl.uniform3f(prog.uRoom,cols[0].r,cols[0].g,cols[0].b);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);for(const q of[0,1]){gl.uniform1f(prog.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}tn=0;drawLaser(t,kk,cols,bph,true)}
+function drawTiles(t,kk,ten,sw,cols,bph,amp){const RS=new Set(),T2=(CALM?t*.35:t)%1000,B2=((BTN%64)+64)%64;let cube=0;for(let i=0;i<tn;i++){const r=Math.max(0,tb[i*FL+14]);RS.add(r);if(r===4&&tb[i*FL+7]===1)cube=Math.max(cube,tb[i*FL+11]>.5?36:12)}
+  // Stereo: the open cube, once for all blocks. Before the board is begun, because changing the target halfway costs a phone dearly
+  if(cube){const U=PR[6];gl.useProgram(U.p);gl.uniform1f(U.uT2,T2);gl.uniform1f(U.uBt,B2);gl.uniform1f(U.uCa,CALM?1:0);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,PR.fb);gl.viewport(0,0,400,256);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.blendEquation(gl.MAX);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,cube);gl.blendEquation(gl.FUNC_ADD);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,PR.tx);gl.activeTexture(gl.TEXTURE0)}
+  gl.viewport(0,0,gcv.width,gcv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!tn&&!LZ.length)return;drawLaser(t,kk,cols,bph,false);gl.bufferSubData(gl.ARRAY_BUFFER,0,tb,0,tn*FL);
+  for(const q of[0,1])for(const r of RS){const U=PR[r];gl.useProgram(U.p);if(!q){gl.uniform1f(U.uLook,look);gl.uniform1f(U.uT2,T2);gl.uniform1f(U.uCa,CALM?1:0);gl.uniform1f(U.uBt,B2);gl.uniform2f(U.uR,VW,gcv.height/glr);gl.uniform1f(U.uT,t%1000);gl.uniform1f(U.uK,kk);gl.uniform1f(U.uTen,ten);gl.uniform1f(U.uPh,bph);gl.uniform1f(U.uAmp,amp);gl.uniform1f(U.uS,S);gl.uniform1f(U.uSw,sw);gl.uniform3f(U.uRoom,cols[0].r,cols[0].g,cols[0].b)}gl.uniform1f(U.uPass,q);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tn)}
+  gl.useProgram(PR[0].p);tn=0;drawLaser(t,kk,cols,bph,true)}
 // how the last song went: a card in front of the board while the next song is already playing. The block waits in the air meanwhile (`step`); a touch after the first second sends the card away, but nothing has to be tapped
 const CARD=4.5;
 // one message at a time, behind the blocks. While smoke is over the board it stands in front of the smoke, with a dark edge
@@ -943,7 +1059,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
 {const was=[];scene.traverse(o=>{was.push([o,o.visible,o.frustumCulled,o.count]);if(o.isMesh||o.isPoints||o.isLine||o.isSprite){o.frustumCulled=false;if(o.isInstancedMesh&&!o.count)o.count=1}});
   ROOMS.forEach((R,i)=>{for(const [o] of was)if(!ROOMS.some(x=>x.root===o))o.visible=true;ROOMS.forEach((x,j)=>x.root.visible=i===j);scene.environment=PROBESB[i]||PROBES[i];comp.render();scene.environment=PROBES[i];comp.render()});
   for(const [o,v,f,n] of was){o.visible=v;o.frustumCulled=f;if(o.isInstancedMesh)o.count=n}scene.environment=PROBES[0];comp.cut();
-  for(const c of[0,1,2])tile(50,50,20,{c},[WHITE,WHITE,WHITE],0);for(const ty of[0,1,2,4,5,6,7])lz(ty,40,40,60,60,ty===1?S*2:9);drawTiles(0,0,0,-1e4,[WHITE,WHITE,WHITE],0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+  for(const r of[1,2,3,4,5,0]){FACE.was=FACE.r=r;for(const c of[0,1,2])tile(50,50,20,{c},[WHITE,WHITE,WHITE],0,1,0,c<2?1:0);if(r)drawTiles(0,0,0,-1e4,[WHITE,WHITE,WHITE],0,0)}FACE.r=-1;for(const ty of[0,1,2,4,5,6,7])lz(ty,40,40,60,60,ty===1?S*2:9);drawTiles(0,0,0,-1e4,[WHITE,WHITE,WHITE],0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
 // how it runs on this phone, in the settings panel
 const speed=document.createElement('p');$('panel').appendChild(speed);setInterval(()=>{if($('panel').style.display!=='none')speed.textContent=(PACE.n?`Speed: ${Math.round(1000/PACE.avg)} pictures a second · ${PACE.slow} hiccups in the last minute · detail level ${5-slowStep} of 5`:'Speed: play for a moment to measure it')+(opLog?' · opening: '+opLog:'')+(chLog?' · last song change: '+chLog:'')},1000);
 // how to play: new players are shown in the song itself, everyone else gets one tip
