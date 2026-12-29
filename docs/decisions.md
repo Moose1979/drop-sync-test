@@ -72,6 +72,10 @@ Turned down by the user on the way: small honeycomb cells across a finished squa
 - DC10: the snake ("ugly"), sun, flame, lightning, flower ("try a more conceptual art").
 - Stereo: coloured ball, silver ball with red around it, ball of lines, tiles or dots ("Stereo is afterall about the music"), glass cube, linked rings, the club's own sign (somebody's brand; the wave only takes up the idea).
 
+- Stereo, last round: orange in place of red ("go back to red"), and a mix of the old single blocks with the new joined ones.
+
+Psychedelic at full strength flashes up to 3.5 times a second in the Hall, as in v49 (measured over 4 s; normal play is at 2.5 or less). It is only shown when the player chooses or earns it, and Calm lights tones it down.
+
 The wait before a drop is one bar since v50, two before ("slows the game a lot").
 
 ## Blocks per room, two judges, blind A/B on films (for v50, nothing built yet)
