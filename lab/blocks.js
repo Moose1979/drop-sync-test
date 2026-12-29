@@ -604,7 +604,7 @@ $('panel').querySelector('.row:last-of-type').prepend(calmBtn(),sndBtn(),lookBtn
 const HARD=[0xff8436,0xff4ae0,0xff3a24,0xff3a2a,0x7a4cff].map(c=>new THREE.Color(c)),_h1={},_h2={},_h3={},THIRD=[0xffd21a,0x14f0a0,0xff3ad0,0x9a4cff,0x20c8ff].map(c=>new THREE.Color(c));
 const SUN=new THREE.Color(0xff7a18),ICE=new THREE.Color(0x2ad4ff),AMBER=new THREE.Color(0xff9a24),BACK=[.44,.44,.6,.42,.46]; // BACK: how dark the glass behind the blocks is, per room
 // the speakers (solid blocks) always have the warm colour and the lamps (rings) the cool one, in every room: up to v46 it was the other way round in the violet room, so orange changed sides when the room did
-const PAIRS=[0,[[0xff4ae4,0x2aa4ff],[0xff7a1e,0x10d0e0],[0xff2c62,0x7a50ff]],0,[[0xff4a3a,0x2c5cff],[0xff2ca8,0x10d0c8],[0xeeb000,0x5a48ff]],[[0xffa62e,0x7a4cff],[0xff38a8,0x2c78ff],[0xff8a2a,0x10b4ff]]].map(R=>R&&R.map(p=>p.map(x=>new THREE.Color(x))));const _pw=new THREE.Color(),pairE=()=>{const i=PC.i,f=Math.min(1,Math.max(0,(gt()-PC.at)/BAR));return[i,i?f*f*(3-2*f):1]},pairOn=()=>!OPEN,_ph=window.__pairHi=(w,o)=>PAIRS[w]&&pairOn()?pairC(w,w===1?1:0,o):null,pairC=(w,k,o)=>{const[i,e]=pairE(),R=PAIRS[w];if(w===3&&k===0){const h=e<.5,u=Math.abs(1-e*2);return i%3===1?o.copy(R[0][k]).lerp(R[1][k],e):o.copy(R[(h?i+2:i)%3][k]).multiplyScalar(.3+.7*u*u*(3-2*u))}return o.copy(R[(i+2)%3][k]).lerp(R[i%3][k],e)};let PC={i:0,at:-99,last:0,d:0,ev:0,h:0,s:null};const pairStep=t=>{if(PC.s!==SONG||t<PC.last-2){PC.s=SONG;PC.last=T0;PC.d=dropsBefore(t);PC.ev=0}const d=dropsBefore(t),hu=levelNow()===3,e=t-PC.last,on=d>PC.d||(PC.ev&&t-PC.ev<SPB*2)||(hu&&!PC.h);const b8=(t-T0)%(8*BAR)<.2;const w9=worldAt(t),nr=PC.w!==w9;PC.w=w9;PC.d=d;PC.h=hu;PC.ev=0;if(playing&&!OPEN&&!calm(t)&&!inBreak(t)&&((e>=45&&on)||(e>=80&&b8))){PC.i++;PC.at=nr?t-BAR:t;PC.last=t}/* a new room starts in its new pair at once (v51): it used to show the old one for a bar */};const COL=()=>{const r=COL0();if(worldAt(gt())===0)r[0].setRGB(.95,.56,.28);return r},COL0=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=(w===2?ICE:ACCENT[w]).clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!pairOn();if(PAIRS[w]&&!pairOff){pairC(w,0,a);pairC(w,1,b)}
+const PAIRS=[0,[[0xff4ae4,0x2aa4ff],[0xff7a1e,0x10d0e0],[0xff2c62,0x7a50ff]],0,[[0xff4a3a,0x2c5cff],[0xff2ca8,0x10d0c8],[0xeeb000,0x5a48ff]],[[0xffa62e,0x7a4cff],[0xff38a8,0x2c78ff],[0xff8a2a,0x10b4ff]]].map(R=>R&&R.map(p=>p.map(x=>new THREE.Color(x))));const _pw=new THREE.Color(),pairE=()=>{const i=PC.i,f=Math.min(1,Math.max(0,(gt()-PC.at)/BAR));return[i,i?f*f*(3-2*f):1]},pairOn=()=>!OPEN,_ph=window.__pairHi=(w,o)=>PAIRS[w]&&pairOn()?pairC(w,w===1?1:0,o):null,pairC=(w,k,o)=>{const[i,e]=pairE(),R=PAIRS[w];if(w===3&&k===0){const h=e<.5,u=Math.abs(1-e*2);return i%3===1?o.copy(R[0][k]).lerp(R[1][k],e):o.copy(R[(h?i+2:i)%3][k]).multiplyScalar(.3+.7*u*u*(3-2*u))}return o.copy(R[(i+2)%3][k]).lerp(R[i%3][k],e)};let PC={i:0,at:-99,last:0,d:0,ev:0,h:0,s:null};const pairStep=t=>{if(PC.s!==SONG||t<PC.last-2){PC.s=SONG;PC.last=T0;PC.d=dropsBefore(t);PC.ev=0}const d=dropsBefore(t),hu=levelNow()===3,e=t-PC.last,on=d>PC.d||(PC.ev&&t-PC.ev<SPB*2)||(hu&&!PC.h);const b8=(t-T0)%(8*BAR)<.2;const w9=worldAt(t),nr=PC.w!==w9;PC.w=w9;PC.d=d;PC.h=hu;PC.ev=0;if(playing&&!OPEN&&!calm(t)&&!inBreak(t)&&((e>=45&&on)||(e>=80&&b8))){PC.i++;PC.at=nr?t-BAR:t;PC.last=t}/* a new room starts in its new pair at once (v51): it used to show the old one for a bar */};const COL=()=>{const r=COL0();if(worldAt(gt())===0)r[0].setRGB(.95,.48,.22);return r},COL0=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=(w===2?ICE:ACCENT[w]).clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!pairOn();if(PAIRS[w]&&!pairOff){pairC(w,0,a);pairC(w,1,b)}
   // the third colour: whichever candidate is furthest from both
   a.getHSL(_h1);const gap=(x,y)=>{const e=Math.abs(x-y);return Math.min(e,1-e)};let bc=null,bg=-1;for(const c of THIRD){c.getHSL(_h3);if((gap(_h3.h,.38)<.11||gap(_h3.h,.88)<.07)&&(gap(_h1.h,0)<.07||gap(_h2.h,0)<.07))continue;const v=Math.min(gap(_h3.h,_h1.h),gap(_h3.h,_h2.h));if(v>bg){bg=v;bc=c}}return w===4&&!pairOff?[a,b,bc.clone()]:w===4?[b,a,bc.clone()]:[a,b,bc.clone()]};
 // ================= blocks: glass and neon, drawn by their own small shader above the room =================
@@ -696,6 +696,9 @@ uniform highp sampler2D uFi;uniform sampler2D uFl;
 #endif
 float hit(float x,float d){return smoothstep(0.,.10,x)*exp(-max(x-.1,0.)*d)*smoothstep(1.,.86,x);} // up fast, down softly, and at rest when the next kick comes
 #if RM==1
+#define ECL z9
+#define FLE 1
+#define FLS 1
 uniform sampler2D uPo;uniform vec3 uHp;float gS;vec3 gC,gP;bool gJ;float ss(float a,float b,float x){return sr(x,a,1./(b-a));}
 #if 1==1
 const vec3 CR=vec3(2.60,1.85,1.12),GO=vec3(1.42,.64,.17),CO=vec3(.120,.036,.0065),BZ=vec3(.0105,.0032,.0008);
@@ -704,9 +707,9 @@ const vec3 CR=vec3(2.2,1.25,.60),GO=vec3(1.28,.38,.062),CO=vec3(.12,.024,.004),B
 #else
 const vec3 CR=vec3(2.1,.98,.30),GO=vec3(1.25,.27,.022),CO=vec3(.12,.018,.002),BZ=vec3(.0105,.0020,.0004);
 #endif
-const vec3 HC=vec3(1.092,0.526,0.120);
+const vec3 HC=vec3(1.116,0.434,0.057);const vec3 N9=vec3(0.751,0.242,0.063),C9=vec3(0.303,0.084,0.013),L9=vec3(1.269,0.606,0.260),S9=vec3(1.784,0.983,0.553),D9=vec3(0.303,0.060,0.010),G9=vec3(1.123,0.288,0.079);
 // SUNRISE. Half a disc at the bottom, from which an arc of light sets off on every beat and rises to the top. One for a single block, one for a whole patch. e = how far from the edge of the disc, in blocks; while blocks join, the discs flow together in it, and everything else follows from e
-vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].z);vec4 b=vQ[0];vec2 P=q-b.xy;float r=length(P),e=r-b.z,far=vQ[3].x,Lf=vQ[3].y,g=vQ[1].z,B=vQ[1].w,k=floor(b.w*.5);
+vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].z);vec4 b=vQ[0];vec2 P=q-b.xy;float r=length(P),e=r-b.z,far=vQ[3].x,Lf=vQ[3].y,g=vQ[1].z,z9=uShow,B=vQ[1].w,k=floor(b.w*.5);
  if(vQ[3].z>1.5){float a=1.;ivec2 A=ivec2(vQ[1].xy);for(int j=1;j<int(vQ[3].z);j++){vec4 c=texelFetch(uFi,A+ivec2(2*j,0),0);a+=fract(c.w*.5)*2.*fo(-clamp((length(q-c.xy)-c.z-e)*7.,-14.,14.));}e-=log(max(a,1.))/7.;}
  float s=max(e,0.)*Lf/far,x=max(1.-s/Lf,0.),u=s-B,n=floor(u+.5),f=u-floor(u),sp=far/Lf,t=P.x/(abs(P.x)+abs(P.y)+.001); // s counts the arcs, f = where between two of them, t = left to right along an arc
  float dr=.5+.35*sin(t*(3.+g*2.)+uHp.y*.8+k*2.1+sin(e*4.-uHp.y*.9)*1.2)+.15*sin(t*9.-uHp.y*1.3+k),hz=fo(-max(e,0.)*(5.6-2.9*g));
@@ -715,18 +718,41 @@ vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].
  float h=fract(B*.25+n*.375)*3.4-1.7,y=(t-h)*2.4,ra=g*(.25+.75*uLive)*fo(-min(y*y*(y>0.?3.:.9),14.)); // joined: a light races along each arc
  c+=rc*fa*(l*(1.15+1.5*ra)+(f*f*f*f*(.045+.03*g)+fo(-min((f<.5?f:9.)*sp*26.,14.))*.05)*(1.+1.6*ra));
  float D=sr(-e,-px,.5/px);vec3 dc=mix(GO*1.25+CR*.10,CR*1.08,ss(-.05,.75,-P.y/b.z))*(.90+.16*dr+.22*vQ[2].x);c=mix(c,dc,D);
+ if(z9<1.){ // in play: a full block, all of it lit. N9 next to the sun, C9 in the corners, soft bands of L9 that rise, a crisp paler sun S9 with a little shade round it. The four come from the tone in rooms/hall.py
+  float o=max(e,0.),q9=min(o/far,1.),K9=vQ[2].x,nb=mix(1.7,3.2,g);
+#if FLS==1
+  nb=mix(2.,3.+ss(1.9,2.3,far),g);float pf=px*nb/far,b9=B*.625,u9=o/far*nb-b9+pf*.5,f9=fract(u9),A9=1.25,a9=(u9-f9+b9+.5)/nb; // flat: few wide bands with clean edges, two on a single block, three or four on a joined one. Each leaves the sun light and turns into deep copper on its way up
+  vec3 k9=mix(mix(G9,D9,clamp((a9-1./nb)*A9,0.,1.)),mix(G9,D9,clamp(a9*A9,0.,1.)),clamp(f9/pf,0.,1.))*(.97+.08*K9);
+#else
+  float w9=.5+.5*cos(6.28318*(q9*nb-B*.5));w9=w9*w9*(3.-2.*w9); // a band in two beats
+  vec3 k9=mix(N9,C9,q9*q9*(1.6-.6*q9))*(mix(.74,.84,g)+.10*K9);k9=mix(k9,mix(L9,N9,q9*.55),w9*mix(.72,.60,g))*(1.-.26*fo(-o*mix(15.,8.,g)));
+#endif
+  k9=mix(k9,S9*(.97+.10*K9),sr(-e,-px*.5,1./px));c=mix(k9,c,z9);}
  vec3 z=gC-HC;float o=sr(dot(z,z),.03,8.);if(o>0.){float m=max(gC.r,max(gC.g,gC.b));c=mix(c,gC/m*max(c.r-c.b*.55,0.)+c.b*.8,o);} // psychedelic: the same light in the colour of the moment
  return c;}
 // total eclipses in one field of light: the crown breathes and springs on the kick, every two bars the black disc slips aside and the diamond runs round the edge. A single block has one; a finished patch has one in its largest square and smaller ones in the rest. The list comes from the pool, two points for each: x and y from the middle of this block, radius, 1 for one that stays (less while it melts into another) + 2 x its own moment; how far the disc has slipped, and which way
-vec3 cool(vec2 q,float px){float cr=0.,hz=0.,rim=0.,mk=1.,ph=0.,di=0.;ivec2 A=ivec2(vQ[1].xy);
- for(int j=0;j<7;j++){vec4 b=gJ?texelFetch(uFi,A+ivec2(2*j,0),0):vQ[0];if(b.z<.02)break;float R=b.z,k=floor(b.w*.5),W=b.w-2.*k;vec2 P=(q-b.xy)/R;float r2=dot(P,P);if(r2<2.25){
+vec3 cool(vec2 q,float px){float z9=uShow,cr=0.,hz=0.,fr=0.,rim=0.,mk=1.,ph=0.,di=0.;ivec2 A=ivec2(vQ[1].xy);
+ for(int j=0;j<7;j++){vec4 b=gJ?texelFetch(uFi,A+ivec2(2*j,0),0):vQ[0];if(b.z<.02)break;float R=b.z,k=floor(b.w*.5),W=b.w-2.*k;vec2 P=(q-b.xy)/R;float r2=dot(P,P);
+#if FLE==1
+  if(z9<1.){float r=sqrt(r2),pw=px/R,b9=sr(R,.5,2.),a9=mix(.565,.70,b9)*(1.+mix(.12,.07,b9)*vQ[2].x+.02*sin(uHp.y*1.3)),w9=mix(.062,.056,b9);vec2 z=vec2(0.);float ex=0.; // in play, flat: one clean ring on an even ground. On a joined form the dark disc slips across it now and then, and it is a crescent for a while
+   if(gJ){vec4 t=texelFetch(uFi,A+ivec2(2*j+1,0),0);z=t.yz*.25*t.x*b9;ex=t.w;}
+   fr+=W*sr(a9+w9-r,-pw*.5,1./pw)*sr(length(P+z)-a9+w9,-pw*.5,1./pw);
+   if(ex>0.)fr+=ex*W*(.26*sr(w9*.8-abs(r-a9-.63),-pw*.5,1./pw)+.15*sr(w9*.8-abs(r-a9-1.26),-pw*.5,1./pw));} // what is left of the form carries the same ring again, further out and fainter
+#endif
+  if(r2<2.25){
   vec3 z=gJ?texelFetch(uFi,A+ivec2(2*j+1,0),0).xyz:vQ[3].xyz;float r=sqrt(r2),pw=px/R,big=sr(R,.5,2.),wi=(1.-ss(1.10,1.5,r))*W,aw=.5/pw,sl=z.x;
-  if(r>.46){float t=P.y/(abs(P.x)+abs(P.y));t=P.x>0.?t:2.-t;vec2 u=textureLod(uPo,vec2(t*.25+.251953,(mod(k,8.)+(big>.5?8.5:.5))*.0625),0.).xy;float x=max(r-.50,0.),L=u.x*u.x*.5*(.62+gS);
+  bool sm=!gJ||R<.8;if(z9<1.){sl*=mix(sm?0.:.75,1.,z9); // in play the discs of single blocks stay in the middle and all look the same: one even ring of light, which swells a little on the kick, and a soft light that goes round it, everywhere at the same place
+   float q9=1.+.055*vQ[2].x+.02*sin(uHp.y*1.3),r9=r/q9,a9=sm?.565:.535,w9=sm?.060:.034,go=max(r9-a9-w9*.5,0.),t9=dot(P,vec2(cos(uHp.y*.9),sin(uHp.y*.9)))/max(r,.1),cz=(1.-z9)*wi;
+#if FLE==0
+   if(r9>.40){rim+=cz*(.72+.20*t9+.35*vQ[2].x)*sr(w9-abs(r9-a9),-pw,1./(2.*pw+.02));hz+=cz*(1.-ss(.75,1.5,r))*(fo(-min(go*(sm?5.5:4.2),14.))*(.33+.10*t9+.25*vQ[2].x)+(sm?0.:.04*fo(-go*1.6)));}
+#endif
+   }
+  if(r>.46&&ECL>.01){float wi=wi*ECL;float t=P.y/(abs(P.x)+abs(P.y));t=P.x>0.?t:2.-t;vec2 u=textureLod(uPo,vec2(t*.25+.251953,(mod(k,8.)+(big>.5?8.5:.5))*.0625),0.).xy;float x=max(r-.50,0.),L=u.x*u.x*.5*(.62+gS);
    cr+=wi*fo(-min(x/L,14.))*u.y*2.2*(1.+.55*gS);hz+=wi*fo(-x*4.)*(.05+.12*gS);rim+=wi*sr(mix(.018,.012,big)+.012*gS-abs(r-.508),-pw,1./(2.*pw+.006));}
-  if(r<.72){vec2 s=P+z.yz*.17*sl;mk*=mix(1.,sr(length(s)-.488,-pw,aw),min(W*3.,1.));ph+=wi*sr(.505-r,-pw,aw)*sl;}
-  vec2 g=P-z.yz*.48;float gl=dot(g,g),lm=.16+.75*sl;if(gl<lm){g=abs(g);di+=wi*(1.-gl/lm)*(.45+sl)*(fo(-min(gl*mix(420.,130.,sl),14.))*1.8+fo(-min(sqrt(gl)*mix(13.,6.5,sl),14.))*(.5+.3*sl)+(fo(-min(g.x*5.+g.y*75.,14.))+fo(-min(g.y*5.+g.x*75.,14.)))*.7*(.4+.6*sl));}}
+  if(r<.72){vec2 s=P+z.yz*.17*sl;mk*=mix(1.,sr(length(s)-.488,-pw,aw),min(W*3.,1.));ph+=wi*mix(1.,z9,float(FLE))*sr(.505-r,-pw,aw)*sl;}
+  vec2 g=P-z.yz*.48;float gl=dot(g,g),lm=.16+.75*sl;if(gl<lm){g=abs(g);di+=wi*ECL*(1.-gl/lm)*(.45+sl)*(fo(-min(gl*mix(420.,130.,sl),14.))*1.8+fo(-min(sqrt(gl)*mix(13.,6.5,sl),14.))*(.5+.3*sl)+(fo(-min(g.x*5.+g.y*75.,14.))+fo(-min(g.y*5.+g.x*75.,14.)))*.7*(.4+.6*sl));}}
   if(!gJ)break;}
- return gC*vec3(.002,.004,.006)+(gC*(cr+hz)+gP*(cr*cr*.42+rim*.9+ph*1.8))*mk+(gP*.9+gC*.3)*di*(.40+.60*uLive)*mix(.62,1.,mk);}
+ return (gP*.95+gC*.1)*fr*(1.-z9)+gC*vec3(.002,.004,.006)+gC*(FLE==1?.016*(1.-z9):0.)+(gC*(cr+hz+(gJ&&FLE==0?.022*(1.-z9):0.))+gP*(cr*cr*.42+rim*.9+ph*1.8))*mk+(gP*.9+gC*.3)*di*(.40+.60*uLive)*mix(.62,1.,mk);}
 void lamps(bool sl,vec3 c){gJ=sl;gC=c;gP=.42+c*vec3(1.,1.255,.89);gS=vQ[2].y;}
 #endif
 // distance to the block's edge; sides that touch the same patch run on without a gap or a round corner
@@ -769,7 +795,7 @@ const int F=RM;
 #if RM<0||RM==1
  for(int o_=(Rm==1&&ty<.5)?0:1;o_<1;o_++){vec4 X=vec4(0.,0.,0.,1.);sp=0.;
 #if RM==1
-   lamps(sl,c);float bo=lf<.9?1.62:1.;col=warm(p*.5,px*.5)*bo*(sl?1.06:.96+.08*he)+(GO*.75+CO*.3)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;
+   lamps(sl,c);float bo=lf<.9?1.62:1.,b9=lf<.9?mix(2.05,1.62,uShow):1.;col=warm(p*.5,px*.5)*(1.-(1.-uShow)*((FLS==1?0.:.16*fo(min(d,0.)*9.))+.58*sr(sx,-.25,4.)*sr(1.45-sx,0.,2.2)))*b9*(sl?1.06:.96+.08*he)+(GO*.75+CO*.3)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;if(FLS==1){sw*=uShow;up*=uShow;}
 #endif
    }
 #endif
@@ -777,7 +803,7 @@ const int F=RM;
 #if RM<0||RM==1
  for(int o_=(Rm==1&&ty>.5)?0:1;o_<1;o_++){vec4 X=vec4(0.,0.,0.,1.);sp=0.;
 #if RM==1
-   lamps(sl,c);float bo=lf<.9?1.62:1.;col=cool(p*.5,px*.5)*bo*(sl?1.06:.96+.08*he)+(c*.7+.06)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;
+   lamps(sl,c);float bo=lf<.9?1.62:1.;col=cool(p*.5,px*.5)*bo*(sl?1.06:.96+.08*he)+(c*.7+.06)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;if(FLE==1){sw*=uShow;up*=uShow;}
 #endif
    }
 #endif
@@ -1249,25 +1275,28 @@ function pool(dF){const n0=now()/1000;PO.used=0;hallClock();const T9=HL.T,sm=(a,
   const comps=[];
   for(const k0 of cells){if(seen.has(k0))continue;const l=[k0];seen.add(k0);for(const k of l){const o=id.get(k);for(const [a,b] of D4){const p=nb(k,a,b);if(!lk(o,p))continue;p.dy=o.dy;const k2=k+a+b*N;if(!seen.has(k2)){seen.add(k2);l.push(k2)}}}comps.push(l)}
   for(const l of comps){const a=id.get(l[0]),inL=new Set(l),has=(k,x,y)=>{const c=k%N+x,r=((k/N)|0)+y;return c>=0&&c<N&&r>=0&&r<M&&inL.has(r*N+c)};
-    let sig='';for(const k of l)sig+=id.get(k).id+','+(k%N-l[0]%N)+','+(((k/N)|0)-((l[0]/N)|0))+';';const c0=l[0]%N,r0=(l[0]/N)|0;
+    const full=LV.k>.7;let sig=full&&a.c?'F':'';for(const k of l)sig+=id.get(k).id+','+(k%N-l[0]%N)+','+(((k/N)|0)-((l[0]/N)|0))+';';const c0=l[0]%N,r0=(l[0]/N)|0;
     if(l.some(k=>!id.get(k).q||id.get(k).q.sig!==sig)){const old=new Map(); // the bodies as they are at this moment
       for(const k of l){const o=id.get(k),c=k%N,r=(k/N)|0;if(!o.q)o.q={h:[0,0,1,1.8,0,0],L:{},A:[],B:[],ls:null,fx:0,fy:0,fm:{t:-9,su:[.82,2.7,0],b:[{x:0,y:o.c?0:.44,R:o.c?.5:.25,w:1,s:Math.round(poSeed(o)[0]*16)%32}]}};const q=o.q;for(const b of q.fm.b)if(!old.has(b))old.set(b,{x:c-q.fx+b.x,y:r-q.fy+b.y,R:b.R,w:b.w,s:b.s});
         const L={};for(const [a2,b2] of D4){if(!has(k,a2,b2))continue;const p=id.get(k+a2+b2*N);L[p.id]=q.L[p.id]!==undefined?q.L[p.id]:n0}q.L=L;q.sig=sig;q.big=l.length>1}
       const nw=[],left=new Set(l),sq9=(k,s)=>{for(let b=0;b<s;b++)for(let a=0;a<s;a++)if(k%N+a>=N||!left.has(k+a+b*N))return false;return true};
-      let su=null;
+      let su=null,ex=0;
       if(!a.c){ // a sunrise: one for the whole form, on its widest bottom edge (the lowest of equals)
         let B=null;for(const k of l){if(has(k,0,1)||has(k,-1,0)&&!has(k,-1,1))continue;let w=1;while(has(k,w,0)&&!has(k,w,1))w++;const r=(k/N)|0;if(!B||w>B[1]||w===B[1]&&r>B[2])B=[k,w,r]}
         const [k,w,r]=B,o1=l.length<2,x=k%N+(w-1)/2,y=r+.44,R=o1?.25:Math.min(1.15,.27*w);let far=0;for(const q of l)for(const e of[-.5,.5])for(const g of[-.5,.5])far=Math.max(far,Math.hypot(q%N+e-x,((q/N)|0)+g-y));
         far-=R;su=o1?[.82,2.7,0]:[far,Math.max(4,Math.min(7,far/.38)),1];nw.push({x:x-c0,y:y-r0,R,m:[]});left.clear()}
+      else if(!full){ // in play one eclipse for the whole form, in the middle of its largest square (ex: something is left of it, which carries fainter rings); only the show fills the rest with smaller ones
+        let B=null;for(const k of l)for(let h=1,w=99;has(k,0,h-1);h++){let v=0;while(v<w&&has(k,v,h-1))v++;w=Math.min(w,v);const m=Math.min(w,h),f=m*100+w*h;if(!B||f>B[0])B=[f,k%N+(w-1)/2,((k/N)|0)+(h-1)/2,m/2]}
+        ex=l.length>4*B[3]*B[3]?1:0;nw.push({x:B[1]-c0,y:B[2]-r0,R:B[3],m:[]});left.clear()}
       while(left.size){let B=null;for(const k of left){let s=1;while(sq9(k,s+1))s++;if(!B||s>B[1]||s===B[1]&&k>B[0])B=[k,s]}const [k,s]=B;for(let b=0;b<s;b++)for(let a=0;a<s;a++)left.delete(k+a+b*N);nw.push({x:k%N+(s-1)/2-c0,y:((k/N)|0)+(s-1)/2-r0,R:s/2,m:[]})}
       for(const b of old.values()){b.x-=c0;b.y-=r0;let g=null,gd=1e9;for(const n of nw){const d=Math.max(Math.abs(b.x-n.x),Math.abs(b.y-n.y))-n.R;if(d<gd-1e-3){gd=d;g=n}}g.m.push(b)}
-      const s0=a.q.fm.su||[.82,2.7,0],fm={t:l.length>1?n0:-9,b:[],su:su&&s0.slice(),sa:s0.slice(),sz:su};for(const n of nw){n.m.sort((a,b)=>b.w*b.R-a.w*a.R);if(!n.m.length)n.m.push({x:n.x,y:n.y,R:.06,w:1,s:(Math.random()*32)|0});n.m.forEach((b,i)=>fm.b.push({x:b.x,y:b.y,R:b.R,w:b.w,s:b.s,a:[b.x,b.y,b.R,b.w],z:[n.x,n.y,n.R,i?0:1]}))}
+      const s0=a.q.fm.su||[.82,2.7,0],fm={t:l.length>1?n0:-9,b:[],su:su&&s0.slice(),sa:s0.slice(),sz:su,ex,ek:0};for(const n of nw){n.m.sort((a,b)=>b.w*b.R-a.w*a.R);if(!n.m.length)n.m.push({x:n.x,y:n.y,R:.06,w:1,s:(Math.random()*32)|0});n.m.forEach((b,i)=>fm.b.push({x:b.x,y:b.y,R:b.R,w:b.w,s:b.s,a:[b.x,b.y,b.R,b.w],z:[n.x,n.y,n.R,i?0:1]}))}
       for(const k of l){const q=id.get(k).q;q.fm=fm;q.fx=k%N-c0;q.fy=((k/N)|0)-r0}}
-    const fm=a.q.fm;if(fm.t>0){const u=Math.min(1,(n0-fm.t)/.30),k=1-(1-u)*(1-u)*(1-u),v=Math.sin(u*3.1416)*.10*(1-u);for(const b of fm.b){const [x,y,R,w]=b.a,z=b.z;b.x=x+(z[0]-x)*k;b.y=y+(z[1]-y)*k;b.R=(R+(z[2]-R)*k)*(1+v);b.w=w+(z[3]-w)*(a.c?u:k*k)}if(fm.su)for(let i=0;i<3;i++)fm.su[i]=fm.sa[i]+(fm.sz[i]-fm.sa[i])*k;if(u>=1){fm.b=fm.b.filter(b=>b.w>.5);fm.t=-9}}
-    for(const k of l){const q=id.get(k).q;if(!a.c){const g=b=>Math.hypot(b.x-q.fx,b.y-q.fy)-b.R,[m,...x]=fm.b;q.su=fm.su;q.ls=[m,...x.filter(b=>b.w>.02).sort((c,d)=>g(c)-g(d)).slice(0,6)].map(b=>[b.x-q.fx,b.y-q.fy,b.R,Math.min(b.w,.998)+2*b.s])}else q.ls=fm.b.map(b=>[b.x-q.fx,b.y-q.fy,b.R,b.w+2*b.s]).filter(b=>b[3]%2>.02&&Math.hypot(Math.max(Math.abs(b[0])-.5,0),Math.max(Math.abs(b[1])-.5,0))<b[2]*1.5).sort((a,b)=>b[2]-a[2]).slice(0,7);
+    const fm=a.q.fm;if(fm.t>0){const u=Math.min(1,(n0-fm.t)/.30),k=1-(1-u)*(1-u)*(1-u),v=Math.sin(u*3.1416)*.10*(1-u);for(const b of fm.b){const [x,y,R,w]=b.a,z=b.z;b.x=x+(z[0]-x)*k;b.y=y+(z[1]-y)*k;b.R=(R+(z[2]-R)*k)*(1+v);b.w=w+(z[3]-w)*(a.c?u:k*k)}fm.ek=u;if(fm.su)for(let i=0;i<3;i++)fm.su[i]=fm.sa[i]+(fm.sz[i]-fm.sa[i])*k;if(u>=1){fm.b=fm.b.filter(b=>b.w>.5);fm.t=-9}}
+    for(const k of l){const q=id.get(k).q;if(!a.c){const g=b=>Math.hypot(b.x-q.fx,b.y-q.fy)-b.R,[m,...x]=fm.b;q.su=fm.su;q.ls=[m,...x.filter(b=>b.w>.02).sort((c,d)=>g(c)-g(d)).slice(0,6)].map(b=>[b.x-q.fx,b.y-q.fy,b.R,Math.min(b.w,.998)+2*b.s])}else q.ls=fm.b.map(b=>[b.x-q.fx,b.y-q.fy,b.R,b.w+2*b.s]).filter(b=>b[3]%2>.02&&Math.hypot(Math.max(Math.abs(b[0])-.5,0),Math.max(Math.abs(b[1])-.5,0))<b[2]*(full?1.5:9)).sort((a,b)=>b[2]-a[2]).slice(0,7);q.ex=(fm.ex||0)*(fm.ek||0);
       const s=D4.map(([a,b])=>{const p=nb(k,a,b),t=p&&q.L[p.id];if(t===undefined||t===null||!lk(id.get(k),p))return 0;const u=Math.min(1,(n0-t)/.10);return Math.round(255*u*u*(3-2*u))});q.h[4]=s[0]+256*s[1];q.h[5]=s[2]+256*s[3];put9(q)}}
   for(const d of dying)if(d.q&&d.q.ls){d.q.h[4]=d.q.h[5]=0;put9(d.q)}
-  function put9(q){const s=PO.used++;if(s>=160)return;const e=(((s/10)|0)*160+(s%10)*16)*4,E=PO.buf;for(let i=0;i<8;i++){const b=q.ls[i],o=e+i*8;if(!b){E[o+2]=0;continue}for(let j=0;j<4;j++)E[o+j]=b[j];if(q.su)continue;const m=b[3]>>1,y=(HL.c+m*.29)%1,an=m*2.74+7.854*sm(.28,.98,y)+T9*.5;E[o+4]=sm(.30,.46,y)*(1-sm(.80,.94,y));E[o+5]=Math.cos(an);E[o+6]=Math.sin(an)}
+  function put9(q){const s=PO.used++;if(s>=160)return;const e=(((s/10)|0)*160+(s%10)*16)*4,E=PO.buf;for(let i=0;i<8;i++){const b=q.ls[i],o=e+i*8;if(!b){E[o+2]=0;continue}for(let j=0;j<4;j++)E[o+j]=b[j];if(q.su)continue;const m=b[3]>>1,y=(HL.c+m*.29)%1,an=m*2.74+7.854*sm(.28,.98,y)+T9*.5;E[o+4]=sm(.30,.46,y)*(1-sm(.80,.94,y));E[o+5]=Math.cos(an);E[o+6]=Math.sin(an);E[o+7]=q.ex||0}
     if(q.su){E[e+4]=q.su[0];E[e+5]=q.su[1];E[e+6]=q.ls.length;E[e+7]=q.su[2]}q.h[2]=s+1}
   if(PO.used){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PR.fi);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,144,160,Math.min(16,Math.ceil(PO.used/10)),gl.RGBA,gl.FLOAT,PO.buf);gl.activeTexture(gl.TEXTURE0)}}
 return pool};
@@ -1321,7 +1350,7 @@ const POOLS={5:mkPool5({r:5,was:5}),2:mkPool2({r:2,was:2}),4:mkPool4({r:4,was:4}
 // FACE.f = the room the finished patches are drawn in. When the room changes they fade out, and at the darkest moment the fields are made anew for the next room, finished at once, and fade in
 const HL={a:0,T:0,c:0,b:null,t:0};
 function hallClock(){const t=gt(),db=HL.b===null?0:Math.max(0,Math.min(.5,BTN-HL.b)),dt=HL.b===null?0:Math.max(0,Math.min(.2,t-HL.t)),L=Math.max(0,LV.k),m=(a,b,c)=>L<.4?a+(b-a)*L*2.5:b+(c-b)*(L-.4)/.6,ra=m(.25,.5,1);HL.b=BTN;HL.t=t;
-  let e=BTN*ra;e=e-HL.a;e-=Math.round(e);HL.a=(HL.a+db*ra+([0,.4,1].some(x=>Math.abs(x-L)<1e-3)?e*Math.min(1,dt*1.5):0)+64)%64;HL.T=(HL.T+dt*m(.30,.50,1))%1000;HL.c=(HL.c+db*m(1/32,1/16,1/8))%1}
+  let e=BTN*ra;e=e-HL.a;e-=Math.round(e);HL.a=(HL.a+db*ra+([0,.4,1].some(x=>Math.abs(x-L)<1e-3)?e*Math.min(1,dt*1.5):0)+64)%64;HL.T=(HL.T+dt*m(.30,.50,1))%1000;HL.c=(HL.c+db*m(1/48,1/32,1/8))%1}
 function pool(dF){const f=look?null:POOLS[FACE.f];if(poR!==FACE.f){const first=poR<0;poR=FACE.f;for(const o of grid)if(o)o.q=null;dying=dying.filter(d=>!d.q);
   if(f&&!first){f(0);const t=now()/1000-9;for(const o of grid){const q=o&&o.q;if(!q)continue;q.t=t;if(q.rc!==undefined)q.rc=t;for(const i in q.L)q.L[i]=t;if(q.big){q.B.fill(1);q.A.fill(1);q.ox=q.oy=0}if(q.T&&q.b9)for(let i=0;i<q.T.length;i++)q.b9[i]=q.T[i]}}}
   if(f)f(dF)}
