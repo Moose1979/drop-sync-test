@@ -54,6 +54,17 @@ Both would rather play v49 (about 80% sure each); overall 6.5 for v47, 7 for v49
 
 - The snare roll: "As it is now" or "On the beat" (the music judge wants the second). The user picks by ear on the sounds page; `ONGRID` in `lab/blocks.js`.
 
+## The new blocks of v50, two blind judges per room (films, A and B swapped)
+
+All ten chose the new blocks over v49's: Hall 93/80%, Hi 90/92, DC10 85/78, Stereo 85/82, Pacha 92/82. What they criticised was changed afterwards (merges that did not flow, pink in Hi's cool form, rings in the Hall that looked like an eye, DC10's red S "like a Superman badge" and its tangle on a join). The changed versions were not judged again.
+
+| Judges or builders said | We keep | Why |
+|---|---|---|
+| Two of today's shapes are easier to read at first | A shape of its own per room | The user's wish; solid is always warm and full, open always cool and dark in the middle |
+| Colour Shift clashes with rooms that keep their colours | The twist is gone (v50) | Rooms change by themselves now, at big moments |
+
+Turned down by the user on the way: small honeycomb cells across a finished square, flat icons, literal copies of things in a club, a change of colour every 16 bars ("too quick").
+
 ## Blocks per room, two judges, blind A/B on films (for v50, nothing built yet)
 
 Both judges gave the same answer in all five rooms, with A and B swapped for the second one: Pacha's hexagon clearly better than today's blocks; mirrors in Stereo clearly worse; Hi's thin frames (one clearly, one slightly), the gold ring in the Hall and the neon gaps in DC10 (both slightly) worse than today's. Their rule: a room may change the middle of the speaker and the finished square with one simple shape; the speaker keeps a solid colour and a dark cone, the lamp one thick ring with an open middle; never the same ornament on both.
