@@ -61,7 +61,7 @@ void main(){vec2 v=(vU-.5)*vec2(30.,8.4),a=abs(v),u=v*vec2(.20,.30)+vec2(.10,-.0
     c+=vec3(.3,.45,1.)*(1.-smoothstep(.25,.4,ed))*.8;gl_FragColor=vec4(c,1.);}`});
    const w=mesh(new THREE.PlaneGeometry(W,H),m,0,8.6,z);HI.still.add(w);MK.eq={o,U,w}}
  // DC10: thirteen small neon scribbles that stay where they are, are drawn, held, rubbed out, and come back elsewhere. Their paths are the old ones
- {const g9=DC.scroll.children.filter(o=>o.material===DC.doodM[0]||o.material===DC.doodM[1]);g9.forEach(o=>o.layers.disableAll());MK.dd=[...Array(13)].map((_,i)=>{const k=[2,3,6,4,2,3,1,6,5,4,3,2,6][i],m=new THREE.ShaderMaterial({uniforms:{color:{value:new THREE.Color()},a:{value:0},b:{value:1},w:{value:0}},vertexShader:'uniform float w;varying vec3 n,e;varying float u;void main(){u=uv.x;vec3 p=position;vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;e=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'uniform vec3 color;uniform float a,b;varying vec3 n,e;varying float u;void main(){if(u<a||u>b)discard;float f=abs(dot(normalize(n),normalize(e))),tip=exp(-(b-u)*28.)*step(b,.995);gl_FragColor=vec4(color*(.75+.35*f+1.6*tip)+vec3(dot(color,vec3(.33)))*(pow(f,8.)*.35+tip),1.);}'}),o=mesh(new THREE.TubeGeometry(g9[k].geometry.parameters.path,90,k===5?.12:.1,6),m),c=[0xff7a08,0x4cff10,0xff3a10][i%5===4?2:i&1],h=mkPoints([0,0,0],c,4,.4);h.material.fog=false;DC.still.add(o,h);return{m,o,h,c:new THREE.Color(c),i}});}
+ {const g9=DC.scroll.children.filter(o=>o.material===DC.doodM[0]||o.material===DC.doodM[1]);g9.forEach(o=>o.layers.disableAll());MK.dd=[...Array(13)].map((_,i)=>{const k=[2,3,6,4,2,3,1,6,5,4,3,2,6][i],m=new THREE.ShaderMaterial({uniforms:{color:{value:new THREE.Color()},a:{value:0},b:{value:1},w:{value:0}},vertexShader:'uniform float w;varying vec3 n,e;varying float u;void main(){u=uv.x;vec3 p=position;vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;e=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'uniform vec3 color;uniform float a,b;varying vec3 n,e;varying float u;void main(){if(u<a||u>b)discard;float f=abs(dot(normalize(n),normalize(e))),tip=exp(-(b-u)*28.)*step(b,.995);gl_FragColor=vec4(color*(.75+.35*f+1.6*tip)+vec3(dot(color,vec3(.33)))*(pow(f,8.)*.08+tip*.6),1.);}'}),o=mesh(new THREE.TubeGeometry(g9[k].geometry.parameters.path,90,k===5?.13:.11,6),m),c=[0xff7a08,0x24ff10,0xff3a10][i%5===4?2:i&1],h=mkPoints([0,0,0],c,6,.4);h.material.fog=false;DC.still.add(o,h);return{m,o,h,pt:o.geometry.parameters.path.getPoints(56),c:new THREE.Color(c),i}});}
 }
 // the old game's square gates over the track
 MK.old=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.material.isMeshBasicMaterial&&o.instanceMatrix.count===144)MK.old.push(o)});
@@ -82,7 +82,7 @@ function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniform
   comp.exposure*=1.3;
   for(const d of MK.dd){const i=d.i,L=2.6+2.2*hash(i*2.7),T=t/L+hash(i*5.9),n=Math.floor(T),p=T-n,s1=hash(i*3.3+n*1.7),s2=hash(i*7.1+n*2.9),z=-15-20*((i*.382+n*.27)%1),wx=3+(-z)*.24,x0=(((i*.618+n*.31)%1)*2-1)*wx,y0=5+3.4*s2,sn=s1>.5?1:-1,up=Math.min(1,p/.34),dn=Math.max(0,(p-.62)/.34);
    d.o.position.set(x0,y0,z);d.o.rotation.set(0,0,(s1-.5)*2.4);d.o.scale.setScalar((.72+.4*s2)*(-z)/22);d.m.uniforms.a.value=dn;d.m.uniforms.b.value=up;d.m.uniforms.w.value=t+i;
-   const fl=!CALM&&hash(Math.floor(t*11)+i*9.7)>.93?.45:1,v=(q?.5:1)*fl*(1.7+.2*kick);d.m.uniforms.color.value.copy(d.c).multiplyScalar(v);d.h.position.copy(d.o.position);d.h.material.opacity=.3*v*up*(1-dn)}
+   const fl=!CALM&&hash(Math.floor(t*11)+i*9.7)>.93?.45:1,v=(q?.5:1)*fl*(1.9+.15*kick);d.m.uniforms.color.value.copy(d.c).multiplyScalar(v);d.h.position.copy(d.o.position);d.h.material.opacity=.3*v*up*(1-dn)}
 }
  if(wi===3){// v51: the cages hang from motors, rise, sink, turn and tilt; the beams over your head sweep slowly. Each takes its own time, never the beat
   if(!MK.cage){MK.cage=ST.still.children.filter(o=>o.material===ST.wireM).map(o=>({o,y:o.position.y,r:o.rotation.y}));MK.bm=ST.still.children.filter(o=>o.material===ST.beamM).map(o=>({o,d:o.position.clone().sub(ST.ball.position)}))}
@@ -123,3 +123,10 @@ function moments(t,dF,wi,q,kick,cols){const bt=beatAt(t),on=(playing||OPEN)&&t>T
   for(let j=0;j<o.count;j++){const d=j*sp-off+2;if(j>4){o.setMatrixAt(j,HIDE);continue}const r=6.8*(1+.04*kick),n=((j+idx)%6+6)%6;o.setMatrixAt(j,_lm.compose(_lp.set(0,wi===1||wi===2?6:7,-d),_lq.identity(),_ls.set(r,r*1.12,1)));
    o.setColorAt(j,_lc.copy(P[n%P.length]).multiplyScalar((1.5+1.6*kick)*z*archK*(.7+2*Math.exp(-d*.03))*Math.min(1,d/6)*Math.min(1,Math.max(0,(134-d)/40))))}o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true}
 }
+
+// the neon scribbles of DC10 shine through the dark glass: along each line the glass is taken away, softly
+function neonHoles(){const w=innerWidth;if(!(MK.dd&&worldAt(gt())===2))return;cx.save();cx.globalCompositeOperation='destination-out';cx.lineCap=cx.lineJoin='round';
+ for(const d of MK.dd){const U=d.m.uniforms,a=Math.max(0,U.a.value),b=Math.min(1,U.b.value),n=d.pt.length-1;if(b-a<.02||!d.o.visible)continue;d.o.updateWorldMatrix(true,false);cx.beginPath();let on=0;
+  for(let i=Math.floor(a*n);i<=Math.ceil(b*n);i++){NH.copy(d.pt[i]).applyMatrix4(d.o.matrixWorld).project(cam);const x=(NH.x*.5+.5)*VW,y=(.5-NH.y*.5)*innerHeight;on++?cx.lineTo(x,y):cx.moveTo(x,y)}
+  for(const [z,k] of[[26,.12],[17,.2],[10,.55]]){cx.lineWidth=z;cx.strokeStyle='rgba(0,0,0,'+k+')';cx.stroke()}}cx.restore()}
+const NH=new THREE.Vector3();

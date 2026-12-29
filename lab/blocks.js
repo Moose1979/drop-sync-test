@@ -893,13 +893,13 @@ const int F=RM;
 #endif
 
 #if RM<0||RM==3
- for(int o_=(Rm==3&&ty>.5)?0:1;o_<1;o_++){float d9=9.,dk=1.,tp=0.,md=vQ[1].w,fr=vQ[2].w,bo=lf<.9?(sl?1.65:1.45):1.,w1=px*.5;bool pt=sl&&md>.5;float w_=pt?1.:0.;float pu=hk*mix(.22,1.,uShow);vec2 u=p*.5/(1.+.04*pu);float T=1.13,ph=vQ[0].z,t0=0.,t1=T,sc=1.,s9=0.; // a tube in black glass that winds inwards without end
-   if(pt){vec4 X=texture(uFi,vQ[0].xy+p*.025);u=X.xy*(1.-.05*pu);sc=X.z;T=vB.x<-500.?vB.x+1000.:vB.x;ph=vB.y;t1=T;if(md<1.5){t0=vB.w-2.;dk=1.-.7*fr;}else t1=vB.w-2.;}
+ for(int o_=(Rm==3&&ty>.5)?0:1;o_<1;o_++){float d9=9.,dk=1.,tp=0.,md=vQ[1].w,fr=vQ[2].w,bo=lf<.9?(sl?1.65:1.45):1.,w1=px*.5;bool pt=sl&&md>.5;float w_=pt?1.:0.;float pu=hk*mix(.22,1.,uShow);vec2 u=p*.5/(1.+.04*pu);float T=1.13,ph=vQ[0].z,t0=0.,t1=T,sc=1.,s9=0.;bool ex=false; // a tube in black glass that winds inwards without end
+   if(pt){vec4 X=texture(uFi,vQ[0].xy+p*.025);u=X.xy*(1.-.05*pu);sc=X.z;T=vB.x<-500.?vB.x+1000.:vB.x;ex=T>25.;if(ex)T-=50.;ph=vB.y;t1=T;if(md<1.5){t0=vB.w-2.;dk=1.-.7*fr;}else{t1=vB.w-2.;if(ex)t0=-30.;}}
    else if(sl){t0=1.1*fr;dk=1.-.7*fr;}
    float r9=length(u),wr=(1.5*uFlow-.5*bI)*mix(.125,.1875,w_),a=fract(atan(u.y,u.x)*.159155-wr+ph);
-   #define YT(t) (T<1.2?(t<1.?t*t:t)*.225:(t<1.?.5*t*t:t-.5)*.262/(T-.5))
-   float jn=min(max(floor((T<1.2?1.:(.335-r9)*(T-.5)*3.81679+.5)-a+.5),max(1.,ceil(t0-a))),max(1.,floor(t1-a))); // the winding next to this point; besides it only the outermost can be nearer
-   for(int j=0;j<2;j++){float t=(j==0?0.:jn)+a;if(t<t0||t>t1)continue;float l2=abs(r9-.335+YT(t))*sc;if(l2<d9){d9=l2;s9=t;}}
+   #define YT(t) (ex?(t-.5)*.262/(T-.5):T<1.2?(t<1.?t*t:t)*.225:(t<1.?.5*t*t:t-.5)*.262/(T-.5))
+   float jn=min(max(floor((T<1.2?1.:(.335-r9)*(T-.5)*3.81679+.5)-a+.5),ex?-30.:max(1.,ceil(t0-a))),ex?floor(t1-a):max(1.,floor(t1-a))); // the winding next to this point; besides it only the outermost can be nearer
+   for(int j=0;j<2;j++){float t=(j==0?(ex?jn-1.:0.):jn)+a;if(t<t0||t>t1)continue;float l2=abs(r9-.335+YT(t))*sc;if(l2<d9){d9=l2;s9=t;}}
    for(int j=0;j<2;j++){float t=j==0?t0:t1,f=6.28319*(t+wr-ph);vec2 z=u-vec2(cos(f),sin(f))*(.335-YT(t));float l2=length(z)*sc;if(l2<d9){d9=l2;s9=t;}if(pt&&j==1&&md>1.5&&fr>0.){float m9=l2*l2;tp=fr*exp(-m9*24.);vec2 g9=floor(p*2.)+vQ[0].xy*97.+floor(uT2*16.);float r9_=rnd(g9);if(r9_>.62){vec2 y9=fract(p*2.)-.5-.5*(vec2(rnd(g9+3.1),rnd(g9+7.7))-.5);tp+=fr*1.8*exp(-dot(y9,y9)*110.)*exp(-m9*5.);}}} // both ends round
    col=c*(.001+.004*dif)+c*.004*(.5+.5*sin(bI*.785))*sr(d9,.05,3.)+uRoom*.002; // almost black, with a cool breath
    float th=mix(.032,.0265,w_)*(1.+mix(.22,.34,w_)*pu),z9=(s9-KP*mix(2.6,T+1.5,w_))*1.6,ru=exp(-z9*z9)*am*sr(1.-KP,0.,3.)*dk*(md>1.5?1.-fr:1.),br=(.95+.45*he+mix(.30,.55,w_)*pu+1.1*ru*mix(.3,1.,uShow)+2.*tp)*bo*vQ[0].w*dk,q_=max(d9-th,0.);
@@ -1313,10 +1313,10 @@ const mkPool3=FACE=>{
 // ---- DC10. Solid = lines as on a sounding plate. Nothing is worked out here but where each block lies in one endless figure (h: place, how far the join is, what it was before): a finished patch is a window on it,
 // so any outline is filled in one piece, and on a join the lines of the single blocks flow into the large figure. Whatever hangs together shares one place; a patch keeps it as it falls or grows.
 // Open = a CURL that winds inwards without end: its round field is bent to the outline, a long or ragged patch gets a curl for each part, noted once for each shape in a picture, 10 by 10 points a block. A join: the old goes dark (a tenth of a second), then the new one draws itself
-const PO={n:0,buf:new Float32Array(160*160*4),used:0},EM=new Float32Array(1),SHP=new Map(),T1=.10,T2=.30,T3=.7;
+const PO={n:0,buf:new Float32Array(160*160*4),used:0},EM=new Float32Array(1),SHP=new Map(),T1=.05,T2=.28,T3=.7;
 // the parts of a shape: the fattest rectangle first, never longer than one and a half times its width, a leftover block by itself: only round curls. For each: its middle, half its sides, how fat
-function lnParts(C){const left=new Set(C.map(c=>c[0]+c[1]*64)),W=[];while(left.size){let b=null,bs=0;for(const k of left)for(let h=1,mw=9;h<6&&left.has(k+(h-1)*64);h++){let w=0;while(w<mw&&left.has(k+(h-1)*64+w))w++;mw=w;for(let v=1;v<=w;v++){if(Math.max(v,h)>Math.min(v,h)*(Math.min(v,h)>1?1.5:1))continue;const q=v*h*Math.min(v,h)**.6-Math.abs(v-h)*.05;if(q>bs+1e-6){bs=q;b=[k&63,k>>6,v,h]}}}
-    const [x,y,w,h]=b,own=new Set();for(let r=0;r<h;r++)for(let c=0;c<w;c++){own.add(x+c+(y+r)*64);left.delete(x+c+(y+r)*64)}const m=Math.min(w,h)/2-.165;W.push({x:x+(w-1)/2,y:y+(h-1)/2,a:w/2-.165,b:h/2-.165,own,m,T:m<.5?1.13:Math.min(3.9,2.13+(m-.335)*1.25)})}return W}
+function lnParts(C){const all=new Set(C.map(c=>c[0]+c[1]*64));let b=null,bs=0;for(const k of all)for(let h=1,mw=9;h<9&&all.has(k+(h-1)*64);h++){let w=0;while(w<mw&&all.has(k+(h-1)*64+w))w++;mw=w;for(let v=1;v<=w;v++){if(Math.max(v,h)>Math.min(v,h)*(v*h===all.size?2:1.5))continue;const q=v*h*Math.min(v,h)**.6-Math.abs(v-h)*.05;if(q>bs+1e-6){bs=q;b=[k&63,k>>6,v,h]}}}
+    const [x,y,w,h]=b,core=new Set();for(let r=0;r<h;r++)for(let c=0;c<w;c++)core.add(x+c+(y+r)*64);const m=Math.min(w,h)/2-.165,ex=core.size<all.size;return[{x:x+(w-1)/2,y:y+(h-1)/2,a:w/2-.165,b:h/2-.165,own:all,core,m,T:Math.min(3.9,2.13+(m-.335)*1.25)+(ex?50:0)}]}
 // what the drawing needs, for 10 by 10 points of every block: the point in the round field, how much it is stretched there
 function lnNote(Z){const G=8,R=new Map();for(const p of Z.W){const at=(x,y)=>{const u=(x-p.x)/p.a,v=(y-p.y)/p.b,h=Math.hypot(u,v)||1e-6,n=p.m>.5?2.9:2.3,q=(Math.abs(u/h)**n+Math.abs(v/h)**n)**(1/n);return[u*q*.335,v*q*.335,h*q]};for(const k of p.own){const c=k&63,r=k>>6,E=new Float32Array(800);let e=0;for(let j=-1;j<=G;j++)for(let i=-1;i<=G;i++,e+=8){const x=c-.5+(i+.5)/G,y=r-.5+(j+.5)/G,a=at(x,y),b=at(x+.02,y),d=at(x,y+.02),g=Math.hypot(b[2]-a[2],d[2]-a[2])/.02;E[e+4]=a[0];E[e+5]=a[1];E[e+6]=Math.min(9,1/Math.max(g*.335,.05));E[e+7]=p.m}E.p=p;R.set(c+','+r,E)}}return R}
 function lnShape(C){const key=C.map(c=>c.join()).sort().join(' ');let z=SHP.get(key);if(z)return z;z={C,E:null,W:lnParts(C)};z.E=lnNote(z);if(SHP.size>90)SHP.clear();SHP.set(key,z);return z}
@@ -1339,7 +1339,7 @@ function pool(dF){const n0=now()/1000;PO.used=0;if((FACE.r!==3&&FACE.was!==3)||l
         if(s){const [ac,ar]=s[1].split(','),x=c-c0-ac,y=r-r0-ar;let e=olds.get(s[0]);if(!e)olds.set(s[0],e={Ln:s[0],ph:s[2],keep:new Set(),M:new Map(),n:0,x:0,y:0});const key=x+'_'+y,w=(e.M.get(key)||0)+1;e.M.set(key,w);if(w>e.n){e.n=w;e.x=x;e.y=y}q.old=e;q.ao=s[1]}}
       let G=null;if(big){const C=l.map(k=>[k%N-c0,((k/N)|0)-r0]),O=[...olds.values()].sort((a,b)=>b.n-a.n),Ln=lnShape(C);G={Ln};
         // a part that is the same as before goes on turning
-        G.W=Ln.W.map(p=>{let c=null;for(const o of O)for(const m of o.Ln.W)if(m.own.size===p.own.size&&[...p.own].every(k=>m.own.has(k-o.x-o.y*64))){o.keep.add(m);c=o.ph&&o.ph.get(m)}return c?{ph:c.ph}:{ph:((c0+p.x)*.37+(r0+p.y)*.61)%1,no:1}})}
+        G.W=Ln.W.map(p=>{let c=null;for(const o of O)for(const m of o.Ln.W)if(m.core.size===p.core.size&&[...p.core].every(k=>m.core.has(k-o.x-o.y*64))){o.keep.add(m);c=o.ph&&o.ph.get(m)}return c?{ph:c.ph}:{ph:((c0+p.x)*.37+(r0+p.y)*.61)%1,no:1}})}
       for(const k of l){const q=id.get(k).q;q.G=G;q.t=n0}}}
   // into the picture: a field of 10 by 10 points for each open block of a patch
   const E=PO.buf,show=(o,q)=>{const t=n0-q.t;if(o.c===0){const u=q.f?Math.min(1,t/T3):0;q.h[0]=q.f?q.f[0]:0;q.h[1]=q.f?q.f[1]:0;q.h[2]=1+u*(2-u);q.h[3]=q.fo?1000+q.fo[0]+64*q.fo[1]:2+poSeed(o)[0];return}
@@ -1347,7 +1347,7 @@ function pool(dF){const n0=now()/1000;PO.used=0;if((FACE.r!==3&&FACE.was!==3)||l
     const Z=s.Ln,e=Z.E.get(go?q.ao:q.at);if(!e)return;const u=PO.used,X=(u%16)*10,Y=((u/16)|0)*10;PO.used++;let z=0;
     const m=go?s.ph&&s.ph.get(e.p):s.W[Z.W.indexOf(e.p)],kp=go?s.keep.has(e.p):!(m&&m.no),g=kp?1:go?1-t/T1:Math.min(1,(t-T1)/T2),T=e.p.T;
       for(let j=0;j<10;j++)for(let i=0;i<10;i++,z+=8){const w=((Y+j)*160+X+i)*4;E[w]=e[z+4];E[w+1]=e[z+5];E[w+2]=e[z+6];E[w+3]=e[z+7]}
-      q.h[0]=(go&&!kp?-1000:0)+T;q.h[1]=m?m.ph:0;q.h[3]=2+(go&&!kp?T*(1-g):T*(1-Math.pow(1-g,1.5)));q.h[2]=u+1+.9*(kp?0:go?1-g:Math.max(0,Math.min(1,1-(t-T1-T2)/.12)));};
+      q.h[0]=(go&&!kp?-1000:0)+T;q.h[1]=m?m.ph:0;q.h[3]=2+(go&&!kp?(T%50)*(1-g):(T%50)*(1-Math.pow(1-g,1.5)));q.h[2]=u+1+.9*(kp?0:go?1-g:Math.max(0,Math.min(1,1-(t-T1-T2)/.12)));};
   for(const k of cells){const o=id.get(k),q=o.q;show(o,q);const s=D4.map(([a,b])=>{const p=nb(k,a,b),t=p&&q.L[p.id];if(t===undefined||t===null||!lk(o,p))return 0;const u=Math.min(1,(n0-t)/.24);return Math.round(255*u*u*(3-2*u))});q.h[4]=s[0]+256*s[1];q.h[5]=s[2]+256*s[3]}
   for(const d of dying)if(d.q&&d.q.S){const q=d.q;q.h[4]=q.h[5]=0;show(d,q)}
   if(PO.used){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PR.fi);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,160,Math.min(160,Math.ceil(PO.used/16)*10),gl.RGBA,gl.FLOAT,E);gl.activeTexture(gl.TEXTURE0)}}
@@ -1495,10 +1495,10 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();
   // the edges of the screen breathe with the kick
   if(kk>.03){for(const s of[0,1]){const w=VW*.16,g=cx.createLinearGradient(s?VW:0,0,s?VW-w:w,0),a=kk*(.28+.3*zone);g.addColorStop(0,css(rcols[Math.floor(bt)&1],a));g.addColorStop(1,css(rcols[Math.floor(bt)&1],0));cx.fillStyle=g;cx.fillRect(s?VW-w:0,0,w,VH)}}
   const jit=14*shake+5*ten*ten,jj=kk*(1+.5*zone),bm=.05*Math.max(0,boom-.6);Object.assign(TR,{on:true,ox:(Math.random()-.5)*jit,oy:slam*S*.12+(Math.random()-.5)*jit,mx:BX+S*4,my:BY+S*M,sx:1+.012*jj+bm,sy:1+.026*jj+bm});
-  tx.clearRect(0,0,VW,innerHeight);cx.save();useTR(cx);tx.save();useTR(tx);
+  tx.clearRect(0,0,VW,innerHeight);const M0=cx.getTransform();cx.save();useTR(cx);tx.save();useTR(tx);
   cx.globalAlpha=1-.75*hush;
   {const u=afterDrop(gt())&&!CALM;pdK+=((u?1:0)-pdK)*Math.min(1,dF*1.2)}// for eight bars after a drop every light in the room is on, and through the glass that was a grey-brown veil: darker there, in the room's colour (v51)
-  C.copy(q?(wi===0?SUN:rcols[0]):WHITE).multiplyScalar(q?.16:.02);if(!q&&pdK>.01)C.lerp(C2.copy(cols[wi===2?0:1]).multiplyScalar(.05),pdK);cx.fillStyle=`rgba(${[C.r,C.g,C.b].map(v=>Math.round(v*255)).join()},${((BACK[wi]||.44)+(wi===0&&!q?.24*Math.max(WILD?1:0,PSY):0)/* the Hall in psychedelic flashed 3.5 times a second through the glass (v51) */+(q?0:[.26,.10,.14,.10,.06][wi]*pdK*(wi===0?1-Math.max(WILD?1:0,PSY)*.6:1)+.05*Math.min(2,partyK)-.2*Math.max(0,partyK-2)))*(1-.25*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(dashK>.02?C.copy(cols[1]).lerp(GOLD,dashK):cols[1],Math.min(1,.4+.6*kk+.5*ten+.4*dashK)); /* gold while everything pays double */cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
+  C.copy(q?(wi===0?SUN:rcols[0]):WHITE).multiplyScalar(q?.16:.02);if(!q&&pdK>.01)C.lerp(C2.copy(cols[wi===2?0:1]).multiplyScalar(.05),pdK);cx.fillStyle=`rgba(${[C.r,C.g,C.b].map(v=>Math.round(v*255)).join()},${((BACK[wi]||.44)+(wi===0&&!q?.24*Math.max(WILD?1:0,PSY):0)/* the Hall in psychedelic flashed 3.5 times a second through the glass (v51) */+(q?0:[.26,.10,.14,.10,.06][wi]*pdK*(wi===0?1-Math.max(WILD?1:0,PSY)*.6:1)+.05*Math.min(2,partyK)-.2*Math.max(0,partyK-2)))*(1-.25*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();{const m=cx.getTransform(),a=cx.globalAlpha;cx.globalAlpha=1;cx.setTransform(M0);neonHoles();cx.setTransform(m);cx.globalAlpha=a}cx.strokeStyle=css(dashK>.02?C.copy(cols[1]).lerp(GOLD,dashK):cols[1],Math.min(1,.4+.6*kk+.5*ten+.4*dashK)); /* gold while everything pays double */cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
   cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=1;cx.beginPath();for(let c=1;c<N;c++){cx.moveTo(BX+c*S,BY);cx.lineTo(BX+c*S,BY+S*M)}cx.stroke();
   // a meter behind the stack, one bar per column, driven by the beat and the song's loudness
   if(on&&!q)for(let c=0;c<N;c++){const e=Math.min(1,eAt(t)),h=S*M*(.1+.5*e*kk*(.55+.45*Math.sin(c*1.9+Math.floor(bt)*2.3))+.22*hat*(c&1)),g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M-h);g.addColorStop(0,css(rcols[c&1],.3));g.addColorStop(1,css(rcols[c&1],.03));cx.fillStyle=g;cx.fillRect(BX+c*S+2,BY+S*M-h,S-4,h)}
