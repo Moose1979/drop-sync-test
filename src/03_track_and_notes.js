@@ -21,7 +21,10 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
   HI=[...W].sort((a,b)=>a-b)[Math.floor(W.length*0.85)];
   sm16=W.map((_,i)=>{let a=0,c=0;for(let j=i-16;j<=i+16;j++)if(j>=0&&j<W.length){a+=W[j];c++}return a/c});
   // END: where the music itself ends. Files often fade out or stay silent for some seconds after it
-  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;END=Math.min(DUR-.3,(i+1)*dt)}
+  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;
+    // a song that fades out over some bars ends with its last full bar, at most four bars sooner, or the finale plays over near silence (v51: noend, missing, baiao)
+    const n=Math.max(3,Math.round(BAR/dt)),full=j=>{let a=0;for(let x=j-n+1;x<=j;x++)a+=W[x];return a/n>=HI*.7};let j=i;while(j>i-4*n&&!full(j))j--;if((i-j)*dt>1.5*BAR)i=j;
+    END=Math.min(DUR-.3,(i+1)*dt)}
   SECS=S.secs.map(s=>Object.assign({a0:s.a},s));breaks=SECS.filter(s=>s.kind==='break').map(s=>Object.assign({},s));
   // in a long quiet part the game goes on and only its last 16 bars or so are the build-up (v51, the user's idea): up to 20 bars it stays whole,
   // else it begins on the 4-bar line, 12 to 20 bars before the drop, where the music itself changes most; 16 if nothing stands out. The room (`breaks`) still rests as long as the music does

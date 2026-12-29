@@ -209,7 +209,10 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
   HI=[...W].sort((a,b)=>a-b)[Math.floor(W.length*0.85)];
   sm16=W.map((_,i)=>{let a=0,c=0;for(let j=i-16;j<=i+16;j++)if(j>=0&&j<W.length){a+=W[j];c++}return a/c});
   // END: where the music itself ends. Files often fade out or stay silent for some seconds after it
-  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;END=Math.min(DUR-.3,(i+1)*dt)}
+  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;
+    // a song that fades out over some bars ends with its last full bar, at most four bars sooner, or the finale plays over near silence (v51: noend, missing, baiao)
+    const n=Math.max(3,Math.round(BAR/dt)),full=j=>{let a=0;for(let x=j-n+1;x<=j;x++)a+=W[x];return a/n>=HI*.7};let j=i;while(j>i-4*n&&!full(j))j--;if((i-j)*dt>1.5*BAR)i=j;
+    END=Math.min(DUR-.3,(i+1)*dt)}
   SECS=S.secs.map(s=>Object.assign({a0:s.a},s));breaks=SECS.filter(s=>s.kind==='break').map(s=>Object.assign({},s));
   // in a long quiet part the game goes on and only its last 16 bars or so are the build-up (v51, the user's idea): up to 20 bars it stays whole,
   // else it begins on the 4-bar line, 12 to 20 bars before the drop, where the music itself changes most; 16 if nothing stands out. The room (`breaks`) still rests as long as the music does
@@ -1430,7 +1433,7 @@ function endTwist(all){if(tw&&tw.k==='third'&&grid){ // the third colour melts i
 const FUSE0=[24,16];let bombFree=0;
 function bombTick(t){grid.forEach((o,k)=>{if(!o||!o.bomb)return;o.fuse=(o.fuse||0)+1;if(o.fuse<FUSE0[lvl])return;const c=k%N,r=(k/N)|0,[px,py]=cellXY(c,r);o.bomb=false;bombFree=t;for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const n=at(c+x,r+y);if(n&&!n.lit){n.c=rnd();n.hot=1}}const m0=mult();streak=Math.max(0,streak-3);const m1=mult();rings2.push({x:px,y:py,life:1});boomAt={x:px,y:py,t};for(let i=0;i<26;i++)bits.push({x:px,y:py,vx:(Math.random()-.5)*620,vy:-120-Math.random()*380,c:i&1,life:.9+Math.random()*.4});show('BOOM · '+(m1<m0?`×${m0} TO ×${m1}`:'COLOURS MIXED'),'#ff8a6a',1300);shake=Math.max(shake,.6);bombQuiet();scan()});
   {const L=grid.reduce((a,o)=>o&&o.bomb?Math.min(a,FUSE0[lvl]-(o.fuse||0)):a,99);if(L===99)bombQuiet();else bombSound(L-1)}
-  if((tw&&tw.k==='defuse'&&tw.b-t>7*BAR&&t-bombFree>BAR&&!(nu<3&&fogOn)||nu>1&&rule()===2&&t-bombFree>10*BAR&&!quietSoon(t+3*BAR))&&!fuse&&![cur2,...queue].some(b=>b.k.some(o=>o&&o.bomb))&&!grid.some(o=>o&&o.bomb)&&cellsOf(queue[0]).length>1){const z=cellsOf(queue[0]),o=z[Math.floor(rm()*z.length)];o.spark=false;o.bomb=true}}
+  if((tw&&tw.k==='defuse'&&tw.b-t>7*BAR&&t-bombFree>BAR&&!(nu<3&&fogOn)||nu>1&&rule()===2&&t-bombFree>10*BAR&&!quietSoon(t+3*BAR)&&!afterDrop(t)&&!inBreak(t))/* DC10's own bombs keep to the same rule (v51) */&&!fuse&&![cur2,...queue].some(b=>b.k.some(o=>o&&o.bomb))&&!grid.some(o=>o&&o.bomb)&&cellsOf(queue[0]).length>1){const z=cellsOf(queue[0]),o=z[Math.floor(rm()*z.length)];o.spark=false;o.bomb=true}}
 // a quiet part begins: the light stops, so a bomb could not be cleared any more. It is called off, and it says so
 function callOff(t){let k=-1;grid.forEach((o,i)=>{if(o&&o.bomb){o.bomb=false;k=i}});for(const b of[cur2,...queue])b.k.forEach(o=>{if(o)o.bomb=false});bombQuiet();if(k>=0){bombFree=t;const [x,y]=cellXY(k%N,(k/N)|0);numPop={x,y,n:0,txt:'SAFE',life:1.2}}}
 function defused(k){bombQuiet();const pts=Math.round(100*(lvl?HARD_PAY:1)*mult());score+=pts;bombFree=gt();const [x,y]=cellXY(k%N,(k/N)|0);rings2.push({x,y,life:1},{x,y,life:.8});show('DEFUSED · +'+pts,'#ffe9a8',1100);hits.push({t:gt(),c:1,k:1.6});hits.push({t:gt(),c:1,k:1.6})}
@@ -2935,7 +2938,7 @@ function drawCard(cx,dF,cols){const c=card,x=c.x;c.age+=dF;if(c.age>CARD||!playi
   cx.fillStyle='#fff';cx.font=`900 ${S*.8}px system-ui`;cx.fillText(plain(x.score*(1-Math.pow(1-Math.min(1,c.age/1.2),3))),mx,y+S*2.75);
   const best=ride?(x.score>RIVAL.n?'YOU BEAT YOUR FRIEND’S ':'YOUR FRIEND IS AHEAD WITH ')+plain(RIVAL.n):x.isBest?'NEW BEST':bestOf(x.s,x.lv)?'YOUR BEST '+plain(bestOf(x.s,x.lv)):' ';cx.fillStyle=ride||x.isBest?'#ffe08a':'#d8c4aa';fit(best,S*.36,800);cx.fillText(best,mx,y+S*3.45);
   cx.fillStyle='#d8c4aa';const now2='NOW'+(lvl||x.lv?' ON '+LVN[lvl].toUpperCase():'')+' · '+SONG.title;fit(now2,S*.34,700);cx.fillText(now2,mx,y+S*4.4);cx.restore()}
-let dying=[],bigMsg=null,bigN={v:'',age:9},card=null,darkA=0,lastMove=0;
+let pdK=0,dying=[],bigMsg=null,bigN={v:'',age:9},card=null,darkA=0,lastMove=0;
 show=(text,color,ms=700)=>{if(text)msgN++;bigMsg=text?{text,color,len:Math.max(.9,ms/1000+.15),age:0}:null}; // drawn on the board, behind the blocks, so it never hides anything
 // where the light is, in columns. In double time it starts from the column it was at, and ends where normal time picks it up
 let laserY=null; // how high the laser hits, smoothed
@@ -2979,7 +2982,8 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();
   const jit=14*shake+5*ten*ten,jj=kk*(1+.5*zone),bm=.05*Math.max(0,boom-.6);Object.assign(TR,{on:true,ox:(Math.random()-.5)*jit,oy:slam*S*.12+(Math.random()-.5)*jit,mx:BX+S*4,my:BY+S*M,sx:1+.012*jj+bm,sy:1+.026*jj+bm});
   tx.clearRect(0,0,VW,innerHeight);cx.save();useTR(cx);tx.save();useTR(tx);
   cx.globalAlpha=1-.75*hush;
-  C.copy(q?(wi===0?SUN:rcols[0]):WHITE).multiplyScalar(q?.16:.02);cx.fillStyle=`rgba(${[C.r,C.g,C.b].map(v=>Math.round(v*255)).join()},${((BACK[wi]||.44)+(wi===0&&!q?.24*Math.max(WILD?1:0,PSY):0)/* the Hall in psychedelic flashed 3.5 times a second through the glass (v51) */+(q?0:.05*Math.min(2,partyK)-.2*Math.max(0,partyK-2)))*(1-.25*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(dashK>.02?C.copy(cols[1]).lerp(GOLD,dashK):cols[1],Math.min(1,.4+.6*kk+.5*ten+.4*dashK)); /* gold while everything pays double */cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
+  {const u=afterDrop(gt())&&!CALM;pdK+=((u?1:0)-pdK)*Math.min(1,dF*1.2)}// for eight bars after a drop every light in the room is on, and through the glass that was a grey-brown veil: darker there, in the room's colour (v51)
+  C.copy(q?(wi===0?SUN:rcols[0]):WHITE).multiplyScalar(q?.16:.02);if(!q&&pdK>.01)C.lerp(C2.copy(cols[wi===2?0:1]).multiplyScalar(.05),pdK);cx.fillStyle=`rgba(${[C.r,C.g,C.b].map(v=>Math.round(v*255)).join()},${((BACK[wi]||.44)+(wi===0&&!q?.24*Math.max(WILD?1:0,PSY):0)/* the Hall in psychedelic flashed 3.5 times a second through the glass (v51) */+(q?0:[.26,.10,.14,.10,.14][wi]*pdK*(wi===0?1-Math.max(WILD?1:0,PSY)*.6:1)+.05*Math.min(2,partyK)-.2*Math.max(0,partyK-2)))*(1-.25*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(dashK>.02?C.copy(cols[1]).lerp(GOLD,dashK):cols[1],Math.min(1,.4+.6*kk+.5*ten+.4*dashK)); /* gold while everything pays double */cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
   cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=1;cx.beginPath();for(let c=1;c<N;c++){cx.moveTo(BX+c*S,BY);cx.lineTo(BX+c*S,BY+S*M)}cx.stroke();
   // a meter behind the stack, one bar per column, driven by the beat and the song's loudness
   if(on&&!q)for(let c=0;c<N;c++){const e=Math.min(1,eAt(t)),h=S*M*(.1+.5*e*kk*(.55+.45*Math.sin(c*1.9+Math.floor(bt)*2.3))+.22*hat*(c&1)),g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M-h);g.addColorStop(0,css(rcols[c&1],.3));g.addColorStop(1,css(rcols[c&1],.03));cx.fillStyle=g;cx.fillRect(BX+c*S+2,BY+S*M-h,S-4,h)}
