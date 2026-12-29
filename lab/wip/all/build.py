@@ -62,6 +62,13 @@ s=one(s,"gl.useProgram(PR[5].p);gl.uniform1i(PR[5].uFi,3);gl.uniform1i(PR[5].uFl
 s=one(s,"if(RS.has(5)&&T2!==PR.ft)","if((RS.has(5)||RS.has(1))&&T2!==PR.ft)")
 # cheaper, same picture: what is always the same is worked out beforehand; no gloss where a finished patch throws it away; the last brightening without pow (at most half a step of 255 off)
 t=open('final/rooms3.py').read();t=one(t,"float sr(float x,float a,float r){","float fo(float x){float q=1./(1.-.125*x);q*=q;q*=q;return q*q;} // nearly exp(x) for x below 0, at a third of the price\nfloat sr(float x,float a,float r){");open('final/rooms3.py','w').write(t)
+# Pacha: no light along the box edge of a finished form, the form has its own rim (RM==5 only)
+t=open('final/life.py').read();t=one(t,"if(sl){float rim=","if(sl&&F!=5){float rim=");open('final/life.py','w').write(t)
+# Pacha: the glow around a finished form follows the form, not its box (the only shared line; RM==5 only)
+GL=[("float sq=max(abs(p.x),abs(p.y)),gk=","float sq=max(abs(p.x),abs(p.y)),d0=d,ip=1.-in_;\n#if RM==5\n if(st>.5&&ty<1.5){d=max(d,0.)+max(-2.*texture(uFi,vQ[0].xy+clamp(p,-1.12,1.12)*.025).x,0.);d0=d;ip=1.;}\n#endif\n float gk="),
+ ("smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.)","smoothstep(1.75,1.1,sq)*ip*(st>.5?step(d,2.)*step(-.0,d0):1.)"),
+ ("vec3(1./1.6))*(1.-in_)*al,0.);return;}","vec3(1./1.6))*ip*al,0.);return;}")]
+s=one(s,"assert 'prog.uPass' not in h",'\n'.join('rep(%r,%r)'%c for c in GL)+"\nassert 'prog.uPass' not in h")
 s=one(s,"max(abs(p.x),abs(p.y))>1.075)","max(abs(p.x),abs(p.y))>(F==4?1.05:1.075))")
 CH=[("float sw=max(dot(n,L2),0.)*sd*(1.-h*.8);","float sw=RM==4&&st>.5?0.:max(dot(n,L2),0.)*sd*(1.-h*.8);"),("if(uPass>.5&&vS.w>.5&&vN.w>-.5){","if(RM!=4&&uPass>.5&&vS.w>.5&&vN.w>-.5){"),("normalize(vec3(-.45,-.8,.6))","vec3(-.4104,-.7296,.5472)"),("normalize(vec3(sign(sx)*1.2,0.,.5))","vec3(sign(sx)*.9231,0.,.3846)"),("normalize(vec3(0,.9,.35))","vec3(0.,.9320,.3625)"),
  ("sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);","sp=0.;if(!(HF(F)&&st>.5))sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);"),
