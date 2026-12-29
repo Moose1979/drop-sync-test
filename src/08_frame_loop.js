@@ -29,7 +29,7 @@ function frame(){
     if(t-n.t>W_OK){if(n.lane===2&&n.hits)award(n,'OK');else lapse(n)}}
   // palette and blackout
   const P=PALS[wi][br&&(!climb||wi===0||wi===3)?1:0],k=newRoom?1:Math.min(1,dF*3);if(newRoom)comp.cut();scene.environment=(br&&PROBESB[wi])||PROBES[wi];
-  cur.fog.lerp(C.set(P.fog),k);cur.bg.lerp(C.set(P.bg),k);cur.hi.lerp(C.set(P.hi),k);cur.b.lerp(C.set(P.b),k);
+  cur.fog.lerp(C.set(P.fog),k);cur.bg.lerp(C.set(P.bg),k);cur.hi.lerp(window.__pairHi&&window.__pairHi(wi,C)||C.set(P.hi),k);cur.b.lerp(C.set(P.b),k);
   evDim+=((ev&&ev.type==='blackout'?1:0)-evDim)*Math.min(1,dF*4);const toDrop=ns?ns.drop-t:9;const dark=toDrop>0&&toDrop<SPB/2?Math.min(1,(SPB/2-toDrop)/0.06):0;dim=Math.max(evDim,dark);const energy=0.5+0.5*Math.min(1,hype/0.8);const lit=(1-dim*0.88)*energy*(1+litBoost*0.25);$('vig').style.opacity=Math.max(0,Math.min(1,(0.75-hype)/0.6))*0.85;
   scene.fog.color.copy(cur.fog).multiplyScalar((1+kick*0.6+flash*2)*lit);scene.background.copy(cur.bg).multiplyScalar((1+kick*0.5+flash*3)*lit);scene.fog.density=[0.011,0.011,0.026,0.016,0.013][wi]*(br&&!climb?0.7:1);
   // fly mode
