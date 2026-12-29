@@ -21,10 +21,12 @@ for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','
 b.addEventListener('click',e=>{e.stopPropagation();old=!old;window.__face=old?0:undefined;b.textContent=old?'TODAY':'NEW'});
 let n=0,slow=0,t0=performance.now(),l=t0;(function k(t){n++;if(t-l>34)slow++;l=t;if(t-t0>2000){f.textContent=Math.round(n*1000/(t-t0))+' fps · '+slow+' slow';n=slow=0;t0=t}requestAnimationFrame(k)})(t0)})();</script>
 '''+s[i:]
-# Pacha's colours change only where the game would change rooms (a drop, or 64 bars without one), room and blocks together over two bars: always a warm solid and a cool open one
+# Pacha's colours change 45 to 90 s after the last time (the user's rule): on a drop, when four squares or more go (lasers, lights out) or as Hands Up opens; if nothing happens, on the first 8-bar line after 80 s. Never in a quiet part. Room and blocks together, within a bar: always a warm solid and a cool open one
 sw("return w===4?[b,a,bc.clone()]","return w===4&&!pairOff?[a,b,bc.clone()]:w===4?[b,a,bc.clone()]")
-sw("if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));","if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!!OPEN||window.__pal===0;if(w===4&&!pairOff){const t_=gt(),ch=[...SECS.map(x=>x.drop),...roomTurns()].filter(x=>x<=t_).sort((x,y)=>x-y),i=window.__pal===2?0:ch.length,f=i?Math.min(1,(t_-ch[i-1])/(2*BAR)):1,e=i?f*f*(3-2*f):1,P=PAIR[i%3],O=PAIR[(i+2)%3];a.copy(O[0]).lerp(P[0],e);b.copy(O[1]).lerp(P[1],e)}")
-sw("const COL=()=>{","const PAIR=[[0xffa62e,0x7a4cff],[0xff38a8,0x2c78ff],[0xff8a2a,0x10b4ff]].map(p=>p.map(x=>new THREE.Color(x)));const COL=()=>{")
+sw("if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));","if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!!OPEN||window.__pal===0;if(w===4&&!pairOff){const i=window.__pal===2?0:PC.i,f=Math.min(1,Math.max(0,(gt()-PC.at)/BAR)),e=i?f*f*(3-2*f):1,P=PAIR[i%3],O=PAIR[(i+2)%3];a.copy(O[0]).lerp(P[0],e);b.copy(O[1]).lerp(P[1],e)}")
+sw("const COL=()=>{","const PAIR=[[0xffa62e,0x7a4cff],[0xff38a8,0x2c78ff],[0xff8a2a,0x10b4ff]].map(p=>p.map(x=>new THREE.Color(x)));let PC={i:0,at:-99,last:0,d:0,ev:0,h:0,s:null};const pairStep=t=>{if(PC.s!==SONG||t<PC.last-2){PC.s=SONG;PC.last=T0;PC.d=dropsBefore(t);PC.ev=0}const d=dropsBefore(t),hu=levelNow()===3,e=t-PC.last,on=d>PC.d||(PC.ev&&t-PC.ev<SPB*2)||(hu&&!PC.h);const b8=(t-T0)%(8*BAR)<.2;PC.d=d;PC.h=hu;PC.ev=0;if(playing&&!OPEN&&!calm(t)&&((e>=45&&on)||(e>=80&&b8))){PC.i++;PC.at=t;PC.last=t;(window.__pc=window.__pc||[]).push([+t.toFixed(1),d,on?1:0])}};const COL=()=>{")
+sw("function djGo(n){","function djGo(n){if(n>=4)PC.ev=gt();")
+sw("LAB.tick=(t,dF,wi,quiet,kick)=>{layout();","LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();")
 # the room's hexagons in the colours of the blocks: uM 0 = as in v49, 1 = violet and gold, 2 = violet, pink and gold
 T="float k=fract((floor(d*2.-ph))*.5)*2.;return vec3(.012,.012,.09)+mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k)*l*1.25;}"
 assert s.count(T)==2
