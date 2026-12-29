@@ -1,0 +1,8 @@
+// node sw.js page out from,to,... : patches on the board, then from room to room; pictures round each change
+const {open}=require('../bot/hl_vf'),fs=require('fs');(async()=>{const [H,D,L]=process.argv.slice(2),W=L.split(',').map(Number);fs.rmSync(D,{recursive:true,force:true});fs.mkdirSync(D,{recursive:true});
+const p=await open({q:'?s=ritmo&seed=33',dpr:.6,scale:1,html:H,ls:"localStorage.setItem('htb-new','4');",patch:[['window.__lab={','window.__lab={get _c(){return cur2},'],['function findRing(){','function findRing(){return null;'],['const sweepAt=bt=>{','const sweepAt=bt=>{return 7.7;']]});p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,500))});const J=x=>p.evaluate(x);
+await J('document.querySelector("#labstart button.go").click();__adv(1500);1');await J('window.__room='+W[0]+';__go(26);1');
+await J(`(()=>{const g=__lab.grid,R=['0......1','00..2.11','000.2110','0001111a','10011001','01020110'];g.fill(null);R.forEach((l,i)=>[...l].forEach((c,k)=>{if(c==='.')return;const o={c:c==='a'?0:+c,hot:0};if(c==='a')o.bomb=1,o.fuse=9;g[(g.length/8-R.length+i)*8+k]=o}));__lab.scan();__lab._c.r=-6;__adv(1100)})();1`);
+let n=0;const S=async()=>{await p.screenshot({path:`${D}/${String(n++).padStart(2,'0')}.jpg`,type:'jpeg',quality:92,clip:{x:0,y:844-440,width:390,height:280}})},A=ms=>J(`(()=>{__lab._c.r=-6;window.__draw=0;for(let t=17;t<${ms};t+=17)__adv(17);window.__draw=1;__adv(17);window.__draw=0})();1`);
+for(let i=0;i<W.length;i++){if(i){await J('window.__room='+W[i]+';1');for(const m of[34,85,34,34,68,85]){await A(m);await S()}await A(700);await S()}else{await A(400);await S();for(let k=0;k<6;k++)await S()}}
+console.log('done',p.errs);process.exit(0)})().catch(e=>{console.log('ERR',String(e).slice(0,600));process.exit(1)})

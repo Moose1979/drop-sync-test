@@ -1,0 +1,4 @@
+// how long play stops before a drop: from the waiting block to the next falling one
+const {open}=require('../bot/hl_vf');(async()=>{const [,,n,sw]=process.argv;const p=await open({q:'?s=rapture&set=1&seed=31',dpr:.4,scale:1,html:'/home/user/drop-sync-test/v50/index.html',ls:`localStorage.setItem('htb-new','4');localStorage.setItem('htb-swipes','${n}');`});const J=x=>p.evaluate(x);
+await J('document.querySelector("#labstart button.go").click();__adv(1500)');const d=await J('__dbg.SECS.find(s=>s.kind!=="intro"&&s.drop-s.a>30).drop');await J(`__go(${d}-9);1`);let a=null,b=null;for(let i=0;i<150&&b===null;i++){const [t,f]=await J('__adv(80);[__dbg.gt,!!__lab.fuse]');if(f&&a===null){a=t;if(+sw)await J('__lab.hard&&0')}if(!f&&a!==null)b=t}
+console.log('swipes before',n,'waits from',(d-a).toFixed(2),'s before the drop to',(b-d).toFixed(2),'s after',p.errs);process.exit(0)})().catch(e=>{console.log(String(e).slice(0,300));process.exit(1)})

@@ -1042,5 +1042,125 @@
   "par": 97,
   "world": 3,
   "kit": "classic"
+ },
+ {
+  "id": "verano",
+  "title": "Verano En NY",
+  "artist": "Toman",
+  "url": "https://soundcloud.com/solidgrooves-records/sgr101-toman-verano-en-ny",
+  "dur": 246.021,
+  "bpm": 126,
+  "T0": 0.16,
+  "secs": [
+   {
+    "a": 76.35,
+    "drop": 108.731,
+    "kind": "break"
+   }
+  ],
+  "par": 94,
+  "world": 4,
+  "kit": "tech"
+ },
+ {
+  "id": "musa",
+  "title": "La Musa",
+  "artist": "Jamie Jones, Miluhska",
+  "url": "https://soundcloud.com/jamie-jones/jamie-jones-miluhska-la-musa-1",
+  "dur": 183.876,
+  "bpm": 129,
+  "T0": 0.06,
+  "secs": [
+   {
+    "a": 74.479,
+    "drop": 89.362,
+    "kind": "break"
+   },
+   {
+    "a": 126.572,
+    "drop": 134.014,
+    "kind": "lift"
+   }
+  ],
+  "par": 83,
+  "world": 1,
+  "kit": "tech"
+ },
+ {
+  "id": "matnsani",
+  "title": "Ma Tnsani (Yalla Habibi)",
+  "artist": "Vanco, Aya",
+  "url": "https://soundcloud.com/vanco_sa/ma-tnsani-yalla-habibi",
+  "dur": 220.029,
+  "bpm": 120,
+  "T0": 0,
+  "secs": [
+   {
+    "a": 48,
+    "drop": 72,
+    "kind": "lift"
+   },
+   {
+    "a": 128,
+    "drop": 160,
+    "kind": "break"
+   }
+  ],
+  "par": 84,
+  "world": 0,
+  "kit": "deep"
+ },
+ {
+  "id": "edge",
+  "title": "Edge Of Desire (Franky Rizardo Remix)",
+  "artist": "Jonas Blue, Malive",
+  "url": "https://soundcloud.com/defectedrecords/jonas-blue-edge-of-desire-franky-rizardo-remix",
+  "dur": 300.147,
+  "bpm": 128,
+  "T0": 0.03,
+  "secs": [
+   {
+    "a": 75.03,
+    "drop": 105.03,
+    "kind": "break"
+   },
+   {
+    "a": 135.03,
+    "drop": 210.03,
+    "kind": "break"
+   }
+  ],
+  "par": 88,
+  "world": 3,
+  "kit": "tech"
+ },
+ {
+  "id": "rolling",
+  "title": "Rolling Thunder",
+  "artist": "Jamie Jones, Baby Rose",
+  "url": "https://soundcloud.com/jamie-jones/jamie-jones-baby-rose-rolling-thunder",
+  "dur": 166.478,
+  "bpm": 124,
+  "T0": 1.905,
+  "secs": [
+   {
+    "a": 0,
+    "drop": 15.453,
+    "kind": "intro"
+   },
+   {
+    "a": 38.679,
+    "drop": 54.163,
+    "kind": "break"
+   },
+   {
+    "a": 92.873,
+    "drop": 116.098,
+    "kind": "break"
+   }
+  ],
+  "par": 81,
+  "world": 2,
+  "kit": "tech"
  }
 ]

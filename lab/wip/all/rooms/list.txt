@@ -1,0 +1,2 @@
+3|dc.py|pool_dc.js|[poSeed(o)[0],0,1,1,0,0]
+1|hall.py|pool_hall.js|SEED
