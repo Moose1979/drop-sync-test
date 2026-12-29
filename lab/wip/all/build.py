@@ -41,7 +41,7 @@ run('edges.py','final');run('page.py','final')
 HF='#define HF(r) ('+'||'.join('(r)==%d'%n for n in nr)+')\\n'
 s=open('final/life.py').read()
 if 4 in nr:sys.path.insert(0,'rooms');import stereo;s=stereo.apply(s)
-s=one(s,UF[1],'#if HF(RM)\nuniform highp');s=one(s,P5[1],'bool P5=HF(RM)&&')
+s=one(s,UF[1],'#if RM==4\nin vec2 vW9;\n#endif\n#if HF(RM)\nuniform highp');s=one(s,P5[1],'bool P5=HF(RM)&&')
 s=one(s,"&&vX.x<.999&&F!=5;","&&vX.x<.999&&!HF(F);");s=one(s,"(F==5?(ty<.5?.42:.26)","(HF(F)?(F==4?(ty<.5?.20:.12):ty<.5?.42:.26)");s=one(s,"if(st>1.5&&F!=5)","if(st>1.5&&(!HF(F)))")
 for n in nr:assert s.count(' if(Rm==%d'%n)>=1,'room %d has lost its lines in the vertex shader'%n
 open('final/life.py','w').write(s)
@@ -70,7 +70,7 @@ GL=[("float sq=max(abs(p.x),abs(p.y)),gk=","float sq=max(abs(p.x),abs(p.y)),d0=d
  ("vec3(1./1.6))*(1.-in_)*al,0.);return;}","vec3(1./1.6))*ip*al,0.);return;}")]
 s=one(s,"assert 'prog.uPass' not in h",'\n'.join('rep(%r,%r)'%c for c in GL)+"\nassert 'prog.uPass' not in h")
 s=one(s,"max(abs(p.x),abs(p.y))>1.075)","max(abs(p.x),abs(p.y))>(F==4?1.05:1.075))")
-CH=[("float sw=max(dot(n,L2),0.)*sd*(1.-h*.8);","float sw=RM==4&&st>.5?0.:max(dot(n,L2),0.)*sd*(1.-h*.8);"),("if(uPass>.5&&vS.w>.5&&vN.w>-.5){","if(RM!=4&&uPass>.5&&vS.w>.5&&vN.w>-.5){"),("normalize(vec3(-.45,-.8,.6))","vec3(-.4104,-.7296,.5472)"),("normalize(vec3(sign(sx)*1.2,0.,.5))","vec3(sign(sx)*.9231,0.,.3846)"),("normalize(vec3(0,.9,.35))","vec3(0.,.9320,.3625)"),
+CH=(stereo.PAGE if 4 in nr else [])+[("float sw=max(dot(n,L2),0.)*sd*(1.-h*.8);","float sw=RM==4&&st>.5?0.:max(dot(n,L2),0.)*sd*(1.-h*.8);"),("if(uPass>.5&&vS.w>.5&&vN.w>-.5){","if(RM!=4&&uPass>.5&&vS.w>.5&&vN.w>-.5){"),("normalize(vec3(-.45,-.8,.6))","vec3(-.4104,-.7296,.5472)"),("normalize(vec3(sign(sx)*1.2,0.,.5))","vec3(sign(sx)*.9231,0.,.3846)"),("normalize(vec3(0,.9,.35))","vec3(0.,.9320,.3625)"),
  ("sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);","sp=0.;if(!(HF(F)&&st>.5))sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);"),
  ("vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_","col=sqrt(max(col,0.));vec3 rgb=(1.0049*col+.0712*sqrt(col)-.0780*col*col)*in_")]
 s=one(s,"assert 'prog.uPass' not in h",'\n'.join('rep(%r,%r)'%c for c in CH)+"\nassert 'prog.uPass' not in h")
