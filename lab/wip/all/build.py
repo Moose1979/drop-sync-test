@@ -4,7 +4,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SEED='[...poSeed(o),1,1,0,0]'
 #      room  pictures (works on life.py)  pool file        a single block brings
 ROOMS=[(5,   None,                        'pool_hi.js',    SEED),                       # Pacha: pacha.py, which also makes life.py
-       (2,   'hi.py',                     'pool_hi.js',    '[0,poSeed(o)[0],1,1,0,0]'), # Hi
+       (2,   'hi.py',                     'pool_hi_own.js','[0,poSeed(o)[0],1,1,0,0]'), # Hi
        (4,   'stereo.py',                 'pool_stereo.js',SEED)]                       # Stereo
 for l in open('rooms/list.txt') if os.path.exists('rooms/list.txt') else []:
     if l.strip():a=l.rstrip('\n').split('|');ROOMS.append((int(a[0]),a[1],a[2],a[3].replace('SEED',SEED)))
