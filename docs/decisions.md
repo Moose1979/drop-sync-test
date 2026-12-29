@@ -65,6 +65,15 @@ All ten chose the new blocks over v49's: Hall 93/80%, Hi 90/92, DC10 85/78, Ster
 
 Turned down by the user on the way: small honeycomb cells across a finished square, flat icons, literal copies of things in a club, a change of colour every 16 bars ("too quick").
 
+**After the user had played them, most of that first round was turned down** (judges had compared looks only; nobody had checked that the blocks move). Turned down, room by room:
+
+- Hall: windows ("feels zoomed", "ugly"), rings of light, a ball of sun with a boiling surface, planets, dots of light, rays, loops of light; the orange that is nowhere in the room.
+- Hi: thick bars, an equaliser in the block, the sound wave in the block as well as on the screen ("too much to mirror"), frames that hang and fold ("keep it simpler").
+- DC10: the snake ("ugly"), sun, flame, lightning, flower ("try a more conceptual art").
+- Stereo: coloured ball, silver ball with red around it, ball of lines, tiles or dots ("Stereo is afterall about the music"), glass cube, linked rings, the club's own sign (somebody's brand; the wave only takes up the idea).
+
+The wait before a drop is one bar since v50, two before ("slows the game a lot").
+
 ## Blocks per room, two judges, blind A/B on films (for v50, nothing built yet)
 
 Both judges gave the same answer in all five rooms, with A and B swapped for the second one: Pacha's hexagon clearly better than today's blocks; mirrors in Stereo clearly worse; Hi's thin frames (one clearly, one slightly), the gold ring in the Hall and the neon gaps in DC10 (both slightly) worse than today's. Their rule: a room may change the middle of the speaker and the finished square with one simple shape; the speaker keeps a solid colour and a dark cone, the lamp one thick ring with an open middle; never the same ornament on both.
