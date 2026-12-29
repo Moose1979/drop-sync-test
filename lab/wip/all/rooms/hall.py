@@ -8,7 +8,7 @@ def rep(a,b):
     global s
     assert s.count(a)==1,(s.count(a),a[:80]);s=s.replace(a,b)
 sub('WINDOW',open('window.glsl').read().strip()+'\n   ')
-sub('RING',open('ring.glsl').read().strip())
+sub('RING',open('ring.glsl').read().strip()+'\n   ')
 i=s.index(" if(Rm==1&&lamp){for(int i=0;");j=s.index("\n if(Rm==3",i)
 s=s[:i]+open('hall_vert.glsl').read().strip('\n')+s[j:]
 rep("#if RM==5||RM==2\nuniform highp","#if RM==5||RM==2||RM==1\nuniform highp")

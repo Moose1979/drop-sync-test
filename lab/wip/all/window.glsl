@@ -1,20 +1,18 @@
-vec2 u=p*.5/(1.+.02*K),a9=abs(u)-.315;vec4 X=vec4(.135-length(max(a9,0.))-min(max(a9.x,a9.y),0.),0.,0.,0.);
+vec2 u=p*.5/(1.+.02*K);vec4 X=vec4(0.);if(!sl){vec2 a9=abs(u)-.315;X.x=.135-length(max(a9,0.))-min(max(a9.x,a9.y),0.);}
 #if RM==1
-   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
+   else X=texture(uFi,vQ[0].xy+p*.025);
 #endif
-   sp*=sl?0.:.3;float w=X.z,et=X.y,bo=lf<.9?1.5:1.,w1=px*.5,e=X.x+.010*et*w; // a window full of daylight, edge to edge; e = how deep inside its rim
-   vec2 hs=vQ[1].xy,P=p*.5+vQ[1].zw,b=vec2(9.);float ph=vQ[2].w*1.6,mn=min(hs.x,hs.y),bar=0.;
-   if(w<1.){b=vec2(abs(u.x),abs(abs(u.y)-.15));float m=1.-sr(w,.0,2.8),bw=.018*m;bar=max(sr(-b.x,-bw-w1,1./(.012+w1)),sr(-b.y,-bw-w1,1./(.012+w1)))*m;} // the bars of a single block get thin and go
-   if(w>0.){vec2 a=(P/hs*.5+.5)*vQ[0].zw,k=clamp(floor(a+.5),vec2(1.),vQ[0].zw-1.);b=abs(a-k)*2.*hs/vQ[0].zw;float bw=.022+.012*mn,g=sr(w,.04,2.)*1.15,g2=sr(w,.38,2.1)*1.15;vec2 q8=abs(P/hs);bar=max(bar,max(sr(-b.x,-bw-w1,1./(.014+w1))*sr(g-q8.y,0.,8.),sr(-b.y,-bw-w1,1./(.014+w1))*sr(g2-q8.x,0.,8.)));} // those of the whole window shoot out from the middle, first the upright, then those across
-   float s1=.46,s2=.36*max(hs.x,hs.y)+.34*mn,v9=sr(w,0.,3.2);
-   vec2 S=vec2(.42*sin(T*.45+ph*(1.-v9)),-.10+.30*cos(T*.31+ph*(1.-v9)));vec2 z1=(u-S*.45)/s1,z2=(P-S*hs)/s2;float d1=dot(z1,z1),d2=dot(z2,z2),sun=mix(exp(-d1*1.3),exp(-d2*1.25),v9); // the sun moves behind the glass, one for the whole window
-   vec3 fw=vec3(.5);
+   sp*=sl?0.:.3;bool one=X.z>.5;float bo=lf<.9?1.5:1.,w1=px*.5,e=X.x+.010*X.y,fl=X.w; // a window full of daylight, edge to edge; e = how deep inside its rim; fl = the light that floods over a seam the moment blocks touch, and under which the small bars turn into the large ones
+   vec2 hs=one?vQ[1].xy:vec2(.45),P=one?p*.5+vQ[1].zw:u,of=one?vQ[0].zw:vec2(0.,.15),S=vE4.zw*hs;float mn=min(hs.x,hs.y),is=1./(.32*max(hs.x,hs.y)+.36*mn+.05),bw=one?.015+.009*mn:.014;
+   vec2 z=(P-S)*is;float fw=.5; // the sun, one for the whole window
 #if RM==1
-   fw=texture(uFl,(sl?P*.40:u*.7+ph)*.25).xyz; // haze that drifts through the light
+   fw=texture(uFl,(sl?P*.10:u*.17+vQ[2].w*.25)).x; // haze that drifts through the light
 #endif
-   float sx=mix((u.x*.92-u.y*.40)/s1,(P.x*.92-P.y*.40)/s2,v9),sh=.5+.30*sin(sx*4.2+T*.40)+.20*sin(sx*7.7-T*.27+1.+fw.x*2.); // soft shafts, falling at a slant
-   float dp=sr(e,-.02,1./mix(.26,.42,w)),lv=(.02+.84*sun*(.58+.62*sh)+.20*sh*sr(sun,.02,2.)+.20*(fw.x-.5))*(.30+.70*dp)+.12*dp+.08*K+.24*max(et,0.);
-   vec3 li=mix(c*vec3(.55,.40,.5),c*vec3(.98,1.15,1.),sr(lv,.0,3.4));li=mix(li,vQ[2].rgb,sr(lv,.16,2.6));li=mix(li,vQ[3].rgb,sr(lv,.46,1.45));li*=(.84+.24*he+.20*hk)*bo;
-   li=mix(li,c*vec3(.20,.16,.3)*bo+vQ[2].rgb*.42*sr(lv,.45,1.5),bar*.90*sr(e,.0,30.));li+=vQ[2].rgb*.16*sr(-min(b.x,b.y),-.085,20.)*(1.-bar)*sun*w; // the bars; close to the sun the light creeps round them
-   col=c*.10;col=mix(col,li,sr(e,-w1,.5/w1));
-   col+=(vQ[2].rgb*.65+vec3(.06))*sr(-abs(e-.018),-.022-w1*.5,1./.018)*(.50+.40*he+.6*max(et,0.))*bo; // the edge of the glass
+   float ac=z.x*.88-z.y*.47,al2=z.x*.47+z.y*.88,sun=fo(-min(dot(z,z)*1.5,12.)),sh=sr(sin(ac*5.2+T*.35)+.55*sin(ac*9.1-T*.24+fw*2.),-.35,.72)*fo(-min(ac*ac*.55+al2*al2*(al2>0.?.16:1.2),12.)); // soft shafts, falling at a slant from the sun
+   float dp=sr(e,-.02,one?1./min(.46,.30+.16*mn):4.2),lv=(.92*sun+.40*sh+.24*(fw-.45))*(.18+.82*dp)+.10*dp+.06*K;
+   vec3 li=mix(c*vec3(.50,.27,.35),c*vec3(.95,.92,1.),sr(lv,-.02,3.));li=mix(li,vQ[2].rgb,sr(lv,.22,2.6));li=mix(li,vQ[3].rgb,sr(lv,.50,1.65));
+   vec2 v=P,b;v=vec2(P.x<0.?-1.:1.,P.y<0.?-1.:1.)*(abs(P)-of);b=abs(v);vec2 m9=vec2(sr(-b.x,-bw-w1,1./(.007+w1)),sr(-b.y,-bw-w1,1./(.007+w1)));float bar=max(m9.x,m9.y);
+   vec2 g=step(0.,v*(S-P+v))*vec2(sr(-abs(b.x-bw-.004),-.012-w1,1./(.010+w1)),sr(-abs(b.y-bw-.004),-.012-w1,1./(.010+w1))); // thin bars, dark like iron, with a light edge where they face the sun
+   li=mix(li,c*vec3(.085,.06,.10)+vQ[2].rgb*.05,bar*.93);li+=vQ[2].rgb*max(g.x*(1.-m9.y),g.y*(1.-m9.x))*(.16+.55*sr(lv,.05,2.));
+   li=mix(li,mix(vQ[2].rgb*1.1,vQ[3].rgb,.10+.80*sr(lv,-.02,1.7)),fl*(.22+.78*sr(e,0.,4.)));li*=(.86+.22*he+.18*hk)*bo;
+   col=mix(c*.10,li,sr(e,-w1,.5/w1))+(vQ[2].rgb*.62+.05)*sr(-abs(e-.018),-.022-w1*.5,1./.018)*(.46+.40*he+.5*fl)*bo; // the edge of the glass

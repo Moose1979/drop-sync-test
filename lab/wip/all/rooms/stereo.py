@@ -4,17 +4,18 @@ BALL='''vec2 q2=p*.5/(1.+.03*K);vec4 X=vec4(.43-length(q2),q2/.43,0.); // x = de
    if(sl)X=texture(uFi,vQ[0].xy+p*.025);
 #endif
    if(sl)sp=0.;float w=min(X.w,1.),li=max(X.w-1.,0.),bo=lf<.9?1.75:1.,w1=px*.5,w5=step(.5,w),R=mix(.43,max(vB.w-1.,.43),w5),sz=mix(.27,.40,w5);
-   vec2 N=X.yz;float l2=dot(N,N);if(l2>.985)N*=sqrt(.985/l2);float nz=sqrt(1.-dot(N,N)),cy=sqrt(1.-N.y*N.y);vec2 a_=vec2(N.x/cy,N.y),b_=abs(a_);b_=sign(a_)*(1.5707963-sqrt(max(1.-b_,0.))*(((-.0187293*b_+.074261)*b_-.2121144)*b_+1.5707288)); // b_ = the arc sine of a_, worked out cheaply
+   vec2 N=X.yz;float l2=dot(N,N);if(l2>.985){N*=sqrt(.985/l2);l2=.985;}float nz=sqrt(1.-l2),cy=sqrt(1.-N.y*N.y);vec2 a_=vec2(N.x/cy,N.y),b_=a_*a_,b4=b_*b_;b_=a_*(1.+.15*b_+.29*b4*b4); // b_ = nearly the arc sine of a_
    vec2 po=q2+vB.xy*w5,
     g=(R*(b_-N)+po)/sz+vec2(T*.42,.5),i=floor(g),f=fract(g)-.5; // the tiles: straight rows where the skin lies flat, closing up as on a ball where it bends away. They turn past, the light stays
    float fl=0.;if(sl&&vQ[3].x>.0)fl=dot(vQ[2]*exp(-vec4(q2.x+.5,.5-q2.x,q2.y+.5,.5-q2.y)*7.),max(1.-4.*q2.yyxx*q2.yyxx,0.));vec3 h3=fract(i.xyx*vec3(.1031,.1030,.0973));h3+=dot(h3,h3.yzx+33.33);vec2 nn=fract((h3.xx+h3.yz)*h3.zy);float n=nn.x,n2=nn.y,e9=max(abs(f.x)*1.,abs(f.y)),pt=w1/sz/max(nz,.3);
-   vec2 Nc=N-f*sz*vec2(nz,cy)/R+(vec2(n,n2)-.5)*.30;float s=max(dot(vec3(Nc,sqrt(max(1.-dot(Nc,Nc),.02))),vec3(-.47,-.58,.665)),0.),s2=s*s,bk=max(dot(Nc,vec2(.62,.62)),0.); // one flat mirror per tile
-   vec3 wh=vec3(.98,.94,.93),ct=c*.92+dot(c,vec3(.33))*.16;float gt=step(.90,n)*smoothstep(.10,.5,s); // gt = the two or three tiles that catch the lamp itself
-   vec3 m=ct*(.13+.26*n2+s2*(.34+.80*n)+bk*bk*(.25+.6*n))+wh*(smoothstep(mix(.86,.60,w),1.,s)*(.10+mix(.55,.95,w)*n*n)+gt*mix(.75,.55,w)); // mirror tiles in light of the block's own colour; white only where the lamp stands
+   vec2 Nc=N-f*sz*vec2(nz,cy)/R+(vec2(n,n2)-.5)*.30;float dN=min(dot(Nc,Nc),1.),s=max(dot(Nc,vec2(-.47,-.58))+.665*(1.-dN*(.45+.5*dN*dN)),0.),s2=s*s,bk=max(dot(Nc,vec2(.62,.62)),0.); // one flat mirror per tile
+   vec3 wh=vec3(.98,.94,.93),ct=c*.98+vec3(.012)+vec3(1.,.97,1.)*.17*step(.66,n2)*s;float gt=step(.90,n)*smoothstep(.10,.5,s); // gt = the two or three tiles that catch the lamp itself
+   vec3 m=ct*(.05+.30*n2*n2+s2*(.16+.72*n)+bk*bk*(.20+.6*n))+wh*(smoothstep(.86,1.,s)*(.04+.35*n*n)+gt*.75); // a single ball: mirror tiles in light of the block's own colour, white only where the lamp stands
+   if(w5>.5)m=c*(.05+.20*n2)*(1.1-s)+mix(c*.8,vec3(.92,.88,.90),sr(s,.12,2.63))*s2*(.10+.62*n)+vec3(1.,.97,.96)*sr(s,.62,2.63)*(.06+1.9*n*n*n)+c*bk*bk*(.30+.8*n); // the finished form: silver, white from the lamp at the upper left, falling through the colour into the dark, and the colour again from below
    m*=(.80+.35*he+.5*hk*n)*bo*(1.-.80*smoothstep(.41-pt,.45+pt,e9));
-   m+=(c*.8+vec3(.7,.66,.62))*(fl*.25);float gl=1.-abs(2.*w-1.);m+=(c*.9+.22)*gl*gl*(.12+1.1*n*n)*(1.-smoothstep(.41-pt,.45+pt,e9)); // a little light where they meet; then one glint runs across, and behind it the tiles are those of the large ball
+   m+=(c*.8+vec3(.7,.66,.62))*(fl*.25);float gl=smoothstep(.35,.95,1.-abs(2.*w-1.))*.9;m=mix(m,(c*.95+vec3(.22,.20,.20))*(.7+.6*n),gl); // a little light where they meet; then one glint runs across, and behind it the tiles are those of the large ball
    float b=X.x;col=c*(.030+.05*dif)+c*fo(min(b,0.)*9.)*(.08+.18*he)*bo;col*=1.-.45*smoothstep(-.10,.0,b)*smoothstep(-.3,.6,N.x+N.y); // the ground, with the ball's shade on it
-   col=mix(col,m*mix(.62,1.,sr(b,.0,9.)),sr(b,-w1,.5/w1));
+   col=mix(col,m*mix(.62,1.,sr(b,.0,9.)),max(sr(b,-w1,.5/w1),gl*sr(b,-.16,8.)));
    float sk=vQ[0].z*lf;if(sk>0.){vec2 sd=abs(po-R*vec2(-.36,-.42))/mix(1.,1.7,w);col+=vec3(1.,.95,.92)*sk*(exp(-min(sd.x,sd.y)*55.-max(sd.x,sd.y)*9.)*1.6+exp(-dot(sd,sd)*420.)*1.5);} // a star now and then
    if(li>0.){col=col*(1.+.15*li)+c*.20*li;col*=mix(1.,min(1.,.62/max(max(col.r,max(col.g,col.b)),.01)),li);}'''
 BOXO='''vec2 q2=p*.5/(1.+.03*K),sw=vQ[0].zw;vec4 X=vec4(.5-max(abs(q2.x),abs(q2.y)),0.,0.,0.);
@@ -34,7 +35,7 @@ BOXO='''vec2 q2=p*.5/(1.+.03*K),sw=vQ[0].zw;vec4 X=vec4(.5-max(abs(q2.x),abs(q2.
    vec3 e=c*1.05+.42;float d1=.030*mix(1.,1.15,w),d0=mix(.040,.050,w),d2=mix(d0,d1,t)*.9;
    col=max(col,e*.62*br*sr(-a1,-d1-w1*.6,1./.018));col=max(col,e*mix(.95,.62,t)*br*cn*sr(-a2,-d2-w1*.6,1./.018));col+=c*(fo(-a1*20.)*.20+fo(-a2*20.)*.22*cn)*in0*br;
    col=max(col,(e+vec3(.30)*sr(-a0,-.022,1./.022))*br*sr(-a0,-d0-w1*.6,1./.018));
-   if(sl){float u=F2-f1,D=vB.w-1.-f1,k3=step(.62,u),at=mix(.42,.82,k3);col+=e*br*w*mix(.30,.13,k3)*sr(D-at,.14,4.)*(sr(-abs(u-at),-mix(.024,.017,k3)-w1*.6,1./.018)+.16*fo(-abs(u-at)*16.));} // very large boxes only: behind the back edge one or two more, ever fainter, so the middle isn't empty
+   if(sl&&vB.w>1.98){float u=F2-f1,D=vB.w-1.-f1,k3=step(.62,u),at=mix(.42,.82,k3);col+=e*br*w*mix(.30,.13,k3)*sr(D-at,.14,4.)*(sr(-abs(u-at),-mix(.024,.017,k3)-w1*.6,1./.018)+.16*fo(-abs(u-at)*16.));} // very large boxes only: behind the back edge one or two more, ever fainter, so the middle isn't empty
    col+=(c*.8+.35)*fl*.30*in0;
    col=col*(1.+.2*li)+c*.20*li;'''
 

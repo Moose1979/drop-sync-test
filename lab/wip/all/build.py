@@ -8,6 +8,7 @@ ROOMS=[(5,   None,                        'pool_hi.js',    SEED),               
        (4,   'stereo.py',                 'pool_stereo.js',SEED)]                       # Stereo
 for l in open('rooms/list.txt') if os.path.exists('rooms/list.txt') else []:
     if l.strip():a=l.rstrip('\n').split('|');ROOMS.append((int(a[0]),a[1],a[2],a[3].replace('SEED',SEED)))
+ROOMS.sort(key=lambda r:[5,2,4,1,3].index(r[0])) # the Hall before DC10: hall.py cuts up to the next line of room 3, and once dc.py has run Hi's lines stand in between
 nr=[r[0] for r in ROOMS];run=lambda *a:subprocess.run(['python3',*a],check=True)
 UF='#if RM==5\nuniform highp','#if RM==5||RM==2\nuniform highp';P5='bool P5=aM.z>4.5&&','bool P5=(aM.z>4.5||aM.z>1.5&&aM.z<2.5)&&'
 def one(s,a,b):
@@ -42,6 +43,7 @@ s=open('final/life.py').read()
 if 4 in nr:sys.path.insert(0,'rooms');import stereo;s=stereo.apply(s)
 s=one(s,UF[1],'#if HF(RM)\nuniform highp');s=one(s,P5[1],'bool P5=HF(RM)&&')
 s=one(s,"&&vX.x<.999&&F!=5;","&&vX.x<.999&&!HF(F);");s=one(s,"(F==5?(ty<.5?.42:.26)","(HF(F)?(F==4?(ty<.5?.20:.12):ty<.5?.42:.26)");s=one(s,"if(st>1.5&&F!=5)","if(st>1.5&&(!HF(F)))")
+for n in nr:assert s.count(' if(Rm==%d'%n)>=1,'room %d has lost its lines in the vertex shader'%n
 open('final/life.py','w').write(s)
 s=open('final/patch6.py').read()
 s=one(s,"DEF='#ifndef RM\\n#define RM -1\\n#endif\\n'","DEF='#ifndef RM\\n#define RM -1\\n#endif\\n"+HF+"'")
@@ -61,7 +63,7 @@ s=one(s,"if(RS.has(5)&&T2!==PR.ft)","if((RS.has(5)||RS.has(1))&&T2!==PR.ft)")
 # cheaper, same picture: what is always the same is worked out beforehand; no gloss where a finished patch throws it away; the last brightening without pow (at most half a step of 255 off)
 t=open('final/rooms3.py').read();t=one(t,"float sr(float x,float a,float r){","float fo(float x){float q=1./(1.-.125*x);q*=q;q*=q;return q*q;} // nearly exp(x) for x below 0, at a third of the price\nfloat sr(float x,float a,float r){");open('final/rooms3.py','w').write(t)
 s=one(s,"max(abs(p.x),abs(p.y))>1.075)","max(abs(p.x),abs(p.y))>(F==4?1.05:1.075))")
-CH=[("normalize(vec3(-.45,-.8,.6))","vec3(-.4104,-.7296,.5472)"),("normalize(vec3(sign(sx)*1.2,0.,.5))","vec3(sign(sx)*.9231,0.,.3846)"),("normalize(vec3(0,.9,.35))","vec3(0.,.9320,.3625)"),
+CH=[("float sw=max(dot(n,L2),0.)*sd*(1.-h*.8);","float sw=RM==4&&st>.5?0.:max(dot(n,L2),0.)*sd*(1.-h*.8);"),("if(uPass>.5&&vS.w>.5&&vN.w>-.5){","if(RM!=4&&uPass>.5&&vS.w>.5&&vN.w>-.5){"),("normalize(vec3(-.45,-.8,.6))","vec3(-.4104,-.7296,.5472)"),("normalize(vec3(sign(sx)*1.2,0.,.5))","vec3(sign(sx)*.9231,0.,.3846)"),("normalize(vec3(0,.9,.35))","vec3(0.,.9320,.3625)"),
  ("sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);","sp=0.;if(!(HF(F)&&st>.5))sp=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.);"),
  ("vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_","col=sqrt(max(col,0.));vec3 rgb=(1.0049*col+.0712*sqrt(col)-.0780*col*col)*in_")]
 s=one(s,"assert 'prog.uPass' not in h",'\n'.join('rep(%r,%r)'%c for c in CH)+"\nassert 'prog.uPass' not in h")

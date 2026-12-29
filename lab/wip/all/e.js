@@ -1,0 +1,1 @@
+const {open}=require('../bot/hl_vf');(async()=>{const p=await open({q:'?s=ritmo&seed=33',dpr:.6,scale:1,html:process.argv[2],ls:"localStorage.setItem('htb-new','4');"});console.log(p.errs);process.exit(0)})().catch(e=>{console.log(String(e).slice(0,900));process.exit(1)})
