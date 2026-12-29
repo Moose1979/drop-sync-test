@@ -76,5 +76,12 @@ CH=(stereo.PAGE if 4 in nr else [])+[("float sw=max(dot(n,L2),0.)*sd*(1.-h*.8);"
 s=one(s,"assert 'prog.uPass' not in h",'\n'.join('rep(%r,%r)'%c for c in CH)+"\nassert 'prog.uPass' not in h")
 if 4 in nr:s=one(s,"if(r===4&&tb[i*FL+7]===1)cube=Math.max(cube,tb[i*FL+11]>.5?36:12)","")
 s=one(s,"FACE.was=FACE.r=r;","FACE.was=FACE.r=FACE.f=r;")
+# how much is going on in the blocks, one number for every room (hi4/live). uLive: 0 Calm lights, .4 in play, 1 psychedelic (.4 with Calm lights); it goes over within a bar. uShow: the same as 0 in play to 1 psychedelic, softened. uFlow: beats for what flows by itself, 5/8 as fast in play as in the show, added up here so a change of speed never makes it jump
+s=one(s,"function drawTiles(t,kk,","const LV={k:-1,b:0,f:0};function liveStep(){const d=Math.min(1,Math.max(0,BTN-LV.b)),to=WILD&&!OPEN||PSY>.3?(CALM?.4:1):CALM?0:.4;LV.b=BTN;LV.k=LV.k<0?to:LV.k+Math.max(-d*.15,Math.min(d*.15,to-LV.k));const u=Math.max(0,(LV.k-.4)/.6);LV.f=(LV.f+d*(.625+.375*u*u*(3-2*u))*(CALM?.5:1))%320}\nfunction drawTiles(t,kk,")
+i=s.index("function drawTiles(t,kk,");j=s.index("{",i)+1;s=s[:j]+"liveStep();"+s[j:]
+s=one(s,"'uT2','uCa','uBt','uCube'","'uT2','uCa','uBt','uLive','uFlow','uCube'");s=one(s,"gl.uniform1f(U.uBt,B2);gl.uniform2f(U.uR","gl.uniform1f(U.uBt,B2);gl.uniform1f(U.uLive,LV.k);gl.uniform1f(U.uFlow,LV.f);gl.uniform2f(U.uR")
+t=open('final/life.py').read()
+t=one(t,"uniform float uCa,uBt;')","uniform float uCa,uBt;\\nuniform float uLive,uFlow;\\n#define uShow smoothstep(.4,1.,uLive)\\n')")
+t=one(t,"uniform float uK,uAmp,uT2,uCa,uBt;","uniform float uK,uAmp,uT2,uCa,uBt;\\nuniform float uLive,uFlow;\\n#define uShow smoothstep(.4,1.,uLive)\\n");open('final/life.py','w').write(t)
 open('final/patch6.py','w').write(s)
 subprocess.run(['python3','patch6.py',os.getcwd()+'/base49.html',os.getcwd()+'/final/new.html'],check=True,cwd='final')

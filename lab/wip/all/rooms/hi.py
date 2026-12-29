@@ -17,9 +17,10 @@ sub('BARS','''vec4 X=vec4(0.);
 #if RM==2
    if(sl)dp=texture(uFi,vQ[0].xy+ce*.05).x;
 #endif
-   float D9=max(sl?vB.w-1.:.385,.2),f=fract(-dp*mix(2.8,1.75,w)-bI*.80-.07*sin(bI*6.2832)-(sl?vB.x*max(1.-w*2.6,0.):vQ[0].z)*.7),lum=f*f*f*sr(-f,-1.,10.),u9=clamp(1.-dp/D9,0.,1.); // rings of light are born in the middle and spread to the rim, one after another, a little faster on every beat
-   float v=lum*(1.25+.25*w)*(1.+.10*hk)+.35*max(et,0.),sz=mix(.017,.049,clamp(v*1.5,0.,1.)),dq=length(max(bq-sz+.012,0.))-.012,on=sr(dp,.035,40.);
-   vec3 wa=vQ[3].rgb,k=mix(mix(vQ[2].rgb,c*1.05,smoothstep(0.,.52,u9)),wa,smoothstep(.45,.90,u9)),sc=c*.014+k*on*(clamp(-dq/w1+.5,0.,1.)*(.11+1.35*v)+fo(-min(max(dq,0.)*34.,12.))*v*.38);
+   float D9=max(sl?vB.w-1.:.385,.2),z9=uShow,k9=min(uLive*2.5,1.),f=fract(-dp*mix(mix(2.2,2.8,z9),mix(1.05,1.75,z9),w)-uFlow*.8-.07*z9*sin(bI*6.2832)-(sl?vB.x*max(1.-w*2.6,0.):vQ[0].z)*.7),lum=f*f*f*sr(-f,-1.,10.),u9=clamp(1.-dp/D9,0.,1.); // rings of light are born in the middle and spread to the rim, one after another, a little faster on every beat. z9 = 0: how it is in play, 1: the show of psychedelic; k9 = 0 only with Calm lights
+   float v=lum*(1.25+.25*w)*(1.+.10*hk)+.35*max(et,0.),so=.5+.5*cos(f*6.2832),v2=(.27+(.27+.06*w)*so*so*mix(.55,1.,k9))*(1.+.05*hk)+.35*max(et,0.),sz=mix(.0425+.0050*so,mix(.017,.049,clamp(v*1.5,0.,1.)),z9),dq=length(max(bq-sz+.012,0.))-.012,on=sr(dp,.035,40.);
+   vec3 wa=vQ[3].rgb,k=mix(mix(vQ[2].rgb,c*1.05,smoothstep(0.,.52,u9)),wa,smoothstep(.45,.90,u9));k=mix(mix(mix(c,vQ[2].rgb,.02+.13*so*so),wa,.06+.34*smoothstep(.35,1.,u9)),k,z9); // in play: every lamp glows, and one soft ring of a little more light runs out over them in two beats
+   vec3 sc=c*mix(.045,.014,z9)+k*on*(clamp(-dq/w1+.5,0.,1.)*mix(v2,.11+1.35*v,z9)+fo(-min(max(dq,0.)*34.,12.))*mix(v2*.22,v*.38,z9));
    col=c*(.030+.05*dif)+c*clamp(1.+e*8.,0.,1.)*(.07+.12*he)*bo;
    col=mix(col,sc*bo*(lf<.9?1.2:1.),in2);
    col+=(c*.95+vec3(.14))*sr(-abs(e),-.013-w1*.5,1./.013)*(.55+.34*he+.7*max(et,0.))*bo;''')
@@ -31,10 +32,10 @@ sub('FRAMES','''vec4 X=vec4(0.);if(sl)sp=0.;else X.x=.385-max(abs(p.x),abs(p.y))
    float w=X.z,et=X.y,bo=lf<.9?1.38:1.,w1=px*.5,e=X.x-.045+.008*et*w,l=abs(e);
    col=c*(.006+.018*dif)+uRoom*.006*(1.-h);
    col+=c*fo(-min(l*(e<0.?34.:40.),12.))*(.20+.28*he)*bo;
-   float D9=max(sl?vB.w-1.045:.34,.15),n9=mix(2.95,max(4.6,D9/.34),w),s9=D9/n9,u=e/s9,km=floor(n9),A9=(.45+.55*min(am*2.,1.))*(1.-.45*uCa),th=mix(.0085,.0125,w); // the square frames of the ceiling, seen from below: flat, thin, evenly spaced, the middle dark. On the kick they swell from the inside out, one after another, and spring back
-   for(int i =0;i<2;i++){float k=floor(u)+float(i);if(k<1.||k>km)continue;float x=fract(bI-(km-k)*.12),b=fo(-x*4.5)*sin(x*9.)*(1.+.10*w),v=clamp(b*2.*A9,0.,1.),d=abs(u-k+b*1.30*A9)*s9;
+   float D9=max(sl?vB.w-1.045:.34,.15),z9=uShow,n9=mix(mix(1.98,2.95,z9),mix(max(3.5,D9/.46),max(4.6,D9/.34),z9),w),s9=D9/n9,u=e/s9,km=floor(n9),A9=(.45+.55*min(am*2.,1.))*(1.-.45*uCa),th=mix(.0085,.0125,w),x1=fract(bI),en=sr(x1,0.,6.)*sr(-x1,-.95,1.3)*mix(.5,1.,min(uLive*2.5,1.))*(.6+.4*min(am*2.,1.)); // the square frames of the ceiling, seen from below: flat, thin, evenly spaced, the middle dark. On the kick they swell from the inside out, one after another, and spring back; that is the show (z9 = 1). In play (z9 = 0) they are fewer and all breathe together, by a twentieth (en)
+   for(int i =0;i<2;i++){float k=floor(u)+float(i);if(k<1.||k>km)continue;float x=fract(bI-(km-k)*.12),b=fo(-x*4.5)*sin(x*9.)*(1.+.10*w),v=mix(en*(.20+.08*w),clamp(b*2.*A9,0.,1.),z9),d=abs(u-k+mix(en*(.055+.01*w)*n9,b*1.30*A9,z9))*s9;
     col+=mix(c*.72+.02,c*.60+vec3(.44),v)*(clamp((th*(1.+.35*v)-d)/w1+.5,0.,1.)*((lf<.9?.95:.72)+1.25*v)+fo(-min(d*mix(46.,34.,w),12.))*(.07+.40*v))*bo;}
-   float x0=fract(bI-km*.12),v0=max(fo(-x0*4.5)*sin(x0*9.),0.)*2.*A9;
+   float x0=fract(bI-km*.12),v0=mix(en*.3,max(fo(-x0*4.5)*sin(x0*9.),0.)*2.*A9,z9);
    col+=((c*1.05+.30)*sr(-l,-.013-w1*.4,1./.010))*(.50+.45*he+.35*v0)*bo*mix(.60,.80,w);''')
 rep(" if(Rm==5){vQ[1]=",""" if(Rm==2){float s=max(aB.z-1.,0.),a=mod(s,256.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,aB.y,0.);
   if(!lamp){vQ[2]=vec4(c_*.70+vec3(.75,.62,.60),0.);vQ[3]=vec4(mix(c_,vec3(1.25,.50,.19),.80),0.);}} // where its field stands; solid: white with a breath of its colour, and its warm end
