@@ -780,7 +780,7 @@ const NWORLD=5;
 const cur={fog:new THREE.Color(0x2a0800),bg:new THREE.Color(0x0a0200),hi:new THREE.Color(0xff7a2a),b:new THREE.Color(0xffd28a)};
 // rooms change on every drop, and once more after every 64 bars of groove without one, on an 8-bar line and well clear of the next quiet part
 let MOVEAT=[],roomsOf=null;function roomTurns(){if(roomsOf!==SECS){roomsOf=SECS;MOVEAT=[];for(const st of[T0,...SECS.map(x=>x.drop)]){const nx=SECS.find(x=>x.a>st+.5),end=Math.min(nx?nx.a:1e9,DUR)-16*BAR;if(SECS.some(x=>st>=x.a&&st<x.drop))continue;for(let t=st+64*BAR;t<=end;t+=64*BAR)MOVEAT.push(t)}}return MOVEAT}
-const worldAt=t=>4;
+const worldAt=t=>window.__room??1;
 // ---- the path in distance s
 let dropS=SECS.map(b=>({s0:D(b.drop-8*BAR),s1:D(b.drop)}));
 function pathY(s){let y=Math.sin(s*0.006)*5;for(const d of dropS){if(s>d.s0&&s<=d.s1){const k=(s-d.s0)/(d.s1-d.s0);}else if(s>d.s1&&s<d.s1+90){const k=(s-d.s1)/90;}}return y}
@@ -1861,24 +1861,24 @@ const MK={hv:1};
   rows.forEach((n,r)=>{const k0=Math.min(N-6,Math.max(6,at((r+.5)/7))),[y,z]=Q[k0],dy=Q[k0+5][0]-Q[k0-5][0],dz=Q[k0+5][1]-Q[k0-5][1],L=Math.hypot(dy,dz),ty=dy/L,tz=dz/L;
   for(let c=0;c<n;c++){const x=(c-(n-1)/2)*CW;for(let k=0;k<6;k++)for(const q of[-1,k,k+1]){const a=q<0?0:q*Math.PI/3+Math.PI/6,m=q<0?0:R,lx=Math.cos(a)*m,lv=Math.sin(a)*m;pos.push(x+lx,y+lv*ty,z+lv*tz);loc.push(x+lx,lv+r*4.75);cen.push(x,r);nor.push(0,tz,-ty);bar.push(q<0?0:1)}}});
   const g=new THREE.BufferGeometry(),A=(n,a,k)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));A('position',pos,3);A('aL',loc,2);A('aC',cen,2);A('aN',nor,3);A('aE',bar,1);
-  const U={uK:{value:0},uT:{value:0},uV:{value:1},uS:{value:0},uF:{value:0},uM:{value:1}},mk=mir=>new THREE.ShaderMaterial({side:THREE.DoubleSide,depthTest:!mir,depthWrite:!mir,uniforms:U,vertexShader:'attribute vec2 aL,aC;attribute vec3 aN;attribute float aE;uniform float uT,uK;varying vec2 vL,vC;varying float vE,vZ;void main(){vL=aL;vC=aC;vE=aE;float w=sin(uT*.3+aC.x*.21+aC.y*.75);vec3 p=position+vec3(0.,w*.8-uK*.25,0.);'+(mir?'p.y=-p.y;':'')+'vec4 q=modelViewMatrix*vec4(p,1.);vZ=-q.z;gl_Position=projectionMatrix*q;}',
-  fragmentShader:`uniform float uK,uT,uV,uS,uF,uM;varying vec2 vL,vC;varying float vE,vZ;
+  const U={uK:{value:0},uT:{value:0},uV:{value:1},uS:{value:0},uF:{value:0},uM:{value:1},uG:{value:new THREE.Color()},uV2:{value:new THREE.Color()}},mk=mir=>new THREE.ShaderMaterial({side:THREE.DoubleSide,depthTest:!mir,depthWrite:!mir,uniforms:U,vertexShader:'attribute vec2 aL,aC;attribute vec3 aN;attribute float aE;uniform float uT,uK;varying vec2 vL,vC;varying float vE,vZ;void main(){vL=aL;vC=aC;vE=aE;float w=sin(uT*.3+aC.x*.21+aC.y*.75);vec3 p=position+vec3(0.,w*.8-uK*.25,0.);'+(mir?'p.y=-p.y;':'')+'vec4 q=modelViewMatrix*vec4(p,1.);vZ=-q.z;gl_Position=projectionMatrix*q;}',
+  fragmentShader:`uniform float uK,uT,uV,uS,uF,uM;uniform vec3 uG,uV2;varying vec2 vL,vC;varying float vE,vZ;
 #define HX vE
 #define PH (uF*.3+vC.y*.35+abs(vC.x)*.03)
 // hexagons in hexagons, running outwards
-vec3 tun(float d,float ph){float x=fract(d*2.-ph),l=smoothstep(.0,.10,x)*(1.-smoothstep(.22,.5,x));float n=floor(d*2.-ph),k=fract(n*.5)*2.,m=mod(n,3.);vec3 V=vec3(.30,.07,1.),G=vec3(1.,.50,.05),P=vec3(.80,.06,.95);
- vec3 a=uM<.5?mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k):uM<1.5?mix(V,G*.9,k):(m<.5?V:m<1.5?P:G*.9);return (uM<.5?vec3(.012,.012,.09):vec3(.022,.010,.075))+a*l*1.25;}
+vec3 tun(float d,float ph){float x=fract(d*2.-ph),l=smoothstep(.0,.10,x)*(1.-smoothstep(.22,.5,x));float n=floor(d*2.-ph),k=fract(n*.5)*2.,m=mod(n,3.);vec3 V=uV2,G=uG,P=vec3(.80,.06,.95);
+ vec3 a=uM<.5?mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k):mix(V,G*.9,k);return (uM<.5?vec3(.012,.012,.09):vec3(.022,.010,.075))+a*l*1.25;}
 void main(){vec3 c=tun(HX,PH);
  float ph=fract(uF*.36),dd=length(vec2(vC.x*.16,6.6-vC.y))-ph*9.;float w=exp(-dd*dd*.55)*(1.-ph*.35);
  float px=fwidth(vE)*1.1+.002,fill=1.-smoothstep(.905-px,.905,vE),ln=smoothstep(.945-px,.945,vE)*(1.-smoothstep(.985,.985+px,vE));
  vec3 o=(c*(.55+1.5*w*smoothstep(8.,22.,vZ))+vec3(.1,.12,1.)*w*.3)*fill*uV*(1.-.35*vE*vE)*mix(.42,1.,smoothstep(9.,21.,vZ))+vec3(.42,.5,1.)*ln*(.55+.55*w+.5*uK+uS*2.2)*mix(1.5,1.,uV)+vec3(.004,.004,.014);
  gl_FragColor=vec4(o${mir?'*.30*exp(-max(0.,vZ-14.)*.02)*(.8+.2*sin(gl_FragCoord.y*.22+sin(gl_FragCoord.x*.05)*2.))':''},1.);}`});
-  {const wg=new THREE.PlaneGeometry(30,8.4,24,1),wp=wg.attributes.position;for(let i=0;i<wp.count;i++)wp.setZ(i,Math.pow(Math.abs(wp.getX(i))/15,2)*5);const wm=new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec2 vL,vU;void main(){vU=uv;vL=vec2(position.x*1.1,36.-position.y*1.6);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float uK,uT,uV,uF,uM;varying vec2 vL,vU;
+  {const wg=new THREE.PlaneGeometry(30,8.4,24,1),wp=wg.attributes.position;for(let i=0;i<wp.count;i++)wp.setZ(i,Math.pow(Math.abs(wp.getX(i))/15,2)*5);const wm=new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec2 vL,vU;void main(){vU=uv;vL=vec2(position.x*1.1,36.-position.y*1.6);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float uK,uT,uV,uF,uM;uniform vec3 uG,uV2;varying vec2 vL,vU;
 #define HX (log(.06+max(abs(vU.y-.5)*8.4,abs(vU.y-.5)*4.2+abs(vU.x-.5)*26.)*.12)*.95+4.)
 #define PH (uF*.3)
 // hexagons in hexagons, running outwards
-vec3 tun(float d,float ph){float x=fract(d*2.-ph),l=smoothstep(.0,.10,x)*(1.-smoothstep(.22,.5,x));float n=floor(d*2.-ph),k=fract(n*.5)*2.,m=mod(n,3.);vec3 V=vec3(.30,.07,1.),G=vec3(1.,.50,.05),P=vec3(.80,.06,.95);
- vec3 a=uM<.5?mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k):uM<1.5?mix(V,G*.9,k):(m<.5?V:m<1.5?P:G*.9);return (uM<.5?vec3(.012,.012,.09):vec3(.022,.010,.075))+a*l*1.25;}
+vec3 tun(float d,float ph){float x=fract(d*2.-ph),l=smoothstep(.0,.10,x)*(1.-smoothstep(.22,.5,x));float n=floor(d*2.-ph),k=fract(n*.5)*2.,m=mod(n,3.);vec3 V=uV2,G=uG,P=vec3(.80,.06,.95);
+ vec3 a=uM<.5?mix(vec3(.05,.13,1.),vec3(.75,.06,1.),k):mix(V,G*.9,k);return (uM<.5?vec3(.012,.012,.09):vec3(.022,.010,.075))+a*l*1.25;}
 void main(){vec3 c=tun(HX,PH);
  vec2 e=min(vU,1.-vU)*vec2(30.,8.4);float ed=min(e.x,e.y);gl_FragColor=vec4(c*uV*(.95+.25*uK)*smoothstep(.1,.25,ed)+vec3(.42,.5,1.)*(1.-smoothstep(.08,.14,ed))*(.35+.4*uK),1.);}`});MK.wall=mesh(wg,wm,0,7.4,-58);PA.still.add(MK.wall)}
   MK.hexM=mk(0);MK.hex=mesh(g,MK.hexM);PA.still.add(MK.hex);MK.hex2=mesh(g,mk(1));MK.hex2.renderOrder=-1;MK.hex2.frustumCulled=false;PA.still.add(MK.hex2);
@@ -1927,7 +1927,7 @@ function roomLook(t,dF,wi,q,kick,hat,cols,ten){const bt=beatAt(t);MK.win.uniform
 }
  if(wi===3){comp.exposure*=.8;{const A=MK.gl.geometry.attributes.color;for(let i=0;i<MK.gv.length;i++){const f=hash(i*3.1+Math.floor(t*2.3+i*.37)*1.37)>.91?1:0;MK.gv[i]=Math.max(f,MK.gv[i]*Math.exp(-dF*(CALM?2.5:5)));const v=.05+4*MK.gv[i]*(q?.6:1);A.setXYZ(i,v,v,v*1.05)}A.needsUpdate=true}}
  if(wi===4){for(const o of PA.scroll.children)if(o.material===PA.barM||o===PA.halo||(o.isInstancedMesh&&o.count<200&&!o.userData.keep&&!PA.crowd.children.includes(o)))o.visible=false;PA.stage.material.opacity*=.6;PA.still.children.forEach(o=>{if(o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===56)o.visible=false});
-  const u=MK.hexM.uniforms;u.uK.value=kick;u.uM.value=window.__pal??1;u.uT.value=bt;u.uF.value=t;MK.hv+=((q?.12:1)-MK.hv)*Math.min(1,dF*2);u.uV.value=MK.hv*(1-.4*archK*(1-PSY));u.uS.value=q?ten:0;MK.warm.color.set(0xffa850).multiplyScalar(.75+.3*kick)}
+  const u=MK.hexM.uniforms;u.uK.value=kick;u.uM.value=window.__pal??1;{let c=COL();if(PSYONE&&psyB>.02)c=psyAll(c,bt);const f=(o,x)=>{o.copy(x);const m=Math.max(o.r,o.g,o.b,.01);o.multiplyScalar(1/m)};f(u.uG.value,c[0]);f(u.uV2.value,c[1])}u.uT.value=bt;u.uF.value=t;MK.hv+=((q?.12:1)-MK.hv)*Math.min(1,dF*2);u.uV.value=MK.hv*(1-.4*archK*(1-PSY));u.uS.value=q?ten:0;MK.warm.color.set(0xffa850).multiplyScalar(.75+.3*kick)}
 }
 // blocks that swell in a slow wave, for the tiles on the board
 const swellP=(bt,c,r)=>psyG&&!CALM?psyG*(.07+.21*Math.sin(bt*PI/2-Math.hypot(c-3.5,r-6)*.85)):0;
@@ -2069,9 +2069,9 @@ $('panel').querySelector('.row:last-of-type').prepend(calmBtn(),sndBtn(),lookBtn
 const HARD=[0xff8436,0xff4ae0,0xff3a24,0xff3a2a,0x7a4cff].map(c=>new THREE.Color(c)),_h1={},_h2={},_h3={},THIRD=[0xffd21a,0x14f0a0,0xff3ad0,0x9a4cff,0x20c8ff].map(c=>new THREE.Color(c));
 const SUN=new THREE.Color(0xff7a18),ICE=new THREE.Color(0x2ad4ff),AMBER=new THREE.Color(0xff9a24),BACK=[.44,.44,.6,.42,.46]; // BACK: how dark the glass behind the blocks is, per room
 // the speakers (solid blocks) always have the warm colour and the lamps (rings) the cool one, in every room: up to v46 it was the other way round in the violet room, so orange changed sides when the room did
-const COL=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=(w===2?ICE:ACCENT[w]).clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));
+const PAIR=[[0xffa62e,0x7a4cff],[0xff38a8,0x2c78ff],[0xff8a2a,0x10b4ff]].map(p=>p.map(x=>new THREE.Color(x)));const COL=()=>{const w=worldAt(gt()),a=cur.hi.clone(),b=(w===2?ICE:ACCENT[w]).clone();a.getHSL(_h1);b.getHSL(_h2);const d=Math.abs(_h1.h-_h2.h),g=Math.min(d,1-d);if(g<.16)a.lerp(HARD[w],1-Math.max(0,(g-.1)/.06));const pairOff=!!OPEN||window.__pal===0;if(w===4&&!pairOff){const u=window.__pal===2?0:Math.max(0,beatAt(gt()))/64,i=Math.floor(u),f=Math.min(1,(u-i)*8),e=i?f*f*(3-2*f):1,P=PAIR[i%3],O=PAIR[(i+2)%3];a.copy(O[0]).lerp(P[0],e);b.copy(O[1]).lerp(P[1],e)}
   // the third colour: whichever candidate is furthest from both
-  a.getHSL(_h1);const gap=(x,y)=>{const e=Math.abs(x-y);return Math.min(e,1-e)};let bc=null,bg=-1;for(const c of THIRD){c.getHSL(_h3);if((gap(_h3.h,.38)<.11||gap(_h3.h,.88)<.07)&&(gap(_h1.h,0)<.07||gap(_h2.h,0)<.07))continue;const v=Math.min(gap(_h3.h,_h1.h),gap(_h3.h,_h2.h));if(v>bg){bg=v;bc=c}}return w===4?[b,a,bc.clone()]:[a,b,bc.clone()]};
+  a.getHSL(_h1);const gap=(x,y)=>{const e=Math.abs(x-y);return Math.min(e,1-e)};let bc=null,bg=-1;for(const c of THIRD){c.getHSL(_h3);if((gap(_h3.h,.38)<.11||gap(_h3.h,.88)<.07)&&(gap(_h1.h,0)<.07||gap(_h2.h,0)<.07))continue;const v=Math.min(gap(_h3.h,_h1.h),gap(_h3.h,_h2.h));if(v>bg){bg=v;bc=c}}return w===4&&!pairOff?[a,b,bc.clone()]:w===4?[b,a,bc.clone()]:[a,b,bc.clone()]};
 // ================= blocks: glass and neon, drawn by their own small shader above the room =================
 // layers from the back: the room, the board (cx), the blocks (GL), light effects and text (tx)
 const layer=()=>{const c=document.createElement('canvas');c.className='layer';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none';cv.parentNode.insertBefore(c,$('msg'));return c};
@@ -2087,17 +2087,17 @@ void main(){
 #if RM>=0
 if(max(int(aM.z+.5),0)!=RM||aM.w>1.5&&uPass<.5){gl_Position=vec4(2.,2.,2.,1.);return;} // a block of another room, or the glow of one that lies over another
 #endif
-p=q*(uPass>.5?1.12:1.75);float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y,1.-.03*aS.y)*aP.z*.5;if(aM.w<1.5)o.x*=aM.w;w=aP.xy+vec2(o.x*c-o.y*s,o.x*s+o.y*c);vC=aC;vS=aS;vM=aM;{int dg=int(aM.y+.5)>>2;vM.y=mod(aM.y+.01,4.)-.01;vN=vec4(dg&1,(dg>>1)&1,(dg>>2)&1,(dg&16)>0?float((dg>>3)&1):-1.);}vB=aB;int m=int(aM.x+.5);vec4 J=vec4(m&1,(m>>1)&1,(m>>2)&1,(m>>3)&1);bool P5=aM.z>4.5&&aS.w>.5&&aC.w<1.5;if(P5)J=vec4(mod(aE.x,256.),floor(aE.x/256.),mod(aE.y,256.),floor(aE.y/256.))/255.;vec2 lo=-.9-.7*J.xz,hi=.9+.7*J.yw;vG=vec4((lo+hi)*.5,(hi-lo)*.5);
+p=q*(uPass>.5?1.12:1.75);float c=cos(aP.w),s=sin(aP.w);vec2 o=p*vec2(1.+.05*aS.y,1.-.03*aS.y)*aP.z*.5;if(aM.w<1.5)o.x*=aM.w;w=aP.xy+vec2(o.x*c-o.y*s,o.x*s+o.y*c);vC=aC;vS=aS;vM=aM;{int dg=int(aM.y+.5)>>2;vM.y=mod(aM.y+.01,4.)-.01;vN=vec4(dg&1,(dg>>1)&1,(dg>>2)&1,(dg&16)>0?float((dg>>3)&1):-1.);}vB=aB;int m=int(aM.x+.5);vec4 J=vec4(m&1,(m>>1)&1,(m>>2)&1,(m>>3)&1);bool P5=(aM.z>4.5||aM.z>1.5&&aM.z<2.5)&&aS.w>.5&&aC.w<1.5;if(P5)J=vec4(mod(aE.x,256.),floor(aE.x/256.),mod(aE.y,256.),floor(aE.y/256.))/255.;vec2 lo=-.9-.7*J.xz,hi=.9+.7*J.yw;vG=vec4((lo+hi)*.5,(hi-lo)*.5);
  vec3 c_=aC.rgb;c_=max(vec3(0),mix(vec3(dot(c_,vec3(.3,.55,.15))),c_,1.45));vC.rgb=c_;vH=sqrt(c_+.02);
  bool sl=aS.w>.5;float g_=sl?(aB.z<0.?1.:smoothstep(0.,.5,aB.w)):0.,he=sl?.42+.45*uK:aS.x,lf=aS.z>.985&&aS.z<.995||aM.w>2.5?.55:1.,am=min(1.,uAmp*2.)*(1.-.6*uCa)*lf,KP=fract(uBt),bI=uBt*(1.-.5*uCa),Z=mix(.5,abs(aB.z),g_),T=uT2,ag=aB.w;vX=vec4(g_,he,.6+.6*he,Z);vY=vec4(uK*(.3+he),am,hit(KP,3.4)*am,lf);
  vB.z=abs(aB.z); // a size below 0: no gliding, the big picture is there at once
  {int k=m>>4;vec2 l_=1.+aE*g_/Z,n=floor(l_+.02);vE4=vec4(aE,k==0?(n.x>n.y?n.x:-n.y):(k&8)>0?-float(k&7):float(k&7),k==0?1.:float(m>>8)/31.);} // how many side by side (below 0: one above the other), and how clearly
  int Rm=int(aM.z+.5);bool lamp=aC.w>.5;vQ[0]=vQ[1]=vQ[2]=vQ[3]=vec4(0.);
  if(Rm==1&&lamp){for(int i=0;i<2;i++){float f=float(i),on=i==0?1.:g_*(sl?smoothstep(.15,.65,ag):0.),tn=bI*.7854+f*2.4,an=.42*sin(tn),ir=1./(.76+.04*g_-.27*f);vQ[i]=vec4(cos(an)*ir,sin(an)*ir,.25+.03*sin(bI*.3927)-(i==0?.09*g_:.9-1.13*on),on);vQ[2+i]=vec4(1./(mix(.42,.36,g_)+.10*cos(tn)),ir,0.,0.);}} // the hall's rings: cos and sin over size, height, there or not; 1/slant, 1/size
- if(Rm==2&&lamp){float n=4.+2.*g_,fo=fract(.5*(bI+.14*sin(6.2832*uBt)*(1.-uCa))),rd=fract(bI*.5)*7.5-.6;vQ[3].w=pow(.62,fo); // frames: how bright each of the seven is, and how much of the racing light it has (0-6, 7-13); the size of the first one that sinks
-  for(int i=0;i<7;i++){float dp=i==0?0.:float(i)-1.+fo,ra=(dp-rd)/.62;vQ[i/4][i%4]=exp(-dp*.5)*smoothstep(n-.02,n-1.1,dp);vQ[(i+7)/4][(i+7)%4]=exp(-ra*ra)*lf*smoothstep(n,n-1.,dp);}}
  if(Rm==3&&!lamp){float an=-.13/(1.+max(aE.x,aE.y)*g_*2.);vQ[0]=vec4(cos(an),sin(an),0.,0.);} // snake: its slant
  if(Rm==3&&lamp){float n=1.50+.16*sin(bI*.7854)*(1.-g_)+(sl?max(0.,ag-.2)*5.:0.),e1=(n-.62)*6.2832,k1=1./(1.+.06*vY.z);vQ[0]=vec4(cos(-bI*.7854)*k1,sin(-bI*.7854)*k1,n,0.);vQ[1]=vec4((mix(.37,.36*.75/Z,g_)+n*mix(.27,.47*.75/Z,g_))*vec2(cos(e1),sin(e1)),0.,0.);} // spiral: its turn, its length, where it ends
+ if(Rm==2){if(lamp){vQ[1]=vec4(max(hue(c_,.85),0.)*1.05+vec3(.05,.0,.05),0.);vQ[2]=vec4(max(hue(c_,1.60),0.)*1.15+vec3(.12,.0,.10),0.);}else vQ[2]=vec4(c_*1.05+vec3(.36,.30,.34),0.); // open: the violet and the pink of the rigs; solid: the heart of a bar
+  float s=max(aB.z-1.,0.),a=mod(s,256.),hh=floor((aB.w+8.)/16.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,sl?floor(s/256.)/16.:aB.y,0.);if(!lamp){vQ[0].w=sl?(aB.w-16.*hh)*8./max(hh,1.):0.;vQ[1].z=sl?aB.y:.385;vQ[1].w=sl?max(hh,1.)/8.:1.;}} // where its field stands; which row, how high in the patch; half the width of its bar, half the height of the patch
  if(Rm==5){vQ[1]=vec4(c_*vec3(1.34,1.22,1.)+vec3(.02,.02,.010),0.);vQ[2]=vec4(max(hue(c_,.62),0.)*.95+vec3(.10,.0,.05),0.);vQ[3]=vec4(max(hue(c_,-.30),0.)*.85+vec3(.0,.04,.05),0.); // gold: its light; violet: the pink and the blue of the room's screen
   if(P5){float s=aB.z-1.,a=mod(s,256.);s=floor(s/256.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,mod(s,64.)/16.-2.,floor(s/64.)/16.-2.);}} // where the block's field stands, and how far its flow still is from the common one
 gl_Position=vec4(w/uR*vec2(2,-2)+vec2(-1,1),0,1);}`,FS=`#version 300 es
@@ -2123,7 +2123,7 @@ vec2 turn(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x+s*p.y,-s*p.x
 vec2 hoop(vec2 p,float R,float a,float k){p=turn(p,a);vec2 e=vec2(R,R*k);float m=length(p/e);return vec2(m*(m-1.)/(length(p/(e*e))+.001),p.y);}
 uniform float uCa,uBt;float gE;vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));} // the same colour, a little further round the circle
 
-#if RM==5
+#if RM==5||RM==2
 uniform highp sampler2D uFi;uniform sampler2D uFl;
 #endif
 float hit(float x,float d){return smoothstep(0.,.10,x)*exp(-max(x-.1,0.)*d)*smoothstep(1.,.86,x);} // up fast, down softly, and at rest when the next kick comes
@@ -2143,7 +2143,7 @@ const int F=RM;
 #endif
 
  // where slabs join, the block stops exactly at its own cell
- float cell=(st>.5)?(F==5?step(max(abs(p.x),abs(p.y)),1.004):step(max(abs(p.x),abs(p.y)),1.03)):1.,in_=smoothstep(px,-px,d)*cell;
+ float cell=(st>.5)?(F==5||F==2?step(max(abs(p.x),abs(p.y)),1.004):step(max(abs(p.x),abs(p.y)),1.03)):1.,in_=smoothstep(px,-px,d)*cell;
  if(uPass<.5){float sq=max(abs(p.x),abs(p.y)),gk=st>1.5?.8:st>.5?.3+.5*uK:.05+.62*heat,glow=exp(-max(d,0.)*4.2)*gk*(rest?.45:1.)*smoothstep(1.75,1.1,sq)*(1.-in_)*(st>.5?step(d,2.)*step(-.0,d):1.);o=vec4(pow(max(1.-exp(-c*glow*1.2),0.),vec3(1./1.6))*(1.-in_)*al,0.);return;} // the glow around it, drawn first: nothing else is worked out for it
  if(in_<=0.&&(RM!=5||st<.5||ty>.5||max(abs(p.x),abs(p.y))>1.05)){o=vec4(0);return;} // the slopes of a finished patch are measured between neighbouring pixels, so those just past the edge are worked out too
  float h=smoothstep(0.,.36,-d);vec3 n=normalize(vec3(g*(1.-h)*1.25,.3+h));
@@ -2152,7 +2152,7 @@ const int F=RM;
  float up=max(dot(n,normalize(vec3(0,.9,.35))),0.)*(1.-h); // the floor lights the undersides on the kick
  vec3 col;float r=length(p),sq=max(abs(p.x),abs(p.y));
  if(F>0&&ty<1.5){
- bool sl=st>.5,tr=sl&&vX.x<.999&&F!=5;int Rm=F;float T=uT2,ag=vB.w,g_=vX.x,he=vX.y,lit=vX.z,Z=vX.w,K=vY.x,px1=px*.5/Z,lw=mix(1.,.62,g_);vec3 H=vH,acc=vec3(0.); // lines (lw) grow less than the object does
+ bool sl=st>.5,tr=sl&&vX.x<.999&&F!=5&&F!=2;int Rm=F;float T=uT2,ag=vB.w,g_=vX.x,he=vX.y,lit=vX.z,Z=vX.w,K=vY.x,px1=px*.5/Z,lw=mix(1.,.62,g_);vec3 H=vH,acc=vec3(0.); // lines (lw) grow less than the object does
  float lf=vY.w,am=vY.y,KP=fract(uBt),hk=vY.z,bI=uBt*(1.-.5*uCa); // blocks lying in the stack are calmer; hk = the kick, bI = beats for everything that goes on by itself (half as fast with Calm lights)
  float bE=-99.;for(int cp=0;cp<4;cp++){gE=-99.; // for the half second in which four become one, all four are drawn whole, so no cut shows where they meet
  vec2 s0=tr?abs(vB.xy)*vec2((cp&1)>0?1.:-1.,cp>1?1.:-1.):vB.xy;vec2 q=p*.5+(sl?vB.xy-s0*(1.-g_):vec2(0.)),v=q/Z;if(ty<.5)v/=1.+(sl?.045:.09)*K;
@@ -2183,47 +2183,37 @@ const int F=RM;
 #endif
 
 #if RM<0||RM==2
- for(int o_=(Rm==2&&ty<.5)?0:1;o_<1;o_++){vec2 w=v.yx;float s=mix(.335,.335*.5/Z*1.35,g_),n=w.x/s,i0=floor(n+.5),jm=mix(.32,.26,g_),far=.80+vE.y*g_/Z,is=1./s,mx=1.+vE.x*g_/Z*.95;col=c*(.085+.05*dif)+c*(.20+.14*hk)*exp(-dot(v,v)*2.2)*lit; // bars that jump like an equaliser, each with a mark that stays up and sinks slowly
-   {const int i=0;float j=i==0?i0:i0+(n>i0?1.:-1.),x=w.x-j*s,od=mod(abs(j),2.),bb=uBt-abs(j)*.13*g_-od*.5*(1.-g_),fb=floor(bb),ph=bb-fb,am2=am*(1.-od*.25*(1.-g_))*(.72+.28*sin(j*2.4+fb*2.1))*jm,ht=hit(ph,3.0),
-     on=abs(j*s)<=far?1.:0.,h2=(mix(.28,.40,g_)+.14/(1.+j*j*s*s*2.2)+.03*sin(bI*1.5708+j)+am2*ht)*mx,y=abs(w.y),d0=length(vec2(x,max(y-h2+.34*s,0.)))-.34*s,al2=y/h2,co=clamp(-d0*is*2.94118,0.,1.);
-    if(sl&&ag<1.2){float r2=(y/mx-ag*1.3)*4.;col+=c*exp(-r2*r2-max(d0,0.)*is*4.)*.5*on;}
-    col+=c*exp(-max(d0,0.)*is*3.6)*(.32+.22*(1.-al2))*lit*on;
-    if(i==0){col=mix(col,mix(c*(.62+.35*he),H*(1.65+1.0*he)+.34,co*(1.6-.6*co)*mix(1.,.35,sr(al2,.15,1./.9))),smoothstep(px1,-px1*2.,d0)*on);
-     float pk=h2+.075+am2*.55*(1.-sr(ph,.45,1./.55))*(1.-ht),m2=max(abs(y-pk)-.030,abs(x)-.25*s);col+=(c*.8+H*.5)*sr(.03-m2,0.,25.)*on*lit*(.6+.6*hk);}}
-   {const int i=1;float j=i==0?i0:i0+(n>i0?1.:-1.),x=w.x-j*s,od=mod(abs(j),2.),bb=uBt-abs(j)*.13*g_-od*.5*(1.-g_),fb=floor(bb),ph=bb-fb,am2=am*(1.-od*.25*(1.-g_))*(.72+.28*sin(j*2.4+fb*2.1))*jm,ht=hit(ph,3.0),
-     on=abs(j*s)<=far?1.:0.,h2=(mix(.28,.40,g_)+.14/(1.+j*j*s*s*2.2)+.03*sin(bI*1.5708+j)+am2*ht)*mx,y=abs(w.y),d0=length(vec2(x,max(y-h2+.34*s,0.)))-.34*s,al2=y/h2,co=clamp(-d0*is*2.94118,0.,1.);
-    if(sl&&ag<1.2){float r2=(y/mx-ag*1.3)*4.;col+=c*exp(-r2*r2-max(d0,0.)*is*4.)*.5*on;}
-    col+=c*exp(-max(d0,0.)*is*3.6)*(.32+.22*(1.-al2))*lit*on;
-    if(i==0){col=mix(col,mix(c*(.62+.35*he),H*(1.65+1.0*he)+.34,co*(1.6-.6*co)*mix(1.,.35,sr(al2,.15,1./.9))),smoothstep(px1,-px1*2.,d0)*on);
-     float pk=h2+.075+am2*.55*(1.-sr(ph,.45,1./.55))*(1.-ht),m2=max(abs(y-pk)-.030,abs(x)-.25*s);col+=(c*.8+H*.5)*sr(.03-m2,0.,25.)*on*lit*(.6+.6*hk);}}
-   }
+ for(int o_=(Rm==2&&ty<.5)?0:1;o_<1;o_++){vec2 a9=abs(p)*.5/(1.+.03*K);vec4 X=vec4(.385-max(a9.x,a9.y),0.,0.,0.);
+#if RM==2
+   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
+#endif
+   if(sl)sp=0.;float w=X.z,et=X.y,bo=lf<.9?1.65:1.,w1=px*.5;float e=X.x-.02+.010*et*w,in2=sr(e,-w1,.5/w1); // the panel: three bars to a block, growing from the middle. In a finished patch every row is one bar over the whole width
+   float y9=p.y*.5,m2=max(1.-w*2.6,0.),md=step(abs(y9),.120*m2-.001),sg=y9<0.?-1.:1.,yr=md>.5?abs(y9):abs(abs(y9)-mix(.225,.25,w)),hb=md>.5?.086*m2:mix(.080,.150,w),ro=(floor(vQ[0].z*2.+.5)+.5+(md>.5?0.:.5*sg))*.7854; // three bars in a single block; as blocks become one the middle bar closes and the outer two grow thick: two to a block, so four in a square of four
+   float lv=.5+.27*sin(ro*3.+bI*1.5708)+.23*sin(ro*2.-bI*1.0472+1.),pr=1.-.40*w*abs(vQ[0].w+y9/vQ[1].w),HW=vQ[1].z-mix(.095,.115,w),
+    HL=max(HW*min(pr*(.50+.54*lv)+.16*hk+.10*et,1.),.10),x9=abs(p.x*.5+vB.x),rb=min(.045,hb);
+   vec2 q9=vec2(x9-HL,yr-hb)+rb;float d9=length(max(q9,0.))+min(max(q9.x,q9.y),0.)-rb;
+   if(sl&&w<1.){q9.x=abs(p.x)*.5-.29*(.50+.54*lv)-.10*et+rb;d9=min(d9,length(max(q9,0.))+min(max(q9.x,q9.y),0.)-rb+w*.30);} // the block's own bars stay until the long one has reached them
+   float be=min(x9/HL,1.),cl=sr(e,.035,1./.04),on=sr(-d9,-w1,.5/w1)*cl,ht_=sr(e,0.,1./mix(.33,max(vB.w-1.06,.3),w));
+   col=c*(.075+.09*dif)+c*exp(min(e,0.)*11.)*(.14+.22*he)*bo; // the glass around it
+   vec3 gr=c*(.17+.17*ht_+.10*hk+.40*exp(-max(d9,0.)*17.)*cl)*(.75+.4*he); // the panel itself, lit by its bars
+   vec3 ba=mix(c*1.02+.02,vQ[2].rgb,sr(-d9,.012,1./mix(.050,.12,w))*(1.-.60*be*be))*(.80+.34*he+.28*hk+.9*max(et,0.));
+   col=mix(col,mix(gr,ba,on)*bo,in2);
+   col+=(c*.9+vec3(.14))*sr(-abs(e),-.030-w1*.5,1./.020)*(.66+.42*he+.5*max(et,0.))*bo;}
 #endif
 
 #if RM<0||RM==2
- for(int o_=(Rm==2&&ty>.5)?0:1;o_<1;o_++){vec2 e=vE*g_/Z;col=c*(.025+.04*dif);float dO=0.,z1=vQ[3].w,iz=1./z1,ip=1./(3.*px1);vec2 van=vec2(0.,.06); // frames born at the rim that sink into the dark, pushed on by every kick; every other beat a light races in through them
-   {const int i=0;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   {const int i=1;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   {const int i=2;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   {const int i=3;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   {const int i=4;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   for(int o2=sl?0:1;o2<1;o2++){{const int i=5;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   {const int i=6;float z=1.,zi=1.;if(i>0){z=z1;zi=iz;z1*=.62;iz*=1.612903;}vec2 w=abs(v-van*(1.-z))-e*mix(1.,z,.5)-.61*z;float d0=length(max(w,0.))+min(max(w.x,w.y),0.)-.16*z;if(i==0)dO=d0;float b=vQ[i/4][i%4],rc=vQ[(i+7)/4][(i+7)%4],up=clamp(v.y*zi*.649351+.5,0.,1.),lx=abs(d0+.02);
-    col=mix(col,c*((.012+.12*up*up)*b),sr(px1-d0,0.,ip));
-    col+=(mix(c*1.25,c*.7+.62,i==0?1.:.30+.65*b)*(ln(lx,.032*z*lw+.004+.02*rc*z,.030)*(.50+.55*up)*b*1.45)+.9*rc*ln(lx,.030*z+.006,.03)+c*(exp(-lx*(23.-14.*z))*b*(.40+.55*rc)))*lit;}
-   }
-   if(dO>.22)col+=(c*.8+.25)*ln(abs(fract(dO/.34)-.5)*.34,.022,.03)*exp(-dO*.35)*.75*lit*g_;}
+ for(int o_=(Rm==2&&ty>.5)?0:1;o_<1;o_++){vec2 a9=abs(p)*.5/(1.+.03*K);vec4 X=vec4(.385-max(a9.x,a9.y),0.,0.,0.);
+#if RM==2
+   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
+#endif
+   if(sl)sp=0.;float w=X.z,et=X.y,bo=lf<.9?1.65:1.,w1=px*.5;float e=X.x-.045+.02*et*w,l=abs(e); // a thick neon frame around the dark
+   col=c*(.020+.05*dif)+uRoom*.015*(1.-h)+c*.010*w;float br=(.90+.60*he+.75*max(et,0.))*bo;
+   col+=c*exp(-l*(e<0.?14.:8.5))*(.50+.66*he)*bo*(1.-.62*w);
+   if(w>0.&&e>0.){float r_=max(1.-e/(vB.w-1.045),0.),z=log2(max(r_,.02))*1.5+bI*.5,s9=1.-abs(fract(z)-.5)*2.,m9=mod(floor(z),3.),pw=px*.5*2.1/max(r_*(vB.w-1.),.05),pu=exp(-pow((1.-r_-KP*1.5)*4.,2.))*sr(1.5-KP*1.5,0.,2.)*am; // looking up through the rigs: neon frames, each inside and further away than the one before, sinking into the dark; the kick sends a light in through them
+    vec3 cb=m9<.5?c:m9<1.5?vQ[1].rgb:vQ[2].rgb;float bd=sr(-s9,-.46-pw,1./(.10+pw*2.));
+    col+=w*((cb+cb*.5*sr(-s9,-.22-pw,1./(.14+pw)))*bd*(.72+.45*K+1.5*pu+.8*max(et,0.))+cb*exp(-s9*5.)*(.20+.3*pu))*pow(r_,1.15)*sr(r_,.08,3.2)*sr(e,.050,1./.05);}
+   float x=KP*2.4,rn=(e-x*.12)/.045;col+=c*exp(-rn*rn)*sr(1.-x,0.,1.6)*am*.3*(1.-w)*step(0.,e);
+   col+=((c*1.05+.34)*sr(-l,-.064-w1*.4,1./.030)+vec3(.55)*sr(-l,-.030,1./.028))*br;}
 #endif
 
 #if RM<0||RM==3
@@ -2299,7 +2289,7 @@ const int F=RM;
 #endif
  if(gE>-90.){float sE=gE-(cp>0?smoothstep(.25,.75,g_)*.9:0.);acc=cp==0?col:mix(acc,col,smoothstep(-.10,.10,sE-bE)*smoothstep(.80,.45,g_));bE=max(bE,sE);}else acc=max(acc,cp>0?col*smoothstep(.85,.40,g_):col);if(!tr)break;}
  col=acc;
- if(sl){float rim=exp(-abs(d+.045)*(27.-9.*uK));col+=(c*.85+.32)*rim*(F==5?(ty<.5?.42:.26)+.25*uK:(.62+.6*uK)*(.4+.6*g_));if(st>1.5&&F!=5)col=col*1.12+c*c*.34+c*.14+(c*.35+.25)*rim;}
+ if(sl){float rim=exp(-abs(d+.045)*(27.-9.*uK));col+=(c*.85+.32)*rim*(F==5||F==2?(ty<.5?.42:.26)+.25*uK:(.62+.6*uK)*(.4+.6*g_));if(st>1.5&&F!=5&&F!=2)col=col*1.12+c*c*.34+c*.14+(c*.35+.25)*rim;}
  }else if(F>0){ // the third kind: a diamond of light, cut in four faces
   float k=vX.x;vec2 pp=st>.5?(p*.5+vB.xy*k)/mix(.5,vB.z,k):p;float ht=st>.5?.42+.45*uK:heat,w1=px*.8*(st>.5?.5/vB.z:1.),dm=abs(pp.x)+abs(pp.y),R9=.80*(1.+.04*uK*(.3+ht)),e=R9-dm,bo=vY.w<.9?1.3:1.,fc=.80+.20*(pp.y<0.?1.:-1.)+.10*(pp.x<0.?1.:-1.);sp*=.3;
   col=c*(.07+.13*dif)+c*exp(min(e,0.)*7.)*(.22+.55*ht)*bo;
@@ -2332,13 +2322,13 @@ const int F=RM;
  else if(uLook>2.5&&uLook<3.5){vec2 q=(st>.5?w/uS*2.:p)*2.5,i=floor(q),f=abs(fract(q)-.5);float k=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);col=col*(.6+.9*pow(.5+.5*sin(uT*1.6+k*6.28),3.))+(c*.5+.5)*pow(.5+.5*sin(uT*1.1+k*40.),18.)*(.5+.6*uK);col*=1.-.55*smoothstep(.42,.5,max(f.x,f.y));}
  else if(uLook>3.5)col+=.2*(.5+.5*cos(6.28*(dot(p,vec2(.35,.25))+uT*.18+w.y/uS*.12+vec3(0.,.33,.67))))*(1.-.4*h)*(.8+.5*uK);
 #endif
- col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*(F==5&&st>.5?.10:F>0&&st>.5?.7-.6*h:.7)+uRoom*up*(.2+.8*uK);
+ col+=vec3(1)*sp*(.42+.2*uK)*(st>1.5?.3:1.)+(vec3(.55)+c*.6)*sw*((F==5||F==2)&&st>.5?.10:F>0&&st>.5?.7-.6*h:.7)+uRoom*up*(.2+.8*uK);
  if(vM.y>1.5){float b=.5+.5*uK,br=length(p-vec2(.52,-.52)),bm=max(abs(p.x),abs(p.y));col+=vec3(1.,.96,.88)*smoothstep(.1,.03,abs(bm-.88))*(.35+.5*b);col=mix(col,vec3(.015),smoothstep(.5,.44,br))+vec3(1.,.96,.88)*(smoothstep(.09,.03,abs(br-.45))*(.5+b)+exp(-br*br*70.)*(.8+2.2*b));} // bomb: a small dark ball with a burning fuse in the corner. The middle stays free, because you must see whether it is a speaker or a lamp (v49, a judge)
  else if(vM.y>.5){float a=uT*.8,cs=cos(a),sn=sin(a);vec2 u=abs(p),v=abs(vec2(p.x*cs-p.y*sn,p.x*sn+p.y*cs));float b=exp(-u.x*u.y*70.-r*2.4)*1.6+exp(-v.x*v.y*110.-r*4.2);col+=vec3(1.,.97,.9)*b*(1.1+.8*uK+.3*sin(uT*9.));}
  if(rest)col*=.36; // blocks that only lie in the stack step back, so the falling one, finished squares and the light stand out (v47)
  col=1.-exp(-col*1.7);
  vec3 rgb=pow(max(col,0.),vec3(1./2.2))*in_;float shade=F>0&&st>.5?1.:(ty<.5||st>.5||F>0)?.97:.8;
- o=vec4(rgb*al,in_*shade*(F==5&&st>.5?mix(al,1.,sr(al,.7,6.)):al));}`;
+ o=vec4(rgb*al,in_*shade*((F==5||F==2)&&st>.5?mix(al,1.,sr(al,.7,6.)):al));}`;
 // program 0 = the blocks of before (picked looks), 1 to 5 = the rooms, 6 = the open cube, drawn once per frame. All are started first and asked for the result only then, so a phone can prepare them side by side
 const L=[0,1,2,3,4,5].map(n=>mk(...[VS,FS].map(x=>x.replace('300 es','300 es\n#define RM '+n))));L.push(mk(`#version 300 es
 layout(location=0) in vec2 q;uniform float uT2,uBt,uCa;out vec2 v;flat out vec4 vA,vZ;flat out vec2 vL; // edge by edge: 0-11 the cube on a single block, 12-23 the one on a finished patch, 24-35 the small one inside that
@@ -2356,7 +2346,7 @@ return L.map(({p,s})=>{if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.erro
 const ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferData(gl.ARRAY_BUFFER,tb.byteLength,gl.DYNAMIC_DRAW);[[1,4,0],[2,4,4],[3,4,8],[4,4,12],[5,4,16],[6,2,20]].forEach(([i,n,f])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,FL*4,f*4);gl.vertexAttribDivisor(i,1)});
 gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  PR.tx=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,PR.tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,400,256,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const [k,v] of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);
- PR.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,PR.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,PR.tx,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(PR[4].p);gl.uniform1i(PR[4].uCube,2);PR.fi=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PR.fi);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,160,160,0,gl.RGBA,gl.FLOAT,null);for(const [k,v] of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);gl.useProgram(PR[5].p);gl.uniform1i(PR[5].uFi,3);gl.uniform1i(PR[5].uFl,4);PR.fl=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,PR.fl);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,160,160,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);PR.ff=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,PR.ff);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,PR.fl,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(PR[0].p)}
+ PR.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,PR.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,PR.tx,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(PR[4].p);gl.uniform1i(PR[4].uCube,2);PR.fi=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PR.fi);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,160,160,0,gl.RGBA,gl.FLOAT,null);for(const [k,v] of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);gl.useProgram(PR[2].p);gl.uniform1i(PR[2].uFi,3);gl.useProgram(PR[5].p);gl.uniform1i(PR[5].uFi,3);gl.uniform1i(PR[5].uFl,4);PR.fl=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,PR.fl);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,160,160,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);PR.ff=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,PR.ff);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,PR.fl,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(PR[0].p)}
 const fitTop=()=>{const d=Math.min(2,devicePixelRatio||1);glr=d;for(const c of[gcv,tcv]){c.width=VW*d;c.height=innerHeight*d}tx.setTransform(d,0,0,d,0,0)};fitTop();addEventListener('resize',fitTop);
 // the board's jump and shake, applied to the blocks as well as to the canvases
 const TR={on:false,ox:0,oy:0,mx:0,my:0,sx:1,sy:1};const useTR=c=>{c.translate(TR.ox,TR.oy);c.translate(TR.mx,TR.my);c.scale(TR.sx,TR.sy);c.translate(-TR.mx,-TR.my)};
@@ -2378,8 +2368,9 @@ function hearts(dF){const id=(c,r)=>r*N+c,k=1-Math.exp(-dF*18),is=(c,r)=>c>=0&&c
 // ---- Pacha: the finished patches as fields. Every block carries 8 by 8 points: F = how deep inside the shape (blocks), H = the height of the waves, B = how far it has become one, A = how far its flow has joined the common one.
 // A single block's field is its hexagon; when blocks join, the field runs over into that of the whole shape like a spring, starting at the seams, so walls open, necks grow and the liquid settles
 const PO={n:0,tl:0,ac:0,g:8,W:N*8,on:false,buf:new Float32Array(160*160*4),used:0,dirty:0},pF=new Float32Array(N*8*M*8),pH=new Float32Array(N*8*M*8),pV=new Float32Array(N*8*M*8),pB=new Float32Array(N*8*M*8),pA=new Float32Array(N*8*M*8),pD=new Float32Array(N*8*M*8),pO=new Int16Array(N*8*M*8);
-const poHex=(x,y)=>{x=Math.abs(x);y=Math.abs(y);return Math.max(x*.866+y*.5,y)},poOne=(c,x,y)=>(c?.355:.365)-poHex(x,y),poSeed=o=>o.s||(o.s=[Math.floor(Math.random()*64)/16,Math.floor(Math.random()*64)/16]),wr=v=>v-4*Math.floor((v+2)/4);
-function pool(dF){const G=8,W=PO.W,n0=now()/1000;PO.used=0;if(FACE.r!==5&&FACE.was!==5||look){PO.on=false;return}PO.on=true;const cells=[],id=new Map();
+const poHex=(x,y)=>{x=Math.abs(x);y=Math.abs(y);return Math.max(x*.866+y*.5,y)},poOne=(c,x,y)=>PO.sq?.385-Math.max(Math.abs(x),Math.abs(y)):(c?.355:.365)-poHex(x,y),poSeed=o=>o.s||(o.s=[Math.floor(Math.random()*64)/16,Math.floor(Math.random()*64)/16]),wr=v=>v-4*Math.floor((v+2)/4);
+function pool(dF){const G=8,W=PO.W,n0=now()/1000;PO.used=0;const pr9=r=>r===5||r===2;if(!pr9(FACE.r)&&!pr9(FACE.was)||look){PO.on=false;return}PO.on=true;const sq=FACE.r===2||FACE.r!==5&&FACE.was===2;if(sq!==PO.sq){PO.sq=sq;for(const o of grid)if(o&&o.q)o.q.sig=''} // Hi: the same with right angles
+  const cells=[],id=new Map();
   for(const k of mark){const o=grid[k];if(!o||o.c>1)continue;if(!o.id)o.id=++PO.n;id.set(k,o);cells.push(k)}
   for(const o of grid)if(o&&o.q&&!(o.c<2&&mark.size&&cells.length&&[...id.values()].includes(o)))o.q=null;
   // which blocks hang together: neighbours of one colour that lie level. What nearly lies level is laid level, so no crack or step shows
@@ -2397,14 +2388,16 @@ function pool(dF){const G=8,W=PO.W,n0=now()/1000;PO.used=0;if(FACE.r!==5&&FACE.w
       // every outer corner is cut along a side of a hexagon, as far as the edges beside it are long: four blocks become one hexagon, a long piece gets hexagonal ends, a step a small straight corner
       for(const k of l){const c=k%N,r=(k/N)|0;for(const e of[-1,1])for(const f of[-1,1]){if(is9(c+e,r)||is9(c,r+f))continue;let lh=1,lv=1;while(is9(c-e*lh,r)&&!is9(c-e*lh,r+f))lh++;while(is9(c,r-f*lv)&&!is9(c+e,r-f*lv))lv++;const V=Math.min(lv*.5,lh*.5,1.3);cut.push([c+e*.5,r+f*.5,e,f,.036+.5*V])}}
       for(const k of l){const o=id.get(k),q=o.q,c=k%N,r=(k/N)|0,gold=o.c===0;q.F0=q.F.slice();q.B0=q.B.slice();q.S=new Float32Array(64);q.E=new Float32Array(64).fill(9);q.t=n0;q.go=seams.length>0;
-        const dep=(x,y)=>{let s=9;
+        const depQ=(x,y)=>{let s=9;for(let b=-3;b<=3;b++)for(let a2=-3;a2<=3;a2++)if(!has2(a2,b))s=Math.min(s,Math.max(Math.abs(x-a2),Math.abs(y-b))-.5);return s-.06},dep=(x,y)=>{let s=9;
           for(let b=-3;b<=3;b++)for(let a2=-3;a2<=3;a2++){if(has2(a2,b))continue;const u=Math.max(Math.abs(x-a2)-.5,0),v=Math.max(Math.abs(y-b)-.5,0);s=Math.min(s,u>0&&v>0?Math.max(u-.05,v-IN,.866*u+.5*v-.5*IN):u>0?u-.05:v-IN)}
           for(const [cx9,cy9,e,f,cc] of cut){const u=(cx9-c-x)*e,v=(cy9-r-y)*f;if(u<0||v<0||u>2||v>2)continue;s=Math.min(s,.866*u+.5*v-cc)}
           return s};
         for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=(i+.5)/G-.5,y=(j+.5)/G-.5;if(l.length<2){q.S[j*G+i]=poOne(o.c,x,y);continue}
-          const s=(dep(x-.075,y-.075)+dep(x+.075,y-.075)+dep(x-.075,y+.075)+dep(x+.075,y+.075))*.25;dm=Math.max(dm,s); // four looks, so that slanted corners don't run in steps
+          const s=sq?depQ(x,y):(dep(x-.075,y-.075)+dep(x+.075,y-.075)+dep(x-.075,y+.075)+dep(x+.075,y+.075))*.25;dm=Math.max(dm,s); // four looks, so that slanted corners don't run in steps
           q.S[j*G+i]=s;let e=9;for(const [sx,sy,wx,wy] of seams){const u=Math.max(Math.abs(c+x-sx)-wx,0),v=Math.max(Math.abs(r+y-sy)-wy,0);e=Math.min(e,Math.hypot(u,v))}q.E[j*G+i]=e}
         function has2(a2,b){return a2===0&&b===0||has(k,a2,b)}}
+      if(sq){const ho=l.find(k=>id.get(k).q.b9&&id.get(k).q.T[1]>.4),cy=ho===undefined?0:((ho/N)|0)-id.get(ho).q.b9[2],hh=ho===undefined?0:id.get(ho).q.b9[3],nw=[];for(const k of l){const q=id.get(k).q,c=k%N,r=(k/N)|0;let a=c,b=c;while(is9(a-1,r))a--;while(is9(b+1,r))b++;
+        const T=l.length<2?[0,.385,0,.5]:[c-(a+b)/2,(b-a+1)/2,r-(Math.min(...rs)+Math.max(...rs))/2,ht9/2];let h9=null;for(let x=a;x<=b&&!h9;x++){const p=id.get(r*N+x).q;if(p.b9&&p.T[1]>.4)h9=[c-(x-p.b9[0]),p.b9[1]]}nw.push([q,T,l.length<2?T.slice():[h9?h9[0]:T[0],h9?h9[1]:.2,ho===undefined?T[2]:r-cy,ho===undefined?T[3]:hh]])}for(const [q,T,b9] of nw){q.T=T;q.b9=b9}} // Hi: where the block lies in the bar of its row, half the width of that bar, and the same upwards
       const st=l.length<2?.8:dm;for(const k of l){const q=id.get(k).q;q.st=st;if(!q.sp)q.sp=st}} // the deepest point: the bands get narrower towards it
     for(const k of l){const o=id.get(k),q=o.q,c=k%N,r=(k/N)|0,t=n0-q.t;q.sp+=(q.st-q.sp)*Math.min(1,dF*8);
       const run=t<1.6;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const z=j*G+i,w=(r*G+j)*W+c*G+i;
@@ -2422,16 +2415,16 @@ function pool(dF){const G=8,W=PO.W,n0=now()/1000;PO.used=0;if(FACE.r!==5&&FACE.w
       pV[w]+=((l+R+u+d-4*h)*620-h*14-pV[w]*2.6)*dt+(first&&kk9?kk9*Math.max(0,pF[w]/pD[w]-.45):0)}}first=false;for(const k of cells){const c=(k%N)*G,r=((k/N)|0)*G;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const w=(r+j)*W+c+i;pH[w]=Math.max(-1.2,Math.min(1.6,pH[w]+pV[w]*dt))}}}
   for(const k of cells){const q=id.get(k).q,c=(k%N)*G,r=((k/N)|0)*G;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const w=(r+j)*W+c+i;q.H[j*G+i]=pH[w];q.V[j*G+i]=pV[w]}}
   // into the picture: 10 by 10 points for each block, with a border from its neighbours, so nothing shows where two meet
-  const put9=(q,f)=>{const s=PO.used++;if(s>255)return;const X=(s%16)*10,Y=((s/16)|0)*10;for(let j=-1;j<=G;j++)for(let i=-1;i<=G;i++)f(i,j,((Y+j+1)*160+X+i+1)*4);q.h[2]=s+1+256*Math.round((q.ox+2)*16)+16384*Math.round((q.oy+2)*16)},cl=v=>v<0?0:v>G-1?G-1:v,E=PO.buf;
+  const put9=(q,f)=>{const s=PO.used++;if(s>255)return;const X=(s%16)*10,Y=((s/16)|0)*10;for(let j=-1;j<=G;j++)for(let i=-1;i<=G;i++)f(i,j,((Y+j+1)*160+X+i+1)*4);q.h[2]=PO.sq?s+1+256*(((Math.round(q.ty*16)%64)+64)%64):s+1+256*Math.round((q.ox+2)*16)+16384*Math.round((q.oy+2)*16)},cl=v=>v<0?0:v>G-1?G-1:v,E=PO.buf;
   for(const k of cells){const o=id.get(k),q=o.q,c=(k%N)*G,r=((k/N)|0)*G,me=pO[r*W+c];put9(q,(i,j,e)=>{const x=c+i,y=r+j;let w=y*W+x;if(x<0||x>=W||y<0||y>=M*G||pO[w]!==me)w=(r+cl(j))*W+c+cl(i);E[e]=pF[w];E[e+1]=pH[w];E[e+2]=pB[w];E[e+3]=pA[w]});
-    const s=D4.map(([a,b])=>{const p=nb(k,a,b),t=p&&q.L[p.id];if(t===undefined||t===null||!lk(o,p))return 0;const u=Math.min(1,(n0-t)/.24);return Math.round(255*u*u*(3-2*u))});q.h[0]=q.tx;q.h[1]=q.ty;q.h[3]=1+q.sp;q.h[4]=s[0]+256*s[1];q.h[5]=s[2]+256*s[3]}
+    const s=D4.map(([a,b])=>{const p=nb(k,a,b),t=p&&q.L[p.id];if(t===undefined||t===null||!lk(o,p))return 0;const u=Math.min(1,(n0-t)/.24);return Math.round(255*u*u*(3-2*u))});q.h[0]=q.tx;q.h[1]=q.ty;q.h[3]=1+q.sp;if(sq&&o.c===0&&q.T){const g=Math.min(1,dF*9);for(let i=0;i<4;i++)q.b9[i]+=(q.T[i]-q.b9[i])*g;const H=Math.max(1,Math.round(q.b9[3]*8));q.h[0]=q.b9[0];q.h[1]=q.b9[1];q.h[3]=q.b9[2]+16*H}q.h[4]=s[0]+256*s[1];q.h[5]=s[2]+256*s[3]}
   for(const d of dying)if(d.q&&d.q.S){const q=d.q;q.h[4]=q.h[5]=0;put9(q,(i,j,e)=>{const z=cl(j)*G+cl(i);E[e]=q.F[z];E[e+1]=q.H[z];E[e+2]=q.B[z];E[e+3]=q.A[z]})}
   if(PO.used){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PR.fi);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,160,Math.min(160,Math.ceil(PO.used/16)*10),gl.RGBA,gl.FLOAT,E);gl.activeTexture(gl.TEXTURE0)}}
-function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;const fu=Math.min(1,Math.max(0,(now()/1000-FACE.at)*3-x/VW));if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],n9=now()/1000,put=(room,wd,al,s2,ht,m,hh)=>{if(tn<MAXT)tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,ht,hop,al,s2,m,(o.bomb?2:o.spark?1:0)+(s2>.5&&o.dg?4*o.dg:0),room,wd,...(room===5&&s2>.5&&o.c<2?(o.q?o.q.h:H5):room===5&&o.c<2?[...poSeed(o),1,1,0,0]:hh)],tn++*FL)};
+function tile(x,y,s,o,cols,heat,a=1,hop=0,st=0,mask=0,rot=0){if(tn>=MAXT)return;const fu=Math.min(1,Math.max(0,(now()/1000-FACE.at)*3-x/VW));if(TR.on){x=(x-TR.mx)*TR.sx+TR.mx+TR.ox;y=(y-TR.my)*TR.sy+TR.my+TR.oy;s*=(TR.sx+TR.sy)/2}const c=cols[o.c],n9=now()/1000,put=(room,wd,al,s2,ht,m,hh)=>{if(tn<MAXT)tb.set([x,y,s,rot,c.r,c.g,c.b,o.c,ht,hop,al,s2,m,(o.bomb?2:o.spark?1:0)+(s2>.5&&o.dg?4*o.dg:0),room,wd,...((room===5||room===2)&&s2>.5&&o.c<2?(o.q?o.q.h:H5):room===2&&o.c<2?[0,poSeed(o)[0],1,1,0,0]:room===5&&o.c<2?[...poSeed(o),1,1,0,0]:hh)],tn++*FL)};
   // a finished patch never turns: its picture melts from one room into the next, the whole patch at once (wd 2 = lies over another tile, so no glow of its own)
   if(st&&o.h){const u=FACE.was===FACE.r?1:Math.min(1,Math.max(0,(n9-FACE.at)*3-(x-o.h[0]*s)/VW)),k=u*u*(3-2*u),R0=k<1?FACE.was:FACE.r;put(R0,1,a,st,heat,mask+(o.hm||0),o.h);if(k>0&&k<1)put(FACE.r,2,a*k,st,heat,mask+(o.hm||0),o.h);
     // blocks that join without gliding: each fades out where it lies, over the finished picture (wd 3 = as calm as a block at rest)
-    const f=1-(n9-(o.j||-9))/.25;if(f>0&&FACE.r>0&&!(FACE.r===5&&o.c<2)){const z=s;s*=1.02-.02*f;put(k<.5?R0:FACE.r,3,a*f*f*(3-2*f),0,.06+Math.max(0,heat-.4)*.45,0,H0);s=z}return}
+    const f=1-(n9-(o.j||-9))/.25;if(f>0&&FACE.r>0&&!((FACE.r===5||FACE.r===2)&&o.c<2)){const z=s;s*=1.02-.02*f;put(k<.5?R0:FACE.r,3,a*f*f*(3-2*f),0,.06+Math.max(0,heat-.4)*.45,0,H0);s=z}return}
   put(fu<.5?FACE.was:FACE.r,FACE.was===FACE.r?1:Math.max(.04,Math.abs(Math.cos(fu*Math.PI))),a,st,heat,mask,H0)}
 // ---- the laser: light in haze, drawn on the blocks' own canvas. Smoke stands still in the room and shows only where a beam passes through it
 const FOGW=180,FOGH=390,blockP=gl.getParameter(gl.CURRENT_PROGRAM),lzP=(()=>{const sh=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error('error',gl.getShaderInfoLog(o));return o},p=gl.createProgram();
@@ -2575,7 +2568,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{layout();
   const swell=l=>amp*(.15*Math.exp(-l*5.5)*Math.min(1,l*16+.35)-.055*Math.max(0,(l-.78)/.22));
   // blocks that land send a shockwave through the stack
   const quake=(x,y)=>{let v=0;for(const w of rings2){const d=Math.hypot(x-w.x,y-w.y)/S-(1-w.life)*9;v+=Math.exp(-d*d*.9)*w.life}return Math.min(1.2,v)};
-  face();hearts(dF);pool(dF);const patchSet=new Set(q?patch.ks:[]);for(let r=0;r<M;r++)for(let c=0;c<N;c++){const o=at(c,r);if(!o)continue;o.hot=Math.max(0,(o.hot||0)-dF*3);o.dy=o.dy?o.dy*Math.pow(.0002,dF):0;if(Math.abs(o.dy)<.01)o.dy=0;const [x,y0]=cellXY(c,r),y=y0-(o.dy+sinkY)*S-(o.dy>.3?0:mark.has(r*N+c)?hop[3]:hop[c]),m=mark.has(r*N+c),inP=q&&!fuse&&patch.n>=4&&patchSet.has(r*N+c),same=(a,b)=>a>=0&&a<N&&b>=0&&b<M&&mark.has(b*N+a)&&grid[b*N+a].c===o.c&&Math.abs((grid[b*N+a].dy||0)-(o.dy||0))<.06&&(FACE.r===5&&o.c<2||!!grid[b*N+a].lit===!!o.lit);{ // solid blocks jump on the kick, rings on the hat between kicks; it ripples out from the middle of the board
+  face();hearts(dF);pool(dF);const patchSet=new Set(q?patch.ks:[]);for(let r=0;r<M;r++)for(let c=0;c<N;c++){const o=at(c,r);if(!o)continue;o.hot=Math.max(0,(o.hot||0)-dF*3);o.dy=o.dy?o.dy*Math.pow(.0002,dF):0;if(Math.abs(o.dy)<.01)o.dy=0;const [x,y0]=cellXY(c,r),y=y0-(o.dy+sinkY)*S-(o.dy>.3?0:mark.has(r*N+c)?hop[3]:hop[c]),m=mark.has(r*N+c),inP=q&&!fuse&&patch.n>=4&&patchSet.has(r*N+c),same=(a,b)=>a>=0&&a<N&&b>=0&&b<M&&mark.has(b*N+a)&&grid[b*N+a].c===o.c&&Math.abs((grid[b*N+a].dy||0)-(o.dy||0))<.06&&((FACE.r===5||FACE.r===2)&&o.c<2||!!grid[b*N+a].lit===!!o.lit);{ // solid blocks jump on the kick, rings on the hat between kicks; it ripples out from the middle of the board
       const hbP2=.5+.5*Math.sin(t*5);const lag=((((bt-Math.abs(c-3.5)*.022-(M-1-r)*.012)%1)+1)%1),hk=on&&!q?(o.c!==1||!hatsOn(t)?Math.exp(-lag*6):Math.exp(-((lag+.5)%1)*6)+.25*Math.exp(-lag*6)):Math.max(hb,ten*ten*Math.random()*.8);if(hush)continue;const qk=quake(x,y),ll=q?hbP:o.c===1&&hatsOn(t)?(lag+.5)%1:lag;if(inP)o.hot=Math.max(o.hot,.55+.4*hbP2);const rest=!(m||o.lit||o.bomb||o.spark||psyB>.5);tile(x,y+(m?0:qk*S*.16),m?S:S*(1+swell(ll)+.1*qk+swellP(bt,c,r)),o,psyCols(cols,bt,c,r),o.lit?1:Math.min(1.3,Math.max(o.hot,(m?.4:.06)+.95*hk*(rest?.45:1)*Math.max(.8,amp)+.8*qk)),rest?.99:1,m?0:hk*(1+.3*zone),o.lit?2:m?1:0,m?(o.dg=16+(same(c-1,r-1)?1:0)+(same(c+1,r-1)?2:0)+(same(c-1,r+1)?4:0)+(same(c+1,r+1)?8:0),same(c-1,r)?1:0)+(same(c+1,r)?2:0)+(same(c,r-1)?4:0)+(same(c,r+1)?8:0):0)}
     }
   // Hard: the next row, small and dim under the floor, pushing up as its bar line comes
@@ -2724,8 +2717,8 @@ window.__lab={get psy(){return{PSY,psyAt,tileK,archK,dashK,WILD}},get rowN(){ret
 }
 </script>
 <div id="bt" style="position:fixed;z-index:99999;right:8px;top:calc(env(safe-area-inset-top,0px) + 96px);font:700 10px system-ui;text-align:center;color:#fff">
-<button id="btb" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px">BLOCKS NEW</button><br><button id="btc" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">ROOM A</button><div id="btf" style="margin-top:3px;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none"></div></div>
-<script>(()=>{const b=document.getElementById('btb'),f=document.getElementById('btf');let old=false,pal=1;const b2=document.getElementById('btc');b2.addEventListener('click',e=>{e.stopPropagation();pal=(pal+1)%3;window.__pal=pal;b2.textContent=['ROOM NOW','ROOM A','ROOM B'][pal]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b2.addEventListener(e,x=>x.stopPropagation());
+<button id="btb" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px">BLOCKS NEW</button><br><button id="btr" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">HI</button><br><button id="btc" style="font:inherit;color:#fff;background:#000a;border:1px solid #fff6;border-radius:12px;padding:9px 8px;margin-top:6px">COLOURS CHANGE</button><div id="btf" style="margin-top:3px;text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none"></div></div>
+<script>(()=>{const b=document.getElementById('btb'),f=document.getElementById('btf');let old=false,pal=1;const b3=document.getElementById('btr');let ri=0;b3.addEventListener('click',e=>{e.stopPropagation();const L=[[1,'HI'],[4,'PACHA']];ri=(ri+1)%L.length;window.__room=L[ri][0];b3.textContent=L[ri][1]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b3.addEventListener(e,x=>x.stopPropagation());const b2=document.getElementById('btc');b2.addEventListener('click',e=>{e.stopPropagation();pal=(pal+1)%3;window.__pal=pal;b2.textContent=['ROOM v49','COLOURS CHANGE','COLOURS STAY'][pal]});for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b2.addEventListener(e,x=>x.stopPropagation());
 for(const e of['touchstart','touchmove','touchend','pointerdown','pointermove','pointerup','mousedown','mouseup'])b.addEventListener(e,x=>x.stopPropagation());
 b.addEventListener('click',e=>{e.stopPropagation();old=!old;window.__face=old?0:undefined;b.textContent=old?'BLOCKS TODAY':'BLOCKS NEW'});
 let n=0,slow=0,t0=performance.now(),l=t0;(function k(t){n++;if(t-l>34)slow++;l=t;if(t-t0>2000){f.textContent=Math.round(n*1000/(t-t0))+' fps · '+slow+' slow';n=slow=0;t0=t}requestAnimationFrame(k)})(t0)})();</script>
