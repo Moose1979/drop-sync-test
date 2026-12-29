@@ -84,34 +84,32 @@ FRAMES='''vec2 a9=abs(p)*.5/(1.+.03*K);vec4 X=vec4(.385-max(a9.x,a9.y),0.,0.,0.)
    col+=(c*.20+vQ[2].rgb*.22)*max(et*min(e*8.,1.),0.); // the pulse as blocks join: the whole inside lights up once
    if(!sl&&e>0.){float x=KP*2.4,rn=(e-x*.12)/.045;col+=c*max(1.-rn*rn*.45,0.)*sr(1.-x,0.,1.6)*am*.3;}
    col+=((c*1.05+.34)*sr(-l,-.064-w1*.4,1./.030)+vec3(.55)*sr(-l,-.030,1./.028))*br;'''
-SNAKE='''vec2 a9=abs(p)*.5/(1.+.03*K)-.10;vec4 X=vec4(.29-length(max(a9,0.))-min(max(a9.x,a9.y),0.),0.,0.,0.);
-#if RM==3
-   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
-#endif
-   if(sl)sp=0.;float w=X.z,bo=lf<.9?1.65:1.,w1=px*.5;float e=X.x-.02,in2=sr(e,-w1,.5/w1),d9,s9,L9; // the tube: d9 = how far from it, s9 = how far along it. In a patch both come from pool.js, which lays one line through the whole shape
-   if(sl){d9=length(vec2(X.w,max(max(-X.y,X.y-vB.x),0.)*w*w));d9+=.5*sr(fwidth(X.w)/(px*.5),3.4,.8);s9=X.y;L9=vB.x;}
-   else{vec2 q9=p*.5+.012*vec2(sin(p.y*4.+vQ[0].z),sin(p.x*3.5+vQ[0].z*2.));float sg=q9.y>0.?-1.:1.;q9*=sg;float t9=length(q9-vec2(clamp(q9.x,-.15,.24),-.22)),m9=q9.x>.15?abs(length(q9-vec2(.15,.11))-.11):length(vec2(q9.x-max(q9.x,-.15),q9.y)),r9=q9.x<-.15?abs(length(q9-vec2(-.15,-.11))-.11):9.;
-    d9=min(min(t9,m9),r9);L9=1.77;s9=t9<m9?.24-q9.x:.735+q9.x+.15;if(r9<=d9)s9=.39+.173+atan(q9.y+.11,-(q9.x+.15))*.11;if(sg<0.)s9=L9-s9;} // an S: top, bend, middle, and the same turned round
-   float ht_=sr(e,0.,1./mix(.36,max(vB.w-1.06,.3),w)),wd=mix(.050,.092,w)*(1.+.12*hk),rc=sl&&vB.y<1.?vB.y:2.,fl=rc<1.?(1.-rc)*(1.-rc):0.,LP=mix(L9+.8,max(L9+1.,3.5),w),pf=fract(s9/LP-bI*mix(.5,.25,w)),ru=exp(-(1.-pf)*LP*mix(4.5,2.4,w))*(1.-fl)*lf;
-   if(rc<1.){float z9=(s9-rc*(L9+.6)+.3)*2.6;ru=max(ru,exp(-z9*z9)*1.6);} // as the line closes a light races through all of it
-   float fk=vQ[0].w,tb=clamp(d9/wd,0.,1.),gl=exp(-max(d9-wd,0.)*mix(13.,7.5,w));
-   vec3 gr=c*(.44+.40*ht_+.10*hk+.12*he)+vQ[1].rgb*(.03*ht_*ht_+(.20+.38*ru*w)*gl*fk+.05*fl)+c*.25*fl; // bright glass, lit from inside and by its tube
-   vec3 tu=mix(vQ[2].rgb*(1.10+.35*he+.4*hk+1.0*ru),vQ[1].rgb*(.95+.3*he+.5*ru),smoothstep(.38,1.,tb))*mix(.45,1.,fk);
-   gr=mix(gr,gr*.55,sr(-d9,-wd-.040,1./.040)*.6);gr=mix(gr,tu,sr(wd-d9,-w1,.5/w1));
-   col=c*(.085+.10*dif)+c*exp(min(e,0.)*11.)*(.16+.24*he)*bo;col=mix(col,gr*bo,in2);
-   col+=(c*.95+vec3(.10))*sr(-abs(e),-.028-w1*.5,1./.020)*(.60+.42*he+.6*fl)*bo;'''
-SPIRAL='''vec2 a9=abs(p)*.5/(1.+.03*K)-.10;vec4 X=vec4(.29-length(max(a9,0.))-min(max(a9.x,a9.y),0.),0.,0.,0.);
-#if RM==3
-   if(sl)X=texture(uFi,vQ[0].xy+p*.025);
-#endif
-   if(sl)sp=0.;float w=X.z,bo=lf<.9?1.65:1.,w1=px*.5;float e=X.x-.045+.015*X.y*w,et=X.y,pt=.185,R=length(p)*.5,l=9.,tu=0.,on=1.; // a tube that winds from the rim into the dark, turning slowly, so it keeps sinking
-   col=c*(.012+.040*dif)+uRoom*.010*(1.-h);
-   for(int i=0;i<2;i++){float k9=i==0?1.-sr(w,.0,3.2):.3+.7*sr(w,.0,3.5);if(k9<.01||!sl&&i==1)continue;vec2 u=i==0?p*.5:p*.5+vB.xy;float D9=i==0?.345:max(vB.w-1.045,.3),P=i==0?.150:max(D9/3.1,.235),a=fract(atan(u.y,u.x)*.159155-bI*.125+vQ[0].z),e_=i==0&&sl?.29-length(max(a9,0.))-min(max(a9.x,a9.y),0.)-.045:e,E=max(e_,0.)/P,iv=E<1.?sqrt(E):E,k=floor(iv-a);
-    for(int j=0;j<2;j++){float t=k+float(j)+a;if(t<0.)continue;float y=(t<1.?t*t:t)*P,l2=abs(e_-y)+(1.-k9)*(i==0?.05+.11*min(t*1.2,1.):.17*min(t*1.6,1.));if(l2<l){l=l2;tu=t;on=sr(1.-y/D9,.12,3.);}}
-    float c9=length(vec2(e_,(1.-a)*6.2832*length(u)))+(1.-k9)*.16;if(c9<l){l=c9;tu=0.;on=1.;}} // the start of the line, rounded
-   float th=mix(.036,.046,w)*(1.+.10*hk),z9=(tu-KP*mix(3.,4.,w))*1.6,ru=exp(-z9*z9)*am*sr(1.-KP,0.,3.),br=(.95+.45*he+.7*max(et,0.)*w+1.1*ru)*bo*mix(.35,1.,on)*vQ[0].w;
-   col+=c*exp(-l*mix(24.,17.,w))*(.36+.46*he+.8*ru)*bo*mix(.25,1.,on);
-   col+=(c*1.0+.14)*sr(-l,-th-.022-w1*.5,1./.030)*br+vec3(.62,.60,.58)*sr(-l,-th*.62-w1*.3,1./(th*.6))*br;'''
+SNAKE='''float d9,s9,L9,dk=1.,tp=0.,md=vQ[1].w,fr=vQ[2].w,bo=lf<.9?(sl?1.65:1.40):1.,w1=px*.5;bool pt=sl&&md>.5;float w_=pt?1.:0.;float e=-d*.5-.040,in2=sr(e,-w1,.5/w1); // the glass follows the block's own edge. The tube: d9 = how far from it, s9 = how far along it
+   if(pt){vec2 f0_=(vQ[0].xy+p*.025)*160.;ivec2 b0=ivec2(f0_);vec4 q0=texelFetch(uFi,b0+ivec2(10,0),0);vec2 v0=p*.5-q0.xy;float m0=dot(v0,v0);ivec2 c0=b0,n0=ivec2(fract(f0_.x)<.5?-1:1,fract(f0_.y)<.5?-1:1);for(int i=1;i<4;i++){ivec2 b=c0+n0*ivec2(i&1,i>>1);vec4 q=texelFetch(uFi,b+ivec2(10,0),0);vec2 v=p*.5-q.xy;float m=dot(v,v);if(m<m0){m0=m;q0=q;b0=b;v0=v;}}
+    vec2 X1=texelFetch(uFi,b0,0).xy;float al=dot(v0,q0.zw),nn=v0.y*q0.z-v0.x*q0.w;nn-=X1.y*al*al*.5;s9=X1.x+al;
+    float A9=md<1.5?vB.x+1000.:vB.x,o9=max(A9-s9,s9-vB.y);d9=length(vec2(nn,max(o9,0.)));L9=vB.w-2.;
+    if(md<1.5)dk=1.-.7*fr;else if(fr>0.){float ty_=mod(L9,1024.);vec2 z=p*.5-vec2(floor(L9/1024.),ty_)*.03125+16.;float m9=dot(z,z);tp=fr*exp(-m9*24.);vec2 g9=floor(p*2.)+vQ[0].xy*97.+floor(uT2*16.);float r9_=rnd(g9);if(r9_>.62){vec2 y9=fract(p*2.)-.5-.5*(vec2(rnd(g9+3.1),rnd(g9+7.7))-.5);tp+=fr*1.8*exp(-dot(y9,y9)*110.)*exp(-m9*5.);}L9=8.;}}
+   else{vec2 q9=vec2(p.y,-p.x)*.5;float sg=q9.y>0.?-1.:1.;q9*=sg;float t9=length(q9-vec2(clamp(q9.x,-.13,.21),-.21)),m9=q9.x>.13?abs(length(q9-vec2(.13,.105))-.105):length(vec2(q9.x-max(q9.x,-.13),q9.y)),r9=q9.x<-.13?abs(length(q9-vec2(-.13,-.105))-.105):9.;
+    d9=min(min(t9,m9),r9);L9=1.60;s9=t9<m9?.21-q9.x:.80+q9.x;if(r9<=d9)s9=.34+.165+atan(q9.y+.105,-(q9.x+.13))*.105;if(sg<0.)s9=L9-s9; // a wave of three strokes, the finished line in small
+    if(sl){dk=1.-.7*fr;d9=max(d9,abs(s9-.80)-.80*(1.-fr)-.05);}}
+   float wd=mix(.054,.092,w_)*(1.+.10*hk),LP=max(L9+1.,2.6),pf=fract(s9/LP-bI*mix(.5,.25,w_)),ru=exp(-(1.-pf)*LP*mix(4.5,2.4,w_))*lf*dk*(md>1.5?1.-fr:1.),fk=vQ[0].w*dk,oo=max(d9-wd,0.),gl=exp(-oo*oo*mix(150.,55.,w_))*(1.-.35*sr(oo,.0,8.)),tb=clamp(d9/wd,0.,1.);
+   vec3 gr=c*(.135+.03*hk+.04*he)+vQ[1].rgb*(.42+.03*hk)*gl*fk+vQ[2].rgb*tp*.9; // deep ember, bright only along the tube
+   vec3 tu=mix(vQ[2].rgb*(1.10+.30*he+.35*hk+.8*ru+2.*tp),vQ[1].rgb*(.95+.3*he+.5*ru),smoothstep(.45,1.,tb))*mix(.35,1.,fk);
+   gr=mix(gr,gr*.6,sr(-d9,-wd-.030,1./.030)*.5);gr=mix(gr,tu,sr(wd-d9,-w1,.5/w1));
+   col=c*(.05+.05*dif);col=mix(col,gr*bo,in2);
+   col+=(c*.80+vec3(.06))*sr(-abs(e),-.022-w1*.5,1./.016)*(.40+.30*he)*bo;'''
+SPIRAL='''float d9,s9,L9,dk=1.,tp=0.,md=vQ[1].w,fr=vQ[2].w,bo=lf<.9?(sl?1.65:1.40):1.,w1=px*.5;bool pt=sl&&md>.5;float w_=pt?1.:0.;float on=1.; // a tube in black glass. Single: one open turn, turning slowly. In a patch: one line
+   if(pt){vec2 f0_=(vQ[0].xy+p*.025)*160.;ivec2 b0=ivec2(f0_);vec4 q0=texelFetch(uFi,b0+ivec2(10,0),0);vec2 v0=p*.5-q0.xy;float m0=dot(v0,v0);ivec2 c0=b0,n0=ivec2(fract(f0_.x)<.5?-1:1,fract(f0_.y)<.5?-1:1);for(int i=1;i<4;i++){ivec2 b=c0+n0*ivec2(i&1,i>>1);vec4 q=texelFetch(uFi,b+ivec2(10,0),0);vec2 v=p*.5-q.xy;float m=dot(v,v);if(m<m0){m0=m;q0=q;b0=b;v0=v;}}
+    vec2 X1=texelFetch(uFi,b0,0).xy;float al=dot(v0,q0.zw),nn=v0.y*q0.z-v0.x*q0.w;nn-=X1.y*al*al*.5;s9=X1.x+al;
+    float A9=md<1.5?vB.x+1000.:vB.x,o9=max(A9-s9,s9-vB.y);d9=length(vec2(nn,max(o9,0.)));L9=vB.w-2.;
+    if(md<1.5)dk=1.-.7*fr;else if(fr>0.){float ty_=mod(L9,1024.);vec2 z=p*.5-vec2(floor(L9/1024.),ty_)*.03125+16.;float m9=dot(z,z);tp=fr*exp(-m9*24.);vec2 g9=floor(p*2.)+vQ[0].xy*97.+floor(uT2*16.);float r9_=rnd(g9);if(r9_>.62){vec2 y9=fract(p*2.)-.5-.5*(vec2(rnd(g9+3.1),rnd(g9+7.7))-.5);tp+=fr*1.8*exp(-dot(y9,y9)*110.)*exp(-m9*5.);}L9=8.;}s9=4.*(1.-sqrt(max(1.-s9/L9,0.)));}
+   else{vec2 u=p*.5/(1.+.03*K);float r9=length(u),a=fract(atan(u.y,u.x)*.159155-bI*.125+vQ[0].z),t0=sl?1.1*fr:0.;d9=9.;s9=0.;if(sl)dk=1.-.7*fr;
+    for(int j=0;j<2;j++){float t=float(j)+a;if(t<t0||t>1.13)continue;float l2=abs(r9-.335+(t<1.?t*t:t)*.225);if(l2<d9){d9=l2;s9=t;}}
+    for(int j=0;j<2;j++){float t=j==0?t0:1.13,f=6.28319*(t+bI*.125-vQ[0].z),l2=length(u-vec2(cos(f),sin(f))*(.335-(t<1.?t*t:t)*.225));if(l2<d9){d9=l2;s9=t;}}} // both ends round
+   col=c*(.001+.004*dif)+c*.004*(.5+.5*sin(bI*.785))*sr(d9,.05,3.)+uRoom*.002; // almost black, with a cool breath
+   float th=mix(.052,.060,w_)*(1.+.10*hk)*mix(.45,1.,on),z9=(s9-KP*mix(2.6,4.6,w_))*1.6,ru=exp(-z9*z9)*am*sr(1.-KP,0.,3.)*dk*(md>1.5?1.-fr:1.),br=(.95+.45*he+.25*hk*w_+1.1*ru+2.*tp)*bo*on*vQ[0].w*dk,q_=max(d9-th,0.);
+   col+=c*(exp(-q_*30.)*(.17+.20*he+.6*ru)*on*dk+tp*.8)*bo;
+   col+=(c*1.0+.14)*sr(-d9,-th-.022-w1*.5,1./.030)*br+vec3(.62,.60,.58)*sr(-d9,-th*.62-w1*.3,1./(th*.6))*br;'''
 BALL='''float rb=mix(.77,.84,g_);vec2 z2=v/rb;float d2=dot(z2,z2),sz=mix(.46,vB.z<1.2?.36:.27,g_),Q=length(q);col=c*(.10+.05*dif); // the mirror ball turns, and its spots of light go round it
    float rw=mix(.21,.40,g_),w=(Q-rb*Z)/rw;for(int o2=w>=0.&&w<(sl?99.:1.001)?0:1;o2<1;o2++){float a=atan(q.y,q.x),i=floor(w),n=9.+i*5.,f1=a/6.283*n+T*mix(1.1,.8,g_),j=mod(floor(f1),n),f2=(fract(f1)-.5)*6.283/n*Q;col+=c*.07*g_+(c*.8+H*.9)*smoothstep(mix(.085,.15,g_),mix(.03,.08,g_),length(vec2(f2*.75,(fract(w)-.5)*rw)))*(.35+.9*rnd(vec2(j,i))+.7*hk)*lf*(sl?g_*g_:step(w,1.));}
    if(d2<1.){float z=sqrt(1.-d2);vec3 N=vec3(z2,z);vec2 m=vec2(atan(z2.x,z)-T*.60,asin(z2.y))/sz+vec2(0.,.5*(1.-g_)),i=floor(m),f=abs(fract(m)-.5);float n=rnd(i),gr=1.-.7*smoothstep(.39,.47,max(f.x,f.y));
@@ -192,8 +190,8 @@ VERT='''int m=int(aM.x+.5);vec4 J=vec4(m&1,(m>>1)&1,(m>>2)&1,(m>>3)&1);bool P5=(
    for(int i=0;i<3;i++){float f=float(i),an=-.24+.07*sin(bI*.7854-f*.6);vQ[1+i]=vec4(cos(an),sin(an),.030*sin(bI*.7854-f*.6-.5),-.060+(.075-.006*f)*f);}vB.x=hit(fract(KP+.86),3.4)*am;vB.z=hit(fract(KP+.72),3.4)*am;}} // three rings hang one under another, seen from below, all leaning the same way, each swaying a little after the one above; the kick goes down through them
  if(Rm==2){if(lamp){vec3 k9=max(hue(c_,.30),0.);vQ[1]=vec4(max(hue(c_,-.22),0.)*.80+.20,0.);vQ[2]=vec4(k9*k9*.62+k9*.10,0.);vQ[3]=vec4(max(hue(c_,.40),0.)*.33,0.);}else vQ[2]=vec4(c_*1.05+vec3(.36,.30,.34),0.); // open: ice, a deep tone and a hint of violet, all turned from its own colour; solid: the heart of a bar
   float s=max(aB.z-1.,0.),a=mod(s,256.),hh=floor((aB.w+8.)/16.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,sl?floor(s/256.)/16.:aB.y,0.);if(!lamp){vQ[0].w=sl?(aB.w-16.*hh)*8./max(hh,1.):0.;vQ[1].z=sl?aB.y:.385;vQ[1].w=sl?max(hh,1.)/8.:1.;}} // where its field stands; which row, how high in the patch; half the width of its bar, half the height of the patch
- if(Rm==3){float sd=sl?0.:aB.x,s=max(aB.z-1.,0.),bt=floor(uBt),r1=fract(sin(bt*12.99+sd*78.2)*4375.85),u=(fract(uBt)-.15-.5*fract(r1*7.))*7.;vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(s/16.)*10.+5.)/160.,sl?0.:sd,sl||r1<.90||uCa>.5?1.:1.-.55*smoothstep(0.,.4,1.-abs(u))); // where its field stands; its own moment; now and then a tube flickers, one beat in ten, never with Calm lights
-  vQ[1]=vec4(max(hue(c_,.22),0.)*1.25+vec3(.10,.03,.0),0.);vQ[2]=vec4(max(hue(c_,.30),0.)*.55+vec3(1.25,1.12,1.0),0.);} // solid: the glow and the white-hot core
+ if(Rm==3){bool sm=aB.x<-5000.;float sd=sl?(sm?-aB.x-6000.:0.):aB.x,s=max(floor(aB.z)-1.,0.),bt=floor(uBt),r1=fract(sin(bt*12.99+sd*78.2)*4375.85),u=(fract(uBt)-.15-.5*fract(r1*7.))*7.;vQ[0]=vec4((mod(s,16.)*10.+5.)/160.,(floor(s/16.)*10.+5.)/160.,sd,sl||r1<.90||uCa>.5?1.:1.-.55*smoothstep(0.,.4,1.-abs(u))); // where its line is noted; its own moment; now and then a tube flickers, one beat in ten, never with Calm lights
+  vQ[1]=vec4(max(hue(c_,.22),0.)*1.25+vec3(.10,.03,.0),sl?(sm?0.:aB.x<-500.?1.:2.):0.);vQ[2]=vec4(max(hue(c_,.30),0.)*.55+vec3(1.25,1.12,1.0),sl?fract(aB.z)*1.1111:0.);} // solid: the glow and the white-hot core; .w: which line (0 its own, 1 an old one going out, 2 the patch's), and how far out, or how bright the tip
  if(Rm==5){vQ[1]=vec4(c_*vec3(1.34,1.22,1.)+vec3(.02,.02,.010),0.);vQ[2]=vec4(max(hue(c_,.62),0.)*.95+vec3(.10,.0,.05),0.);vQ[3]=vec4(max(hue(c_,-.30),0.)*.85+vec3(.0,.04,.05),0.); // gold: its light; violet: the pink and the blue of the room's screen
   if(P5){float s=aB.z-1.,a=mod(s,256.);s=floor(s/256.);vQ[0]=vec4((mod(a,16.)*10.+5.)/160.,(floor(a/16.)*10.+5.)/160.,mod(s,64.)/16.-2.,floor(s/64.)/16.-2.);}} // where the block's field stands, and how far its flow still is from the common one
 '''
