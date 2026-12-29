@@ -87,7 +87,7 @@ open('final/patch6.py','w').write(s)
 subprocess.run(['python3','patch6.py',os.getcwd()+'/base49.html',os.getcwd()+'/final/new.html'],check=True,cwd='final')
 # ---- the Hall: its warm tone for everything that takes the blocks' colour (HV as in rooms/hall.py), its glow, its list also for the vertex shader, and the crowns of its eclipses, drawn once a frame
 h=open('final/new.html',encoding='utf8').read();HV=os.environ.get('HV','1')
-h=one(h,"const COL=()=>{","const COL=()=>{const r=COL0();if(worldAt(gt())===0)r[0].setRGB(%s);return r},COL0=()=>{"%{'1':'.95,.56,.28','2':'1,.35,.08','3':'1,.25,.04'}[HV])
+h=one(h,"const COL=()=>{","const COL=()=>{const r=COL0();if(worldAt(gt())===0)r[0].setRGB(%s);return r},COL0=()=>{"%{'1':{'1':'.95,.60,.35','2':'.95,.48,.22','3':'.95,.54,.29'}[os.environ.get('TN','2')],'2':'1,.35,.08','3':'1,.25,.04'}[HV])
 h=one(h,"#endif\n float gk=st>1.5?.8","#elif RM==1\n if(st>.5&&ty<1.5){d=max(d,0.);d0=1.;ip=1.;}\n#endif\n float gk=st>1.5?.8")
 h=one(h,"uniform vec2 uR;uniform float uPass;out vec2 p,w;","#if RM==1\nuniform highp sampler2D uFi;uniform vec3 uHp;\n#endif\nuniform vec2 uR;uniform float uPass;out vec2 p,w;")
 i=h.index("return L.map(({p,s})");assert h[:i].count('L.push(mk(')==2
@@ -100,6 +100,6 @@ h=one(h,"gl.uniform1f(U.uBt,B2);gl.uniform1f(U.uLive","gl.uniform1f(U.uBt,B2);if
 # the Hall's own clocks (arcs, slow clock, slipping discs), at a pace that follows uLive (LV.k of hi4/live). They run on evenly when it changes, and the arcs find their way back onto the beat
 h=one(h,"function pool(dF){const f=look","""const HL={a:0,T:0,c:0,b:null,t:0};
 function hallClock(){const t=gt(),db=HL.b===null?0:Math.max(0,Math.min(.5,BTN-HL.b)),dt=HL.b===null?0:Math.max(0,Math.min(.2,t-HL.t)),L=Math.max(0,LV.k),m=(a,b,c)=>L<.4?a+(b-a)*L*2.5:b+(c-b)*(L-.4)/.6,ra=m(.25,.5,1);HL.b=BTN;HL.t=t;
-  let e=BTN*ra;e=e-HL.a;e-=Math.round(e);HL.a=(HL.a+db*ra+([0,.4,1].some(x=>Math.abs(x-L)<1e-3)?e*Math.min(1,dt*1.5):0)+64)%64;HL.T=(HL.T+dt*m(.30,.50,1))%1000;HL.c=(HL.c+db*m(1/32,1/16,1/8))%1}
+  let e=BTN*ra;e=e-HL.a;e-=Math.round(e);HL.a=(HL.a+db*ra+([0,.4,1].some(x=>Math.abs(x-L)<1e-3)?e*Math.min(1,dt*1.5):0)+64)%64;HL.T=(HL.T+dt*m(.30,.50,1))%1000;HL.c=(HL.c+db*m(1/48,1/32,1/8))%1}
 function pool(dF){const f=look""")
 open('final/new.html','w',encoding='utf8').write(h)

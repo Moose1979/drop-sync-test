@@ -58,7 +58,13 @@ Fixed in v51 without asking, because plainly wrong: two colour changes at a room
 
 The user on the live game: the Hall's blocks are distracting, and "we need one to be fuller. Them being both dark with color touches makes them too similar". Measured: the Hall was the only room whose warm block was darker than its cool one. **Check this for every new pair of blocks: the warm one must be lit over a clearly larger part.**
 
-Waiting for the user's word: a TOO HIGH that costs no star should hurt; the first quiet part in plain words; song 4 brings too many new things; long quiet parts (13 of 46 songs have one over 24 bars) and long stretches without a new room; brown glass after a drop; shards that carry the room's pattern; big words over a high stack; cell borders in Pacha's joined shapes; Hi's warm block looks different in the preview.
+The user's answers, built in v51: a TOO HIGH without a star to lose sets the multiplier to ×1 for 8 bars; the first quiet parts are explained in plain words; new things are spread over the first six songs; long quiet parts shortened for the game only, never the music ("last 16 bars or thereabouts, if something is close-ish"). The smaller points (brown glass, the room's pattern in what flies off, big words over a high stack, Hi's preview) were done as well. Not done: cell borders in Pacha's joined shapes; more changes of room after the last drop.
+
+## v51, turned down or settled
+
+- Hall: rings drawn as bright arcs on dark ("distracting"; "both dark with color touches makes them too similar"), the same with a cream or copper body ("issue is that both have gradients"). Kept: both flat, a full copper sunrise against a thin ring of light. Rule: the warm block must be lit over a clearly larger part than the cool one; measure it.
+- Hi and Stereo: ceiling, cages and beams that follow the beat ("the room does not all need to move to beat"). They take their own time.
+- "Calm lights" is now called "Flashing lights: on / off" (the user agreed).
 
 ## Still open
 
