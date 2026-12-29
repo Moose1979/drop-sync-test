@@ -711,13 +711,14 @@ const vec3 HC=vec3(1.116,0.434,0.057);const vec3 N9=vec3(0.751,0.242,0.063),C9=v
 // SUNRISE. Half a disc at the bottom, from which an arc of light sets off on every beat and rises to the top. One for a single block, one for a whole patch. e = how far from the edge of the disc, in blocks; while blocks join, the discs flow together in it, and everything else follows from e
 vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].z);vec4 b=vQ[0];vec2 P=q-b.xy;float r=length(P),e=r-b.z,far=vQ[3].x,Lf=vQ[3].y,g=vQ[1].z,z9=uShow,B=vQ[1].w,k=floor(b.w*.5);
  if(vQ[3].z>1.5){float a=1.;ivec2 A=ivec2(vQ[1].xy);for(int j=1;j<int(vQ[3].z);j++){vec4 c=texelFetch(uFi,A+ivec2(2*j,0),0);a+=fract(c.w*.5)*2.*fo(-clamp((length(q-c.xy)-c.z-e)*7.,-14.,14.));}e-=log(max(a,1.))/7.;}
+ vec3 c=vec3(0.);if(z9>0.){ // the sunrise of the show; in play it can't be seen, so it isn't worked out
  float s=max(e,0.)*Lf/far,x=max(1.-s/Lf,0.),u=s-B,n=floor(u+.5),f=u-floor(u),sp=far/Lf,t=P.x/(abs(P.x)+abs(P.y)+.001); // s counts the arcs, f = where between two of them, t = left to right along an arc
  float dr=.5+.35*sin(t*(3.+g*2.)+uHp.y*.8+k*2.1+sin(e*4.-uHp.y*.9)*1.2)+.15*sin(t*9.-uHp.y*1.3+k),hz=fo(-max(e,0.)*(5.6-2.9*g));
- vec3 c=BZ+CO*x*x*(.25+1.2*dr)*(.55+.45*g)+GO*hz*hz*(.16+.62*dr+.26*vQ[2].x); // nearly black at the top, warm light over the horizon that drifts
+ c=BZ+CO*x*x*(.25+1.2*dr)*(.55+.45*g)+GO*hz*hz*(.16+.62*dr+.26*vQ[2].x); // nearly black at the top, warm light over the horizon that drifts
  vec3 rc=mix(GO*.95,CR,x*x*.62);float fa=(.30+.70*x)*min(s*5.,1.),d=min(f,1.-f)*sp,l=sr(.0125+.0045*g-d,-px,1./(2.*px+.010));
  float h=fract(B*.25+n*.375)*3.4-1.7,y=(t-h)*2.4,ra=g*(.25+.75*uLive)*fo(-min(y*y*(y>0.?3.:.9),14.)); // joined: a light races along each arc
  c+=rc*fa*(l*(1.15+1.5*ra)+(f*f*f*f*(.045+.03*g)+fo(-min((f<.5?f:9.)*sp*26.,14.))*.05)*(1.+1.6*ra));
- float D=sr(-e,-px,.5/px);vec3 dc=mix(GO*1.25+CR*.10,CR*1.08,ss(-.05,.75,-P.y/b.z))*(.90+.16*dr+.22*vQ[2].x);c=mix(c,dc,D);
+ float D=sr(-e,-px,.5/px);vec3 dc=mix(GO*1.25+CR*.10,CR*1.08,ss(-.05,.75,-P.y/b.z))*(.90+.16*dr+.22*vQ[2].x);c=mix(c,dc,D);}
  if(z9<1.){ // in play: a full block, all of it lit. N9 next to the sun, C9 in the corners, soft bands of L9 that rise, a crisp paler sun S9 with a little shade round it. The four come from the tone in rooms/hall.py
   float o=max(e,0.),q9=min(o/far,1.),K9=vQ[2].x,nb=mix(1.7,3.2,g);
 #if FLS==1
@@ -1489,7 +1490,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();
   const jit=14*shake+5*ten*ten,jj=kk*(1+.5*zone),bm=.05*Math.max(0,boom-.6);Object.assign(TR,{on:true,ox:(Math.random()-.5)*jit,oy:slam*S*.12+(Math.random()-.5)*jit,mx:BX+S*4,my:BY+S*M,sx:1+.012*jj+bm,sy:1+.026*jj+bm});
   tx.clearRect(0,0,VW,innerHeight);cx.save();useTR(cx);tx.save();useTR(tx);
   cx.globalAlpha=1-.75*hush;
-  C.copy(q?(wi===0?SUN:rcols[0]):WHITE).multiplyScalar(q?.16:.02);cx.fillStyle=`rgba(${[C.r,C.g,C.b].map(v=>Math.round(v*255)).join()},${((BACK[wi]||.44)+(q?0:.05*Math.min(2,partyK)-.2*Math.max(0,partyK-2)))*(1-.25*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(dashK>.02?C.copy(cols[1]).lerp(GOLD,dashK):cols[1],Math.min(1,.4+.6*kk+.5*ten+.4*dashK)); /* gold while everything pays double */cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
+  C.copy(q?(wi===0?SUN:rcols[0]):WHITE).multiplyScalar(q?.16:.02);cx.fillStyle=`rgba(${[C.r,C.g,C.b].map(v=>Math.round(v*255)).join()},${((BACK[wi]||.44)+(wi===0&&!q?.24*Math.max(WILD?1:0,PSY):0)/* the Hall in psychedelic flashed 3.5 times a second through the glass (v51) */+(q?0:.05*Math.min(2,partyK)-.2*Math.max(0,partyK-2)))*(1-.25*bl*blastK)-.08*kk-.3*Math.min(1,boom*1.5)})`;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.fill();cx.strokeStyle=css(dashK>.02?C.copy(cols[1]).lerp(GOLD,dashK):cols[1],Math.min(1,.4+.6*kk+.5*ten+.4*dashK)); /* gold while everything pays double */cx.lineWidth=1.5+3.5*kk+2*ten;pill(BX-5,BY-5,S*N+10,S*M+10,12);cx.stroke();
   cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=1;cx.beginPath();for(let c=1;c<N;c++){cx.moveTo(BX+c*S,BY);cx.lineTo(BX+c*S,BY+S*M)}cx.stroke();
   // a meter behind the stack, one bar per column, driven by the beat and the song's loudness
   if(on&&!q)for(let c=0;c<N;c++){const e=Math.min(1,eAt(t)),h=S*M*(.1+.5*e*kk*(.55+.45*Math.sin(c*1.9+Math.floor(bt)*2.3))+.22*hat*(c&1)),g=cx.createLinearGradient(0,BY+S*M,0,BY+S*M-h);g.addColorStop(0,css(rcols[c&1],.3));g.addColorStop(1,css(rcols[c&1],.03));cx.fillStyle=g;cx.fillRect(BX+c*S+2,BY+S*M-h,S-4,h)}
