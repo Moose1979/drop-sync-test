@@ -6,12 +6,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v52 is the latest live version**. v48 never went live on its own; it went out as part of v49. While a new version waits for the user's OK, run `git checkout index.html` after `build_lab.py N`, or the root page forwards to it (v23 was never published; v44 went live together with v45, never on its own; v36 is only the step before v37). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v52 is the latest live version**; v53 is on the branch, waiting for the user's OK. v48 never went live on its own; it went out as part of v49. While a new version waits for the user's OK, run `git checkout index.html` after `build_lab.py N`, or the root page forwards to it (v23 was never published; v44 went live together with v45, never on its own; v36 is only the step before v37). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 52                      # src/ + lab/ + data/ -> v52/index.html and v52/snd/ (also rebuilds lab/)
+python build_lab.py 53                      # src/ + lab/ + data/ -> v53/index.html and v53/snd/ (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -132,7 +132,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
   - The page is not versioned: it serves every version, so keep `htb-mine` readable by old ones.
 - **One plain list:** all songs together, no set names or headings (the user's choice). ⏭ skips a song. "Don't play this song again" (settings panel) keeps the id in `htb-hidden`; the list can bring it back.
 - **Explaining the game (v52).** The user's wife tried it and struggled, also with the lesson of v51: "Need to explain basic concepts", "how you score points". It taught the moves and never said what the game is about. Three parts now:
-  - **The booklet** (`lab/howto.js`, `HOW`): "How to play" on the start card and in the settings opens short pages with a moving picture each: the idea, the moves, what is and isn't a square, when they disappear, how to score, the ×2, the quiet part, can I lose. Only on request. A new player gets no list of extras; a player who knows everything gets it as the last page. It replaces the old tips.
+  - **The booklet** (`lab/howto.js`, `HOW`): "How to play" on the start card and in the settings opens short pages with a moving picture each: the idea, the moves, what is and isn't a square, when they disappear, how to score, the ×2, the quiet part, can I lose. Only on request. It replaces the old tips. **Since v53 (the user: "explain all other features better") the last page is a list of 15 other things (`HOWX`), each with its own page and film:** surround, bomb, star, dashed blocks, third colour, small pieces, HOLD, double points, perfect swipe, lights out, Hands Up, psychedelic, goals, Hard, challenge a friend. New players see it too, with the line that they can start without. The films are in `howDraw()`, the numbers are the game's own: change both when a rule changes, and add a page for every new feature.
   - **The lesson** (`coach`, `LEARN`, steps -1 to 10): the idea, slide, tap, swipe down, make a square, the light takes it, what it paid, fill a 3 by 3 (`coachBig()`), that counts as 4, what that paid, the multiplier, your turn. Pieces wait for each move, and for a tap where there is something to read (`READ`). A finished square there waits for a light that starts at the left (`coach.go`), or it goes in two parts and the number is wrong. Missed twice, it deals a piece of one colour, which is a square wherever it lands. Shown once (`htb-learned`), never by itself to someone with scores.
   - **In the first two songs** the board outlines the square a piece would make if it were dropped now (`seeSquares()`), and the first quiet part is explained in big words (`quietTell()`).
   - **Somebody new on a player's own phone** (`guest`): Practise in the booklet starts the lesson at beginner level on Normal, with things joining in one per song, and leaves the player's own level and progress alone.
