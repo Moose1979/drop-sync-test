@@ -58,7 +58,7 @@ Fixed in v51 without asking, because plainly wrong: two colour changes at a room
 
 The user on the live game: the Hall's blocks are distracting, and "we need one to be fuller. Them being both dark with color touches makes them too similar". Measured: the Hall was the only room whose warm block was darker than its cool one. **Check this for every new pair of blocks: the warm one must be lit over a clearly larger part.**
 
-The user's answers, built in v51: a TOO HIGH without a star to lose sets the multiplier to ×1 for 8 bars; the first quiet parts are explained in plain words; new things are spread over the first six songs; long quiet parts shortened for the game only, never the music ("last 16 bars or thereabouts, if something is close-ish"). The smaller points (brown glass, the room's pattern in what flies off, big words over a high stack, Hi's preview) were done as well. Not done: cell borders in Pacha's joined shapes; more changes of room after the last drop.
+The user's answers, built in v51: a TOO HIGH without a star to lose sets the multiplier to ×1 for 8 bars; the first quiet parts are explained in plain words; new things are spread over the first six songs; long quiet parts shortened for the game only, never the music ("last 16 bars or thereabouts, if something is close-ish"). The smaller points (brown glass, the room's pattern in what flies off, big words over a high stack, Hi's preview) were done as well. More changes of room after the last drop: done later in v51. Not done: small marks at each cell inside Pacha's joined shapes (a judge wanted to count the cells). It goes against the user's rule that joined blocks run together into one large shape.
 
 ## v51, played by eight judges, two per role
 

@@ -588,7 +588,7 @@ const lvlBtn=document.createElement('button');lvlBtn.sync=()=>{const l=store2.ge
 const wildBtn=document.createElement('button');wildBtn.sync=()=>{wildBtn.innerHTML=`Look: <b>${WILD?'psychedelic':'clean'}</b>`};wildBtn.sync();wildBtn.onclick=()=>{WILD=!WILD;store2.set('htb-wild',WILD);wildBtn.sync()};
 const calmBtn=()=>{const b=document.createElement('button');b.className='calm';const f=()=>{b.innerHTML=`Flashing lights: <b>${CALM?'off':'on'}</b>`};f();b.style.cssText='background:#1c140e;color:#eadfce;border:1px solid #3a2c20;font-size:15px;padding:10px 18px';b.onclick=()=>{CALM=!CALM;store2.set('htb-calm',CALM);document.querySelectorAll('button.calm').forEach(x=>x.sync())};b.sync=f;return b};
 // the rooms a song goes through, in order: a wider picture means you stay longer (v48, the user's choice out of three). Same rule as roomTurns()
-const PIC='../rooms/',visits=s=>{const B=240/s.bpm,sc=s.secs,T=[0,...sc.map(x=>x.drop)];for(const st of[s.T0,...sc.map(x=>x.drop)]){const nx=sc.find(x=>x.a>st+.5),end=Math.min(nx?nx.a:1e9,s.dur)-16*B;if(sc.some(x=>st>=x.a&&st<x.drop))continue;for(let t=st+64*B;t<=end;t+=64*B)T.push(t)}T.sort((a,b)=>a-b);return T.map((t,i)=>[((s.world||0)+i)%NWORLD,(T[i+1]||s.dur)-t])},
+const PIC='../rooms/',visits=s=>{const B=240/s.bpm,sc=s.secs,T=[0,...sc.map(x=>x.drop)];for(const st of[s.T0,...sc.map(x=>x.drop)]){const nx=sc.find(x=>x.a>st+.5),end=Math.min(nx?nx.a:1e9,s.dur)-16*B;if(sc.some(x=>st>=x.a&&st<x.drop))continue;const l=!nx&&sc.length;for(let t=st+(l?32:64)*B;t<=end+(l?4*B:0);t+=(l?48:64)*B)T.push(t)}T.sort((a,b)=>a-b);return T.map((t,i)=>[((s.world||0)+i)%NWORLD,(T[i+1]||s.dur)-t])},
  strip=s=>`<span style="display:flex;gap:2px">${visits(s).map(([w,d])=>`<span style="flex:${Math.max(.12,d/s.dur).toFixed(3)} 1 0;height:30px;background:url(${PIC}r${w}.jpg) 50% 54%/cover"></span>`).join('')}</span>`;
 // the song list: pick one and the music carries on from there
 showPicker=()=>{$('pickclose').nextElementSibling.nextElementSibling.textContent=lvl?'Choose a song. Stars and scores are for Hard':'Choose a song';const len=s=>Math.floor(s.dur/60)+':'+String(Math.floor(s.dur%60)).padStart(2,'0');
@@ -716,7 +716,7 @@ const vec3 CR=vec3(2.1,.98,.30),GO=vec3(1.25,.27,.022),CO=vec3(.12,.018,.002),BZ
 #endif
 const vec3 HC=vec3(1.116,0.434,0.057);const vec3 N9=vec3(0.751,0.242,0.063),C9=vec3(0.303,0.084,0.013),L9=vec3(1.269,0.606,0.260),S9=vec3(1.784,0.983,0.553),D9=vec3(0.303,0.060,0.010),G9=vec3(1.123,0.288,0.079);
 // SUNRISE. Half a disc at the bottom, from which an arc of light sets off on every beat and rises to the top. One for a single block, one for a whole patch. e = how far from the edge of the disc, in blocks; while blocks join, the discs flow together in it, and everything else follows from e
-vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].z);vec4 b=vQ[0];vec2 P=q-b.xy;float r=length(P),e=r-b.z,far=vQ[3].x,Lf=vQ[3].y,g=vQ[1].z,z9=uShow,B=vQ[1].w,k=floor(b.w*.5);
+vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].z);vec4 b=vQ[0];vec2 P=q-b.xy;float r=length(P),e=r-b.z,far=vQ[3].x,Lf=vQ[3].y,g=vQ[1].z,z9=0./* flat in psychedelic too: the user turned the gradients down (v51) */,B=vQ[1].w,k=floor(b.w*.5);
  if(vQ[3].z>1.5){float a=1.;ivec2 A=ivec2(vQ[1].xy);for(int j=1;j<int(vQ[3].z);j++){vec4 c=texelFetch(uFi,A+ivec2(2*j,0),0);a+=fract(c.w*.5)*2.*fo(-clamp((length(q-c.xy)-c.z-e)*7.,-14.,14.));}e-=log(max(a,1.))/7.;}
  vec3 c=vec3(0.);if(z9>0.){ // the sunrise of the show; in play it can't be seen, so it isn't worked out
  float s=max(e,0.)*Lf/far,x=max(1.-s/Lf,0.),u=s-B,n=floor(u+.5),f=u-floor(u),sp=far/Lf,t=P.x/(abs(P.x)+abs(P.y)+.001); // s counts the arcs, f = where between two of them, t = left to right along an arc
@@ -729,7 +729,7 @@ vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].
  if(z9<1.){ // in play: a full block, all of it lit. N9 next to the sun, C9 in the corners, soft bands of L9 that rise, a crisp paler sun S9 with a little shade round it. The four come from the tone in rooms/hall.py
   float o=max(e,0.),q9=min(o/far,1.),K9=vQ[2].x,nb=mix(1.7,3.2,g);
 #if FLS==1
-  nb=mix(2.,3.+ss(1.9,2.3,far),g);float pf=px*nb/far,b9=B*.625,u9=o/far*nb-b9+pf*.5,f9=fract(u9),A9=1.25,a9=(u9-f9+b9+.5)/nb; // flat: few wide bands with clean edges, two on a single block, three or four on a joined one. Each leaves the sun light and turns into deep copper on its way up
+  nb=mix(2.,3.+ss(1.9,2.3,far),g)*(1.+.3*uShow);float pf=px*nb/far,b9=B*.625,u9=o/far*nb-b9+pf*.5,f9=fract(u9),A9=1.25,a9=(u9-f9+b9+.5)/nb; // flat: few wide bands with clean edges, two on a single block, three or four on a joined one. Each leaves the sun light and turns into deep copper on its way up
   vec3 k9=mix(mix(G9,D9,clamp((a9-1./nb)*A9,0.,1.)),mix(G9,D9,clamp(a9*A9,0.,1.)),clamp(f9/pf,0.,1.))*(.97+.08*K9);
 #else
   float w9=.5+.5*cos(6.28318*(q9*nb-B*.5));w9=w9*w9*(3.-2.*w9); // a band in two beats
@@ -739,13 +739,14 @@ vec3 warm(vec2 q,float px){q=vec2(q.x*vQ[2].z-q.y*vQ[2].w,q.x*vQ[2].w+q.y*vQ[2].
  vec3 z=gC-HC;float o=sr(dot(z,z),.03,8.);if(o>0.){float m=max(gC.r,max(gC.g,gC.b));c=mix(c,gC/m*max(c.r-c.b*.55,0.)+c.b*.8,o);} // psychedelic: the same light in the colour of the moment
  return c;}
 // total eclipses in one field of light: the crown breathes and springs on the kick, every two bars the black disc slips aside and the diamond runs round the edge. A single block has one; a finished patch has one in its largest square and smaller ones in the rest. The list comes from the pool, two points for each: x and y from the middle of this block, radius, 1 for one that stays (less while it melts into another) + 2 x its own moment; how far the disc has slipped, and which way
-vec3 cool(vec2 q,float px){float z9=uShow,cr=0.,hz=0.,fr=0.,rim=0.,mk=1.,ph=0.,di=0.;ivec2 A=ivec2(vQ[1].xy);
+vec3 cool(vec2 q,float px){float z9=0.,e9=uShow*fract(uHp.x*.25),cr=0.,hz=0.,fr=0.,rim=0.,mk=1.,ph=0.,di=0.;ivec2 A=ivec2(vQ[1].xy);
  for(int j=0;j<7;j++){vec4 b=gJ?texelFetch(uFi,A+ivec2(2*j,0),0):vQ[0];if(b.z<.02)break;float R=b.z,k=floor(b.w*.5),W=b.w-2.*k;vec2 P=(q-b.xy)/R;float r2=dot(P,P);
 #if FLE==1
   if(z9<1.){float r=sqrt(r2),pw=px/R,b9=sr(R,.5,2.),a9=mix(.565,.70,b9)*(1.+mix(.12,.07,b9)*vQ[2].x+.02*sin(uHp.y*1.3)),w9=mix(.062,.056,b9);vec2 z=vec2(0.);float ex=0.; // in play, flat: one clean ring on an even ground. On a joined form the dark disc slips across it now and then, and it is a crescent for a while
    if(gJ){vec4 t=texelFetch(uFi,A+ivec2(2*j+1,0),0);z=t.yz*.25*t.x*b9;ex=t.w;}
    fr+=W*sr(a9+w9-r,-pw*.5,1./pw)*sr(length(P+z)-a9+w9,-pw*.5,1./pw);
-   if(ex>0.)fr+=ex*W*(.26*sr(w9*.8-abs(r-a9-.63),-pw*.5,1./pw)+.15*sr(w9*.8-abs(r-a9-1.26),-pw*.5,1./pw));} // what is left of the form carries the same ring again, further out and fainter
+   if(ex>0.)fr+=ex*W*(mix(.26,.15,e9)*sr(w9*.8-abs(r-a9-.63*(1.+e9)),-pw*.5,1./pw)+.15*(1.-e9)*sr(w9*.8-abs(r-a9-.63*(2.+e9)),-pw*.5,1./pw)+.26*e9*sr(w9*.8-abs(r-a9-.63*e9),-pw*.5,1./pw));
+   if(uShow>0.){float h9=fract(uHp.x*.5);fr+=W*uShow*(1.-ex)*.55*(1.-h9)*sr(w9*.6-abs(r-a9-.05-.62*h9),-pw*.5,1./pw);}} // what is left of the form carries the same ring again, further out and fainter
 #endif
   if(r2<2.25){
   vec3 z=gJ?texelFetch(uFi,A+ivec2(2*j+1,0),0).xyz:vQ[3].xyz;float r=sqrt(r2),pw=px/R,big=sr(R,.5,2.),wi=(1.-ss(1.10,1.5,r))*W,aw=.5/pw,sl=z.x;
@@ -803,7 +804,7 @@ const int F=RM;
 #if RM<0||RM==1
  for(int o_=(Rm==1&&ty<.5)?0:1;o_<1;o_++){vec4 X=vec4(0.,0.,0.,1.);sp=0.;
 #if RM==1
-   lamps(sl,c);float bo=lf<.9?1.62:1.,b9=lf<.9?mix(2.05,1.62,uShow):1.;col=warm(p*.5,px*.5)*(1.-(1.-uShow)*((FLS==1?0.:.16*fo(min(d,0.)*9.))+.58*sr(sx,-.25,4.)*sr(1.45-sx,0.,2.2)))*b9*(sl?1.06:.96+.08*he)+(GO*.75+CO*.3)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;if(FLS==1){sw*=uShow;up*=uShow;}
+   lamps(sl,c);float bo=lf<.9?1.62:1.,b9=lf<.9?2.05:1.;col=warm(p*.5,px*.5)*(1.-((FLS==1?0.:.16*fo(min(d,0.)*9.))+.58*sr(sx,-.25,4.)*sr(1.45-sx,0.,2.2)))*b9*(sl?1.06:.96+.08*he)+(GO*.75+CO*.3)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;if(FLS==1){sw=0.;up=0.;}
 #endif
    }
 #endif
@@ -811,7 +812,7 @@ const int F=RM;
 #if RM<0||RM==1
  for(int o_=(Rm==1&&ty>.5)?0:1;o_<1;o_++){vec4 X=vec4(0.,0.,0.,1.);sp=0.;
 #if RM==1
-   lamps(sl,c);float bo=lf<.9?1.62:1.;col=cool(p*.5,px*.5)*bo*(sl?1.06:.96+.08*he)+(c*.7+.06)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;if(FLE==1){sw*=uShow;up*=uShow;}
+   lamps(sl,c);float bo=lf<.9?1.62:1.;col=cool(p*.5,px*.5)*bo*(sl?1.06:.96+.08*he)+(c*.7+.06)*sr(-abs(d+.055),-.022-px*.5,1./(.020+px*.5))*(sl?.45+.3*hk:.26)*bo;if(FLE==1){sw=0.;up=0.;}
 #endif
    }
 #endif
@@ -1414,7 +1415,7 @@ void main(){vec2 s=w/uS;vec3 c=uC,hot=mix(c,vec3(1),.62),r=vec3(0);
   r*=smoothstep(1.,.6,d);
  }else if(uTy<2.5){ // the cut through the column: a bright edge, and behind it heat that licks upwards and dies away
   float b=v.y/uS+.36,u=v.x/l;float f=n(vec2(s.x*3.2,s.y*2.4+uT*3.4))*.6+n(vec2(s.x*7.,s.y*4.+uT*5.5))*.4;float edge=abs(b);
-  r=hot*exp(-b*b/.0011)*1.5+c*exp(-edge/.07)*.9;r+=step(0.,b)*c*exp(-b*1.9)*(.1+1.5*f*f)*(.85+.5*uK)*smoothstep(1.45,.9,b);r*=smoothstep(0.,.06,u+.03)*smoothstep(1.02,.98,u);
+  r=hot*exp(-b*b/.0011)*1.5+c*exp(-edge/.07)*.9;r+=step(0.,b)*c*exp(-b*1.9)*(.1+1.5*f*f)*(.85+.5*uK)*smoothstep(1.45,.9,b)*smoothstep(-.1,1.1,v.x/uS)/* no hard edge where it begins */;r*=smoothstep(0.,.06,u+.03)*smoothstep(1.02,.98,u);
  }else if(uTy>3.5){ // where it comes from: a half lamp set into the frame, the same ring of light as the lamp blocks. The frame itself glows hot around it
   vec2 p=vec2(w.x-uO.x,w.y-uO.y)/uS;float d=length(p),dn=smoothstep(-.03,.03,p.y);
   r=hot*exp(-p.y*p.y/.0011)*exp(-p.x*p.x/.55)*1.6+c*exp(-abs(p.y)*11.)*exp(-p.x*p.x/.5)*.9;
@@ -1467,7 +1468,7 @@ LAB.tick=(t,dF,wi,quiet,kick)=>{pairStep(t);layout();
   if(playing&&!OPEN&&!over){const e8=Math.floor(bt*32);if(lastE8===null||e8<lastE8||e8>lastE8+128)lastE8=e8;while(lastE8<e8){lastE8++;if(lvl&&!q&&!ONBEAT){/* Hard: two steps a beat, on the beat and halfway */fallAcc=0;if(lastE8%16===0)step();continue}if(ONBEAT){if(lastE8%16===0&&lastE8!==stepE8&&STEPS[lvl?q?3:4:q?0:afterDrop(t)?2:1].includes((lastE8/16)&7)){stepE8=lastE8; /* the clock may slip back a hair: never two steps for one beat */if(fallAcc<0)fallAcc=Math.min(0,fallAcc+1);else step()}continue}fallAcc+=rate(t)/16;while(fallAcc>=1){fallAcc--;step()}} // counted in small slices of a beat, so the steps come evenly at any speed
    
     if(q&&!wasQuiet){/* a hold let go in time is always paid, also when the quiet part cuts the light short; with nothing cleared yet the full line comes back (v48) */if(rel){if(sweepN+(grid.lit||0))endSweep();else{rel=null;hold=1}}flush();grid.forEach(o=>{if(o)o.lit=false});grid.lit=0;sweepN=0;callOff(t)}wasQuiet=!!q;
-    if(rowAt&&t>=rowAt){if(q||t>rowAt+4)rowAt=0;else freshRow()}hardRow(t,bt,q);encore(t);glowStep(t,q);ringStep(t,bt,q);firstSongs();const w=twists.find(w=>t>=w.a&&t<w.b)||null;if(fading(t)&&!CALM){const h=Math.max(0,1-1.6*(bt%1));grid.forEach(o=>{if(o&&o.c===2)o.hot=Math.max(o.hot,h)})}if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);hits.push({t,c:1,k:1.4});queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]]){const z=cellsOf(x);if(z.length>1)z[0].c=z[1].c=2}}}
+    if(rowAt&&t>=rowAt){if(q||t>rowAt+4)rowAt=0;else freshRow()}hardRow(t,bt,q);encore(t);glowStep(t,q);ringStep(t,bt,q);firstSongs();let w=twists.find(w=>t>=w.a&&t<w.b)||null;if(w&&w.k==='third'&&w!==tw&&(w.b-t<5*BAR||[...grid,...(cur2?cur2.k:[]),...queue.flatMap(b=>b.k)].some(o=>o&&o.bomb)))w=null;/* one thing at a time: never while a bomb ticks */if(fading(t)&&!CALM){const h=Math.max(0,1-1.6*(bt%1));grid.forEach(o=>{if(o&&o.c===2)o.hot=Math.max(o.hot,h)})}if(w!==tw){endTwist();tw=w;if(w){show(TWN[w.k][0],'#ffffff',1700);hits.push({t,c:1,k:1.4});queue[1]=newBlock();if(w.k==='third')for(const x of[queue[1],queue[2]]){const z=cellsOf(x);if(z.length>1)z[0].c=z[1].c=2}}}
     if(q)rounds(t,q);if(fuse&&(t<fuse.s.a||t>fuse.s.drop+SPB)){if(fuse.wait)detonate(fuse.s);else endFuse()}
     const li=Math.floor(t/2);while(line.length<=li){line.push(score);goalCheck()}const sn=starsNow();if(sn<starN)starN=sn;if(sn>starN){starN=sn;show('★'.repeat(sn),'#ffe9a8',1500);shower(60)}
     const b=Math.floor(bt);if(b!==lastB){lastB=b;bombTick(t)}if(held&&(q||bt>=held.b||bt<held.a-1)){if(q||bt<held.a-1)hold=1;held=null;lastC=null;fresh=true;rel=q?null:{s:score};}const c=Math.floor(sweepAt(bt));if(!held&&c!==lastC){lastC=c;if(!q&&t>T0){if(c===0&&!fresh)endSweep();fresh=false;
