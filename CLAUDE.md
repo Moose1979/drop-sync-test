@@ -6,12 +6,12 @@ A falling-block game for the phone, synced to house and tech house tracks stream
 
 **Since v21 the main game is falling blocks** (`lab/blocks.js` + `lab/shared.js` on top of `src/`). Up to v20 it was a first-person tapping game (`src/` alone); that game is parked, but its rooms, clock and renderer are the engine of the new one.
 
-Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v50 is the latest live version**; v51 is on the branch, waiting for judges and the user's OK. v48 never went live on its own; it went out as part of v49. While a new version waits for the user's OK, run `git checkout index.html` after `build_lab.py N`, or the root page forwards to it (v23 was never published; v44 went live together with v45, never on its own; v36 is only the step before v37). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
+Live at `https://moose1979.github.io/drop-sync-test/vN/`. **v51 is the latest live version**. v48 never went live on its own; it went out as part of v49. While a new version waits for the user's OK, run `git checkout index.html` after `build_lab.py N`, or the root page forwards to it (v23 was never published; v44 went live together with v45, never on its own; v36 is only the step before v37). The root `index.html` forwards to the latest version and keeps the rest of the link; `build_lab.py N` rewrites it.
 
 ## Workflow
 
 ```
-python build_lab.py 51                      # src/ + lab/ + data/ -> v50/index.html and v50/snd/ (also rebuilds lab/)
+python build_lab.py 51                      # src/ + lab/ + data/ -> v51/index.html and v51/snd/ (also rebuilds lab/)
 python build.py N                           # the old tapping game, only if it is ever revived
 git add -A && git commit && git push        # GitHub Pages serves the main branch
 ```
@@ -19,7 +19,7 @@ git add -A && git commit && git push        # GitHub Pages serves the main branc
 - Edit `src/` and `data/`, never `vN/index.html`. Published versions stay as they are so they can be compared on the phone. Use a new number for each release.
 - `python build.py --check` confirms src/ still rebuilds v15 exactly. It is expected to fail once src/ changes.
 - If a new page gives a 404 for more than a few minutes, push an empty commit to restart the Pages build.
-- To look at it by hand: `python -m http.server`, then open `/v50/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
+- To look at it by hand: `python -m http.server`, then open `/v51/`. Options: `?s=control`, `&set=1` (one track into the next), `&shuf=1`, `&learn=1` (the lesson), `&beat=900` (a friend's score).
 
 ## Files
 
