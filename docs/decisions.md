@@ -75,7 +75,7 @@ The user's answers: DC10 (neons too dim, small spirals in the corners of joined 
 ## v52
 
 - Hi's ceiling: v50 stood still ("don't really move anymore"), v51 moved too much ("looks weird"). v52 lies between: still top frames, one slow wave.
-- The booklet and lesson explain the basics first, after a real first-time player struggled. A reader found the list of extras too much for a beginner: new players no longer get it.
+- The booklet and lesson explain the basics first, after a real first-time player struggled. A reader found the list of extras too much for a beginner: new players no longer get it. In v53 the user wanted every feature explained, so it is back as a list to tap, after the basics.
 
 ## Still open
 
