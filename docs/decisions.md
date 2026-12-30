@@ -50,6 +50,28 @@ The user picked what to build from a list in which these stood under "skip".
 
 Both would rather play v49 (about 80% sure each); overall 6.5 for v47, 7 for v49, against 9 for Lumines Arise and Tetris Effect. Both guessed which was newer, because agents get CLAUDE.md loaded by themselves: a truly blind test needs agents that start outside this repository. Not taken up so far, one judge each: SWIPE DOWN covers the middle of the stack; cubes circle over "DROP ×1.9"; one big hold can decide a score.
 
+## v50, played by four judges in the usual roles
+
+Overall 7.5 (new player), 7.5 (puzzle), 7.5 (art), 7 (music); v49 had 7, Lumines Arise and Tetris Effect stand at 9. Best of all: the drop, the rooms, one bar of waiting. Pacha the most beautiful room, DC10 the weakest (its neons vanish behind the glass).
+
+Fixed in v51 without asking, because plainly wrong: two colour changes at a room change (three judges), grey speakers in Stereo's change, the patch number on a block of the other kind, bombs in the eight bars after a drop, encirclings that burst on any beat (now one or three), HOLD's wash over the blocks.
+
+The user on the live game: the Hall's blocks are distracting, and "we need one to be fuller. Them being both dark with color touches makes them too similar". Measured: the Hall was the only room whose warm block was darker than its cool one. **Check this for every new pair of blocks: the warm one must be lit over a clearly larger part.**
+
+The user's answers, built in v51: a TOO HIGH without a star to lose sets the multiplier to ×1 for 8 bars; the first quiet parts are explained in plain words; new things are spread over the first six songs; long quiet parts shortened for the game only, never the music ("last 16 bars or thereabouts, if something is close-ish"). The smaller points (brown glass, the room's pattern in what flies off, big words over a high stack, Hi's preview) were done as well. More changes of room after the last drop: done later in v51. Not done: small marks at each cell inside Pacha's joined shapes (a judge wanted to count the cells). It goes against the user's rule that joined blocks run together into one large shape.
+
+## v51, played by eight judges, two per role
+
+New player 7 and 7.5, visuals 7.5 and 7.5, music 7 and 7.5, puzzle 7.5 and 7: average 7.3 (v50: 7.4 by four). They played the page before the fixes. Built from their lists (see "What v51 changed" in CLAUDE.md): the encircling lesson that could fail, one new thing a song, the veil over the board after a drop and while holding, DC10's own bombs right after a drop, smoke and Hands Up over resting music, ×1 shown with its bars, HOLD emptied by it, the third colour announcing its end, Pacha's ceiling darker behind the board, the box round a bomb, the laser show after TOO HIGH, the kick's light on the floor halved, the Hall's disc slower, Noend and Nguewe marked anew.
+
+The user's answers: DC10 (neons too dim, small spirals in the corners of joined blue shapes) shown as before and after films, yes to both, built; the second star a little higher on Normal: yes, built (1.3 to 1.6; in 18 whole songs by bots it changed only one, because the scores mostly lie above it, so the third star went from 2.1 to 2.6 as well: a clumsy bot then gets it in 0 of 11 songs instead of 4, a middling one in 5 or 6 of 13 instead of 7); flying cubes fewer, at the sides and gone in just over a bar: yes, built. Open: HOLD as a choice instead of always right (advice: leave it). Not asked for again: blocks that fall faster in quiet parts, a unit of twists in the long quiet stretch.
+
+## v51, turned down or settled
+
+- Hall: rings drawn as bright arcs on dark ("distracting"; "both dark with color touches makes them too similar"), the same with a cream or copper body ("issue is that both have gradients"). Kept: both flat, a full copper sunrise against a thin ring of light. Rule: the warm block must be lit over a clearly larger part than the cool one; measure it.
+- Hi and Stereo: ceiling, cages and beams that follow the beat ("the room does not all need to move to beat"). They take their own time.
+- "Calm lights" is now called "Flashing lights: on / off" (the user agreed).
+
 ## Still open
 
 - The snare roll: "As it is now" or "On the beat" (the music judge wants the second). The user picks by ear on the sounds page; `ONGRID` in `lab/blocks.js`.

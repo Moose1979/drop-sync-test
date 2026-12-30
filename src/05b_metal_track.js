@@ -83,10 +83,10 @@ float up=max(R.y,0.);vec3 c=vec3(0.);
  for(int i=0;i<${NREF};i++){vec4 n=uNt[i];if(n.w<=0.)continue;vec3 q=n.xyz-vP;float al=max(dot(q,R),0.),d2=dot(q-R*al,q-R*al);float fl=dot(q.xz,q.xz);c+=uHi*n.w*(1.5*exp(-d2/(.12+bl*al*3.))+.3*exp(-fl*.55));}
  float fres=mix(.42,1.,pow(clamp(1.-dot(-V,N),0.,1.),3.));
  c+=uHi*(.3*exp(-up*7.)+.02)*uLit;                       // glow along the horizon
- float zz=vP.z+9.+uPulse*46.;c+=mix(uHi,uB,.4)*.55*exp(-zz*zz*.05)*(1.-uPulse)*(1.-uPulse)*uLit; // the kick runs away down the track
+ float zz=vP.z+9.+uPulse*46.;c+=mix(uHi,uB,.4)*.24*exp(-zz*zz*.05)*(1.-uPulse)*(1.-uPulse)*uLit; // the kick runs away down the track
 {float hz2=vP.z+150.-uHit*170.;c+=mix(uHi,uB,.6)*.8*exp(-hz2*hz2*.035)*step(uHit,1.4)*uLit;} // the drop: a wall of light runs in toward you
 #ifdef FLOOR
- c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.42;{float q=length(vP.xz-uCam.xz)-6.-(1.-uPulse)*40.;c+=uHi*.3*exp(-q*q*.12)*uPulse*uLit;}
+ c+=uB*.45*exp(-max(ax-2.35,0.)*1.1)*uRail;c*=fres*gl*.42;{float q=length(vP.xz-uCam.xz)-6.-(1.-uPulse)*40.;c+=uHi*.14*exp(-q*q*.12)*uPulse*uLit;} // both halved in v51: the strip under the board flashed on every beat
  if(uW==3)c+=mix(uB,vec3(1.,.6,.2),uGold)*fleck(vP)*.5*uLit;
  c=.8*(1.-exp(-c*1.1));gl_FragColor=vec4(c,1.);
 #else

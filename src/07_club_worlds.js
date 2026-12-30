@@ -89,8 +89,8 @@ void main(){float x=abs(vP.x)-11.8,d=mod(vP.z,15.)-7.5,g=0.;for(int i=0;i<4;i++)
     C.coneM=soft(new THREE.MeshBasicMaterial({color:0xff7a3a,transparent:true,opacity:0.2,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));scroll.add(mkInst(new THREE.CylinderGeometry(2.6,0.4,5.4,16,1,true),C.coneM,cone))}
   C.crowd=crowdInst(12,K,100,3.05,12.6,0x4a3034);scroll.add(C.crowd);still.add(C.haze=hazePts(22,[-13,13,1,6,-90,-22],0x701208,17,0.07));
   still.add(C.far=mkPoints([0,5,-74],0xff5a1c,62,0.45));
-  C.update=(st)=>{const hatPh=st.hatPh;C.bA.material.opacity=(hatPh?1:.35)*st.lit;C.bB.material.opacity=(hatPh?.45:1)*st.lit;C.bH.material.opacity=(.2+.22*st.kick+.3*st.hit)*st.lit;C.doodM[0].color.set(0xff9a4a).multiplyScalar((hatPh?3.6:1.3)*st.lit);C.doodM[1].color.set(0xb6ff3a).multiplyScalar((hatPh?1.3:3.6)*st.lit);
-    C.tubeM.color.set(0xff9a5a).multiplyScalar((st.br?0.3:0.85+1.*st.kick+2.2*st.hit)*st.lit);C.haze.material.opacity=0.09+0.16*st.hit+.05*st.kick;C.far.material.opacity=0.4+0.4*st.hit;C.dots.material.opacity=0.6+0.4*st.kick;C.strobe.material.opacity=0.35+(st.drop?0.65*st.kick:0.15*st.kick);C.coneM.opacity=(st.br?0.06:0.12+0.26*st.kick+0.6*st.hit)*st.lit;C.crowd.userData.mat.color.set(0x4a3034).multiplyScalar(0.6+0.6*st.lit)};
+  C.update=(st)=>{const hatPh=st.hatPh;C.bA.material.opacity=(.6+.15*Math.sin(FX.uT.value*.9))*st.lit;/* v51: lamps and neon breathe in their own time, only a little of the kick is left */C.bB.material.opacity=(.65+.2*Math.sin(FX.uT.value*.7+2.))*st.lit;C.bH.material.opacity=(.28+.07*st.kick+.3*st.hit)*st.lit;C.doodM[0].color.set(0xff9a4a).multiplyScalar((2.3+.7*Math.sin(FX.uT.value*.8))*st.lit);C.doodM[1].color.set(0xb6ff3a).multiplyScalar((2.3+.7*Math.sin(FX.uT.value*.6+2.6))*st.lit);
+    C.tubeM.color.set(0xff9a5a).multiplyScalar((st.br?0.3:1.15+.25*st.kick+2.2*st.hit)*st.lit);C.haze.material.opacity=0.09+0.16*st.hit+.05*st.kick;C.far.material.opacity=0.4+0.4*st.hit;C.dots.material.opacity=0.75+0.12*st.kick;C.strobe.material.opacity=0.35+(st.drop?0.65*st.kick:0.15*st.kick);C.coneM.opacity=(st.br?0.06:0.2+0.06*st.kick+0.6*st.hit)*st.lit;C.crowd.userData.mat.color.set(0x4a3034).multiplyScalar(0.6+0.6*st.lit)};
   CLUB.push(C)}
 
 // ---------- Stereo ----------
@@ -112,8 +112,8 @@ void main(){float x=abs(vP.x)-11.8,d=mod(vP.z,15.)-7.5,g=0.;for(int i=0;i<4;i++)
     for(let k=0;k<=n;k++){const q=-L/2+k*w;for(const c of[-1,1]){it.push([q,0,c*d/2,t,h,t],[q,c*h/2,0,t,t,d])}}const o=mkInst(BOX,C.wireM,it);o.position.set(x,y,z);o.rotation.y=ry;still.add(o)}
   {const it=[];for(const s of[-1,1])for(let k=0;k<4;k++)it.push([s*10,0.9+k*2.9,-98,6,2.8,4]);still.add(mkInst(BOX,pbr('steel',{color:0x3a3a42,metalness:.6}),it))}
   C.crowd=crowdInst(8,K,66,3.05,20.5,0x50505a,{flecks:true});scroll.add(C.crowd);still.add(C.haze=hazePts(25,[-20,20,1,14,-100,-12],0x141420,16,0.12));
-  C.update=(st)=>{const g=st.gold;C.ball.rotation.y=RM.uBallA.value=(RM.uBallA.value+st.dF*(.32-.14*g))%6.28318;C.dotsG.rotation.y=C.ball.rotation.y;C.dots.material.opacity=(0.5+0.45*st.kick)*(1-.5*g)*st.lit;C.dots.material.color.set(0xe8f2ff).lerp(C2.set(0xffb040),g);
-    C.beamM.opacity=(1-g)*(0.1+0.34*st.kick+0.6*st.hit)*st.lit;C.bulbs.material.color.copy(st.hi);C.bulbs.material.opacity=(0.3+0.4*st.kick)*(1-g)*st.lit;C.wireM.color.set(0xdfe8f4).lerp(C2.set(0x1c2a80),g).multiplyScalar((.2+.24*st.kick+.6*st.hit)*st.lit);
+  C.update=(st)=>{const g=st.gold;C.ball.rotation.y=RM.uBallA.value=(RM.uBallA.value+st.dF*(.32-.14*g))%6.28318;C.dotsG.rotation.y=C.ball.rotation.y;C.dots.material.opacity=(0.68+0.14*st.kick)*(1-.5*g)*st.lit;C.dots.material.color.set(0xe8f2ff).lerp(C2.set(0xffb040),g);
+    C.beamM.opacity=(1-g)*(0.19+0.07*st.kick+0.6*st.hit)*st.lit;C.bulbs.material.color.copy(st.hi);C.bulbs.material.opacity=(0.44+0.12*st.kick)*(1-g)*st.lit;C.wireM.color.set(0xdfe8f4).lerp(C2.set(0x1c2a80),g).multiplyScalar((.3+.07*st.kick+.6*st.hit)*st.lit);
     C.haze.material.color.set(0x141420).lerp(C2.set(0x0c1a9a),g);C.haze.material.opacity=.12+.2*g;C.crowd.userData.mat.color.set(0x50505a).lerp(C2.set(0x2a34a0),g).multiplyScalar(0.55+0.8*st.lit)};
   CLUB.push(C)}
 

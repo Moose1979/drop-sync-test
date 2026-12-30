@@ -21,8 +21,15 @@ function loadSong(S,doff){SONG=S;DOFF=doff||0;
   HI=[...W].sort((a,b)=>a-b)[Math.floor(W.length*0.85)];
   sm16=W.map((_,i)=>{let a=0,c=0;for(let j=i-16;j<=i+16;j++)if(j>=0&&j<W.length){a+=W[j];c++}return a/c});
   // END: where the music itself ends. Files often fade out or stay silent for some seconds after it
-  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;END=Math.min(DUR-.3,(i+1)*dt)}
-  SECS=S.secs.map(s=>Object.assign({},s));breaks=SECS.filter(s=>s.kind==='break');
+  {let i=W.length-1;while(i>W.length*.9&&(W[i]+W[i-1]+W[i-2])/3<HI*.4)i--;
+    // a song that fades out over some bars ends with its last full bar, at most four bars sooner, or the finale plays over near silence (v51: noend, missing, baiao)
+    const n=Math.max(3,Math.round(BAR/dt)),full=j=>{let a=0;for(let x=j-n+1;x<=j;x++)a+=W[x];return a/n>=HI*.7};let j=i;while(j>i-4*n&&!full(j))j--;if((i-j)*dt>1.5*BAR)i=j;
+    END=Math.min(DUR-.3,(i+1)*dt)}
+  SECS=S.secs.map(s=>Object.assign({a0:s.a},s));breaks=SECS.filter(s=>s.kind==='break').map(s=>Object.assign({},s));
+  // in a long quiet part the game goes on and only its last 16 bars or so are the build-up (v51, the user's idea): up to 20 bars it stays whole,
+  // else it begins on the 4-bar line, 12 to 20 bars before the drop, where the music itself changes most; 16 if nothing stands out. The room (`breaks`) still rests as long as the music does
+  {const lv=(a,b)=>{let v=0,n=0;for(let i=Math.max(0,Math.round(a/dt));i<b/dt&&i<W.length;i++){v+=W[i];n++}return n?v/n/HI:0};
+   for(const s of SECS)if(s.kind!=='intro'&&s.drop-s.a>20.5*BAR){const ch=[12,16,20].map(k=>{const t=s.drop-k*BAR;return Math.abs(lv(t,t+2*BAR)-lv(t-2*BAR,t))});let k=16,m=ch[1]+.06;if(ch[0]>m){k=12;m=ch[0]}if(ch[2]>m)k=20;s.a=s.drop-k*BAR}}
   EVENTS=[];{let alt=0,last=-999;for(let p=2;;p++){const a=T0+p*8*BAR,b=a+8*BAR;if(b>DUR-10)break;
   if(SECS.some(s=>b>s.a-2*BAR&&a<s.drop+8*BAR))continue;if(a-last<32*BAR||EVENTS.length>=3)continue;EVENTS.push({a,b,type:alt++%2?'blackout':'surge'});last=a}}
   NS=Math.ceil((DUR+20)/DSTEP);Dist=new Float32Array(NS+1);for(let i=1;i<=NS;i++)Dist[i]=Dist[i-1]+baseSpeed(i*DSTEP)*DSTEP;

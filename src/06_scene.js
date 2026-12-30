@@ -19,7 +19,7 @@ const PALS=[[{fog:0x3a1006,bg:0x0c0302,hi:0xff8436,b:0xffe0b8,a:'#ff8436',bb:'#f
 const NWORLD=5;
 const cur={fog:new THREE.Color(0x2a0800),bg:new THREE.Color(0x0a0200),hi:new THREE.Color(0xff7a2a),b:new THREE.Color(0xffd28a)};
 // rooms change on every drop, and once more after every 64 bars of groove without one, on an 8-bar line and well clear of the next quiet part
-let MOVEAT=[],roomsOf=null;function roomTurns(){if(roomsOf!==SECS){roomsOf=SECS;MOVEAT=[];for(const st of[T0,...SECS.map(x=>x.drop)]){const nx=SECS.find(x=>x.a>st+.5),end=Math.min(nx?nx.a:1e9,DUR)-16*BAR;if(SECS.some(x=>st>=x.a&&st<x.drop))continue;for(let t=st+64*BAR;t<=end;t+=64*BAR)MOVEAT.push(t)}}return MOVEAT}
+let MOVEAT=[],roomsOf=null;function roomTurns(){if(roomsOf!==SECS){roomsOf=SECS;MOVEAT=[];for(const st of[T0,...SECS.map(x=>x.drop)]){const nx=SECS.find(x=>x.a>st+.5),end=Math.min(nx?nx.a0:1e9,DUR)-16*BAR;if(SECS.some(x=>st>=x.a&&st<x.drop))continue;const last=!nx&&SECS.length;/* after a song's last drop the rooms change sooner: 32 bars, then every 48 (v51) */for(let t=st+(last?32:64)*BAR;t<=end+(last?4*BAR:0);t+=(last?48:64)*BAR)MOVEAT.push(t)}}return MOVEAT}
 const worldAt=t=>OPEN?OPEN.w:(SONG.world+dropsBefore(t)+roomTurns().filter(x=>t>=x).length)%NWORLD;
 // ---- the path in distance s
 let dropS=SECS.map(b=>({s0:D(b.drop-8*BAR),s1:D(b.drop)}));
